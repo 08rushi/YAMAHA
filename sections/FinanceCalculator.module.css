@@ -1,7 +1,6 @@
 .section {
   padding: 6rem 2rem;
   background-color: var(--color-light-gray);
-  id: finance;
 }
 
 .container {
@@ -9,111 +8,181 @@
   margin: 0 auto;
 }
 
-.calcCard {
+.card {
   background-color: var(--color-white);
   border-radius: var(--radius-lg);
-  padding: 3.5rem;
+  padding: 3rem;
   box-shadow: var(--shadow-md);
   display: grid;
-  grid-template-columns: 1.2fr 1fr;
-  gap: 4rem;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 3.5rem;
   border: 1px solid var(--color-gray-200);
 }
 
-.slidersCol {
+.formCol {
   display: flex;
   flex-direction: column;
-  gap: 2.2rem;
 }
 
-.inputGroup {
+.formTitle {
+  font-size: 1.3rem;
+  font-weight: 800;
+  margin-bottom: 0.5rem;
+  color: var(--color-black);
+}
+
+.formSubtitle {
+  font-size: 0.85rem;
+  color: var(--color-gray-500);
+  margin-bottom: 1.75rem;
+  line-height: 1.5;
+}
+
+.enquiryForm {
   display: flex;
   flex-direction: column;
-  gap: 0.8rem;
+  gap: 1.2rem;
 }
 
-.labelRow {
+.formRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.2rem;
+}
+
+.fieldGroup {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  flex-direction: column;
+  gap: 0.4rem;
 }
 
-.inputLabel {
-  font-size: 0.9rem;
+.label {
+  font-size: 0.82rem;
   font-weight: 600;
   color: var(--color-black);
 }
 
-.inputValue {
-  font-family: var(--font-heading);
-  font-size: 1.2rem;
-  font-weight: 800;
-  color: var(--color-royal-blue);
-}
-
-.slider {
+.input, .select, .textarea {
   width: 100%;
-  height: 8px;
-  border-radius: 4px;
-  background: var(--color-gray-200);
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--color-gray-200);
+  font-family: var(--font-body);
+  font-size: 0.9rem;
   outline: none;
-  cursor: pointer;
-  accent-color: var(--color-royal-blue);
+  background: var(--color-light-gray);
+  transition: border-color 0.2s ease;
 }
 
-.summaryCol {
+.input:focus, .select:focus, .textarea:focus {
+  border-color: var(--color-royal-blue);
+  background: var(--color-white);
+}
+
+.textarea {
+  resize: vertical;
+  min-height: 80px;
+}
+
+.sideCol {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.infoCard {
   background-color: var(--color-dark);
   color: var(--color-white);
   border-radius: var(--radius-md);
-  padding: 2.5rem;
+  padding: 2rem;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  gap: 1.25rem;
 }
 
-.emiHeader {
-  font-size: 0.85rem;
-  color: rgba(255, 255, 255, 0.6);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-}
-
-.emiValue {
-  font-family: var(--font-heading);
-  font-size: 3rem;
-  font-weight: 900;
-  color: var(--color-white);
-  margin-top: 4px;
-  margin-bottom: 2rem;
-}
-
-.breakdownList {
-  display: flex;
-  flex-direction: column;
-  gap: 1.2rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  margin-bottom: 2.5rem;
-}
-
-.breakdownRow {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.95rem;
-}
-
-.breakdownLabel {
-  color: rgba(255, 255, 255, 0.6);
-}
-
-.breakdownVal {
+.infoTitle {
+  font-size: 1.1rem;
   font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+
+.infoList {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.infoItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.75);
+  line-height: 1.4;
+}
+
+.infoItem strong {
   color: var(--color-white);
+  display: block;
+}
+
+.disclaimerNotice {
+  background: rgba(35, 59, 255, 0.08);
+  border: 1px solid rgba(35, 59, 255, 0.25);
+  border-radius: var(--radius-md);
+  padding: 1rem 1.25rem;
+  font-size: 0.8rem;
+  color: var(--color-dark);
+  line-height: 1.4;
+}
+
+.demoBox {
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  border-radius: var(--radius-md);
+  padding: 1.25rem;
+  color: #b45309;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  margin-bottom: 1.5rem;
+}
+
+.demoBox strong {
+  display: block;
+  color: #92400e;
+  font-size: 0.9rem;
+  margin-bottom: 0.4rem;
+}
+
+.summaryCard {
+  background-color: var(--color-light-gray);
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-md);
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-bottom: 1.5rem;
+  font-size: 0.9rem;
+}
+
+.summaryRow {
+  display: flex;
+  justify-content: space-between;
+  color: var(--color-gray-600);
+}
+
+.summaryRow span:last-child {
+  font-weight: 600;
+  color: var(--color-black);
 }
 
 @media (max-width: 1024px) {
-  .calcCard {
+  .card {
     grid-template-columns: 1fr;
     padding: 2rem;
+  }
+  .formRow {
+    grid-template-columns: 1fr;
   }
 }

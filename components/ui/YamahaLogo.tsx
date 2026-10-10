@@ -92,7 +92,7 @@ export const YamahaLogo: React.FC<YamahaLogoProps> = ({
               marginTop: '2px',
             }}
           >
-            BLUE SQUARE
+            MOTORCYCLES
           </span>
         </div>
       )}

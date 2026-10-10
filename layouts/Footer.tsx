@@ -1,8 +1,10 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import styles from './Footer.module.css';
 import { Button } from '@/components/ui/Button';
+import { SHOWROOM_DETAILS } from '@/utils/showroomData';
 import { FiArrowUp, FiSend } from 'react-icons/fi';
 
 export const Footer: React.FC = () => {
@@ -14,22 +16,22 @@ export const Footer: React.FC = () => {
     <footer id="footer" className={styles.footer}>
       <div className={styles.container}>
         <div className={styles.topRow}>
-          {/* Brand & Newsletter */}
+          {/* Brand & Dealership Summary */}
           <div className={styles.brandCol}>
             <div className={styles.logo}>
-              YAMAHA BLUE SQUARE
+              {SHOWROOM_DETAILS.name.toUpperCase()}
             </div>
             <p className={styles.brandTag}>
-              World-class supersport engineering, hyper naked performance, and luxury motorcycle ownership inspired by track victory.
+              {SHOWROOM_DETAILS.tagline}
             </p>
 
-            <h4 className={styles.newsletterTitle}>Subscribe To R-World Gazette</h4>
+            <h4 className={styles.newsletterTitle}>Showroom Newsletter</h4>
             <form className={styles.newsletterForm} onSubmit={(e) => e.preventDefault()}>
               <input
                 type="email"
-                placeholder="Enter your email address..."
+                placeholder="Enter email for product updates..."
                 className={styles.emailInput}
-                required
+                aria-label="Email for updates"
               />
               <Button variant="primary" icon={<FiSend size={16} />}>
                 Join
@@ -37,50 +39,49 @@ export const Footer: React.FC = () => {
             </form>
           </div>
 
-          {/* Products */}
+          {/* Lineup */}
           <div>
-            <h4 className={styles.colHeading}>Products</h4>
+            <h4 className={styles.colHeading}>Lineup</h4>
             <ul className={styles.linkList}>
-              <li className={styles.linkItem}><a href="#categories">Superbikes (R1M)</a></li>
-              <li className={styles.linkItem}><a href="#categories">Hyper Nakeds (MT-09)</a></li>
-              <li className={styles.linkItem}><a href="#categories">Adventure Rally (Ténéré)</a></li>
-              <li className={styles.linkItem}><a href="#categories">Maxi Scooters (Aerox)</a></li>
-              <li className={styles.linkItem}><a href="#categories">Electric Lineup (E-01)</a></li>
+              <li className={styles.linkItem}><a href="/motorcycles">YZF-R15 V4 & R15M</a></li>
+              <li className={styles.linkItem}><a href="/motorcycles">MT-15 V2 Series</a></li>
+              <li className={styles.linkItem}><a href="/motorcycles">FZ-S & FZ-X Series</a></li>
+              <li className={styles.linkItem}><a href="/scooters">Aerox 155 Maxi Scooter</a></li>
+              <li className={styles.linkItem}><a href="/scooters">RayZR 125 Fi Hybrid</a></li>
             </ul>
           </div>
 
-          {/* Company */}
+          {/* Showroom & Services */}
           <div>
-            <h4 className={styles.colHeading}>Company</h4>
+            <h4 className={styles.colHeading}>Services</h4>
             <ul className={styles.linkList}>
-              <li className={styles.linkItem}><a href="#">Brand Story</a></li>
-              <li className={styles.linkItem}><a href="#">MotoGP Heritage</a></li>
-              <li className={styles.linkItem}><a href="#">Careers</a></li>
-              <li className={styles.linkItem}><a href="#">Sustainability</a></li>
-              <li className={styles.linkItem}><a href="#">Press & Media</a></li>
+              <li className={styles.linkItem}><a href="/#services">Workshop Maintenance</a></li>
+              <li className={styles.linkItem}><a href="/#services">Genuine Yamaha Spares</a></li>
+              <li className={styles.linkItem}><a href="/#finance">Financing Enquiry</a></li>
+              <li className={styles.linkItem}><a href="/#dealers">Visiting Hours</a></li>
+              <li className={styles.linkItem}><Link href="/login">Staff Portal</Link></li>
             </ul>
           </div>
 
-          {/* Support */}
+          {/* Quick Links */}
           <div>
-            <h4 className={styles.colHeading}>Support</h4>
+            <h4 className={styles.colHeading}>Information</h4>
             <ul className={styles.linkList}>
-              <li className={styles.linkItem}><a href="#services">Book Service</a></li>
-              <li className={styles.linkItem}><a href="#services">Roadside Assistance</a></li>
-              <li className={styles.linkItem}><a href="#dealers">Blue Square Showrooms</a></li>
-              <li className={styles.linkItem}><a href="#finance">EMI Calculator</a></li>
-              <li className={styles.linkItem}><a href="#">Owner Manuals</a></li>
+              <li className={styles.linkItem}><Link href="/about">About Showroom</Link></li>
+              <li className={styles.linkItem}><Link href="/compare">Compare Models</Link></li>
+              <li className={styles.linkItem}><Link href="/blogs">Articles & Updates</Link></li>
+              <li className={styles.linkItem}><a href="/#dealers">Location Map</a></li>
             </ul>
           </div>
 
-          {/* Contact */}
+          {/* Contact Details */}
           <div>
             <h4 className={styles.colHeading}>Contact</h4>
             <ul className={styles.linkList}>
-              <li className={styles.linkItem}>Toll Free: 1800 208 YAMAHA</li>
-              <li className={styles.linkItem}>Email: info@yamahadealer.in</li>
-              <li className={styles.linkItem}>Showroom: Blue Square Flagship Store</li>
-              <li className={styles.linkItem}>WhatsApp: +91 98200 12345</li>
+              <li className={styles.linkItem}>Showroom: {SHOWROOM_DETAILS.displayAddress}</li>
+              <li className={styles.linkItem}>Location: {SHOWROOM_DETAILS.displayCity}, {SHOWROOM_DETAILS.displayState}</li>
+              <li className={styles.linkItem}>Phone: {SHOWROOM_DETAILS.displayPhone}</li>
+              <li className={styles.linkItem}>Hours: {SHOWROOM_DETAILS.displayHoursWeekday}</li>
             </ul>
           </div>
         </div>
@@ -88,16 +89,16 @@ export const Footer: React.FC = () => {
         {/* Bottom Bar */}
         <div className={styles.bottomBar}>
           <div>
-            © {new Date().getFullYear()} Yamaha Authorized Showroom. All Rights Reserved.
+            © {new Date().getFullYear()} {SHOWROOM_DETAILS.name}. {SHOWROOM_DETAILS.brandAffiliation}. All Rights Reserved.
           </div>
 
           <div className={styles.legalLinks}>
-            <a href="#">Privacy Policy</a>
-            <a href="#">Terms of Service</a>
-            <a href="#">Cookie Preferences</a>
+            <Link href="/about">Dealership Info</Link>
+            <a href="#footer">Privacy Policy</a>
+            <a href="#footer">Terms of Service</a>
           </div>
 
-          <button className={styles.backToTopBtn} onClick={scrollToTop}>
+          <button className={styles.backToTopBtn} onClick={scrollToTop} aria-label="Back to top">
             <span>Back to top</span>
             <FiArrowUp size={18} />
           </button>

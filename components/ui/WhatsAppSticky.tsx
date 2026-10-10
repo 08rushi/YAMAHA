@@ -3,33 +3,24 @@
 import React, { useState } from 'react';
 import styles from './WhatsAppSticky.module.css';
 import { FaWhatsapp } from 'react-icons/fa';
-import { FiX, FiChevronRight, FiCheck } from 'react-icons/fi';
-import { useApp } from '@/context/AppContext';
+import { FiX, FiChevronRight, FiInfo } from 'react-icons/fi';
+import { SHOWROOM_DETAILS, getWhatsAppLink } from '@/utils/showroomData';
 
 export const WhatsAppSticky: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
-  const [sentToast, setSentToast] = useState(false);
-  const { addInquiry } = useApp();
 
-  const handleOptionClick = (type: string, message: string) => {
-    // Record inquiry in system
-    addInquiry({
-      customerName: 'WhatsApp Visitor',
-      customerPhone: '+91 98765 YAMAH',
-      type: type as any,
-      itemRequested: message,
-      notes: 'Initiated via WhatsApp Quick Chat Widget.'
-    });
+  const handleScrollTo = (id: string) => {
+    setIsOpen(false);
+    const el = document.getElementById(id);
+    el?.scrollIntoView({ behavior: 'smooth' });
+  };
 
-    // Launch WhatsApp web / app link with prefilled text
-    const encoded = encodeURIComponent(`Hello Yamaha Showroom! ${message}`);
-    window.open(`https://wa.me/919876543210?text=${encoded}`, '_blank', 'noopener,noreferrer');
-    
-    setSentToast(true);
-    setTimeout(() => {
-      setSentToast(false);
+  const handleWhatsAppChat = (message: string) => {
+    const link = getWhatsAppLink(`Hello Yamaha Showroom! ${message}`);
+    if (link) {
+      window.open(link, '_blank', 'noopener,noreferrer');
       setIsOpen(false);
-    }, 2000);
+    }
   };
 
   return (
@@ -38,51 +29,79 @@ export const WhatsAppSticky: React.FC = () => {
         <div className={styles.popover}>
           <div className={styles.popHeader}>
             <div className={styles.headerText}>
-              <h4>Yamaha Showroom Live Support</h4>
-              <p>🟢 Online | Typical response in 2 mins</p>
+              <h4>Showroom Assistance</h4>
+              <p>
+                {SHOWROOM_DETAILS.isVerified
+                  ? '🟢 Online | Response during showroom hours'
+                  : 'Official line to be confirmed'}
+              </p>
             </div>
-            <button className={styles.closePopBtn} onClick={() => setIsOpen(false)}>
+            <button
+              className={styles.closePopBtn}
+              onClick={() => setIsOpen(false)}
+              aria-label="Close support popover"
+            >
               <FiX size={18} />
             </button>
           </div>
 
           <div className={styles.popBody}>
-            {sentToast ? (
-              <div style={{ textAlign: 'center', padding: '1rem', color: '#25D366', fontWeight: 'bold' }}>
-                <FiCheck size={28} style={{ marginBottom: '0.5rem' }} />
-                <p style={{ margin: 0 }}>Redirecting to WhatsApp Chat...</p>
-              </div>
+            {!SHOWROOM_DETAILS.isVerified ? (
+              <>
+                <div className={styles.unverifiedNotice}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px', fontWeight: 600, color: '#f59e0b' }}>
+                    <FiInfo size={14} /> Showroom Notice
+                  </div>
+                  Direct WhatsApp messaging will be activated once the showroom business line is confirmed. You can browse motorcycles, submit a financing enquiry, or check visiting hours below.
+                </div>
+
+                <button
+                  className={styles.optionBtn}
+                  onClick={() => handleScrollTo('categories')}
+                >
+                  <span>🏍️ Explore Motorcycles</span>
+                  <FiChevronRight size={16} />
+                </button>
+
+                <button
+                  className={styles.optionBtn}
+                  onClick={() => handleScrollTo('finance')}
+                >
+                  <span>💰 Financing Enquiry</span>
+                  <FiChevronRight size={16} />
+                </button>
+
+                <button
+                  className={styles.optionBtn}
+                  onClick={() => handleScrollTo('dealers')}
+                >
+                  <span>📍 Showroom & Hours</span>
+                  <FiChevronRight size={16} />
+                </button>
+              </>
             ) : (
               <>
                 <button
                   className={styles.optionBtn}
-                  onClick={() => handleOptionClick('Test Drive', 'I want to book a test drive for Yamaha YZF-R15M')}
+                  onClick={() => handleWhatsAppChat('I would like to enquire about test rides.')}
                 >
-                  <span>🏍️ Book Test Drive (R15M / MT-15)</span>
+                  <span>🏍️ Enquire About Test Ride</span>
                   <FiChevronRight size={16} />
                 </button>
 
                 <button
                   className={styles.optionBtn}
-                  onClick={() => handleOptionClick('Bike Buying', 'Please send on-road price quote for Aerox 155')}
+                  onClick={() => handleWhatsAppChat('Please share on-road price and availability.')}
                 >
-                  <span>💰 On-Road Price Quotation & Offers</span>
+                  <span>💰 On-Road Price Quotation</span>
                   <FiChevronRight size={16} />
                 </button>
 
                 <button
                   className={styles.optionBtn}
-                  onClick={() => handleOptionClick('Spare Parts', 'Checking availability for high-flow air filter & brake pads')}
+                  onClick={() => handleWhatsAppChat('I have an enquiry regarding spare parts or service.')}
                 >
-                  <span>⚙️ Spare Parts Availability Check</span>
-                  <FiChevronRight size={16} />
-                </button>
-
-                <button
-                  className={styles.optionBtn}
-                  onClick={() => handleOptionClick('Bike Buying', 'Talk to Sales Manager regarding bike exchange & loan EMI')}
-                >
-                  <span>💬 Talk to Sales Manager</span>
+                  <span>⚙️ Service & Spare Parts</span>
                   <FiChevronRight size={16} />
                 </button>
               </>
@@ -94,7 +113,7 @@ export const WhatsAppSticky: React.FC = () => {
       <button
         className={styles.triggerBtn}
         onClick={() => setIsOpen(!isOpen)}
-        aria-label="WhatsApp Support"
+        aria-label="Showroom Assistance"
       >
         <span className={styles.onlineBadge}></span>
         {isOpen ? <FiX size={26} /> : <FaWhatsapp size={32} />}

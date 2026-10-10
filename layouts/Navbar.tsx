@@ -7,11 +7,8 @@ import { useScrollPosition } from '@/hooks/useScrollPosition';
 import { Button } from '@/components/ui/Button';
 import { MegaMenu } from '@/components/mega-menu/MegaMenu';
 import { YamahaLogo } from '@/components/ui/YamahaLogo';
-import { FestivalBanner } from '@/components/ui/FestivalBanner';
-import { useApp } from '@/context/AppContext';
-import { FiRepeat, FiMenu, FiX, FiUser, FiLogOut, FiLogIn } from 'react-icons/fi';
+import { FiRepeat, FiMenu, FiX, FiUser } from 'react-icons/fi';
 import clsx from 'clsx';
-import { useRouter } from 'next/navigation';
 
 interface NavbarProps {
   onOpenTestRide?: () => void;
@@ -19,9 +16,7 @@ interface NavbarProps {
 
 export const Navbar: React.FC<NavbarProps> = ({ onOpenTestRide }) => {
   const { scrolled } = useScrollPosition();
-  const { currentUser, setAuthModalOpen, logout } = useApp();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const router = useRouter();
 
   const navCategories = [
     { label: 'Motorcycles', href: '/motorcycles' },
@@ -32,34 +27,19 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenTestRide }) => {
     { label: 'About', href: '/about' }
   ];
 
-  const handleDashboardClick = () => {
-    if (!currentUser) {
-      setAuthModalOpen(true);
-      return;
-    }
-    if (currentUser.role === 'owner') {
-      router.push('/dashboard/owner');
-    } else {
-      router.push('/dashboard/user');
-    }
-  };
-
   return (
     <>
       <header className={clsx(styles.headerWrapper, scrolled && styles.scrolled)}>
-        {/* Festive Offer Top Notification Banner */}
-        <FestivalBanner />
-
         {/* Main Navigation Bar */}
         <div className={styles.navbar}>
           <div className={styles.container}>
             {/* Left - Yamaha Emblem Logo */}
-            <Link href="/" style={{ textDecoration: 'none' }}>
+            <Link href="/" style={{ textDecoration: 'none' }} aria-label="Yamaha Dealership Home">
               <YamahaLogo size={30} color={scrolled ? 'var(--color-black)' : 'var(--color-white)'} />
             </Link>
 
             {/* Center - Navigation Links */}
-            <nav>
+            <nav aria-label="Main Navigation">
               <ul className={styles.navLinks}>
                 {navCategories.map((item) => (
                   <li key={item.label} className={styles.navItem}>
@@ -77,93 +57,15 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenTestRide }) => {
                 <FiRepeat size={17} />
               </Link>
 
-              {/* Dedicated Circular Login Icon Button */}
-              <button
+              {/* Staff Portal Navigation Link */}
+              <Link
+                href="/login"
                 className={styles.iconBtn}
-                onClick={() => {
-                  if (currentUser) {
-                    handleDashboardClick();
-                  } else {
-                    setAuthModalOpen(true);
-                  }
-                }}
-                aria-label="Account Login"
-                title={currentUser ? (currentUser.role === 'owner' ? 'Owner Dashboard' : 'Customer Portal') : 'Login / Sign In'}
-                style={{
-                  position: 'relative',
-                  background: currentUser ? (currentUser.role === 'owner' ? 'rgba(35, 59, 255, 0.25)' : 'rgba(0, 230, 118, 0.2)') : undefined,
-                  border: currentUser ? `1px solid ${currentUser.role === 'owner' ? '#233BFF' : '#00E676'}` : undefined
-                }}
+                aria-label="Staff Portal"
+                title="Staff Portal (Login)"
               >
-                <FiUser size={18} color={currentUser ? (currentUser.role === 'owner' ? '#5865f2' : '#00E676') : undefined} />
-                {currentUser && (
-                  <span
-                    style={{
-                      position: 'absolute',
-                      top: '-2px',
-                      right: '-2px',
-                      width: '10px',
-                      height: '10px',
-                      borderRadius: '50%',
-                      backgroundColor: currentUser.role === 'owner' ? '#233BFF' : '#00E676',
-                      border: '2px solid #080a0f'
-                    }}
-                  />
-                )}
-              </button>
-
-              {/* Role Badge / Quick Login Button */}
-              {currentUser ? (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                  <button
-                    onClick={handleDashboardClick}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.4rem',
-                      padding: '0.35rem 0.75rem',
-                      background: currentUser.role === 'owner' ? 'rgba(35, 59, 255, 0.2)' : 'rgba(0, 230, 118, 0.15)',
-                      border: `1px solid ${currentUser.role === 'owner' ? '#233BFF' : '#00E676'}`,
-                      borderRadius: '100px',
-                      color: scrolled ? 'var(--color-black)' : 'var(--color-white)',
-                      fontWeight: 700,
-                      fontSize: '0.78rem',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    <span>{currentUser.role === 'owner' ? '👑 Owner' : '👤 Customer'}</span>
-                  </button>
-                  <button
-                    onClick={logout}
-                    className={styles.iconBtn}
-                    title="Logout"
-                    style={{ width: '34px', height: '34px' }}
-                  >
-                    <FiLogOut size={14} />
-                  </button>
-                </div>
-              ) : (
-                <button
-                  onClick={() => setAuthModalOpen(true)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.4rem',
-                    padding: '0.4rem 0.85rem',
-                    background: '#233BFF',
-                    border: 'none',
-                    borderRadius: '100px',
-                    color: '#ffffff',
-                    fontWeight: 700,
-                    fontSize: '0.8rem',
-                    cursor: 'pointer',
-                    boxShadow: '0 4px 12px rgba(35, 59, 255, 0.4)'
-                  }}
-                >
-                  <FiLogIn size={14} />
-                  <span>Login</span>
-                </button>
-              )}
+                <FiUser size={18} />
+              </Link>
 
               <Button
                 variant={scrolled ? 'primary' : 'whiteOutline'}

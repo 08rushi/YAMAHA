@@ -85,7 +85,7 @@ export default function HomeView() {
       {/* Pinterest Lightbox Gallery */}
       <GallerySection />
 
-      {/* Blue Square Dealer Locator */}
+      {/* Showroom Location & Facility */}
       <DealerLocator />
 
       {/* FAQ Accordion */}

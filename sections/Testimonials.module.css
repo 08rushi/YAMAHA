@@ -11,54 +11,65 @@
   margin: 0 auto;
 }
 
-.card {
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: var(--radius-lg);
-  padding: 3rem;
-  margin: 1rem;
+.previewGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2rem;
+  margin-top: 3rem;
+  margin-bottom: 2.5rem;
+}
+
+.previewCard {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-md);
+  padding: 2rem;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  min-height: 280px;
-}
-
-.stars {
-  color: #FFD700;
-  display: flex;
-  gap: 4px;
-  margin-bottom: 1.5rem;
-}
-
-.quote {
-  font-size: 1.15rem;
-  line-height: 1.7;
-  color: rgba(255, 255, 255, 0.9);
-  font-style: italic;
-  margin-bottom: 2rem;
-}
-
-.authorRow {
-  display: flex;
-  align-items: center;
   gap: 1rem;
 }
 
-.avatar {
-  width: 50px;
-  height: 50px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 2px solid var(--color-royal-blue);
+.iconBox {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: rgba(35, 59, 255, 0.15);
+  color: var(--color-royal-blue);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.authorName {
-  font-size: 1rem;
+.cardTitle {
+  font-size: 1.1rem;
   font-weight: 700;
+  color: var(--color-white);
 }
 
-.authorRole {
-  font-size: 0.8rem;
-  color: rgba(255, 255, 255, 0.5);
+.cardText {
+  font-size: 0.88rem;
+  color: rgba(255, 255, 255, 0.65);
+  line-height: 1.5;
+}
+
+.noticeBanner {
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  border-radius: var(--radius-md);
+  padding: 1.25rem 1.75rem;
+  color: #fbbf24;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+@media (max-width: 1024px) {
+  .previewGrid {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
 }

@@ -9,24 +9,24 @@ import clsx from 'clsx';
 
 const FAQS = [
   {
-    question: 'How do I schedule a doorstep test ride for the YZF-R1M or MT-09 SP?',
-    answer: 'Simply click "Book Test Ride" anywhere on the portal. Select your preferred date, nearest Yamaha Blue Square Flagship, or request white-glove doorstep delivery right to your home or track venue.'
+    question: 'How do I schedule a test ride at the showroom?',
+    answer: 'Test ride requests can be initiated through our website preview form or directly at the showroom desk. Please ensure you bring a valid two-wheeler driving licence and a helmet for on-road test rides.'
   },
   {
-    question: 'What is the Yamaha Blue Square Flagship experience?',
-    answer: 'Blue Square is Yamaha’s flagship premium showroom network featuring 3D motorcycle customizers, MotoGP track simulators, official GYTR racing gear, and exclusive VIP lounge concierges.'
+    question: 'What documents are required for motorcycle purchase and registration?',
+    answer: 'You will need a government-issued photo identity proof (Aadhaar Card or PAN Card), address proof, and passport-size photographs. If applying for two-wheeler financing, recent bank statements or income proof may also be requested by lenders.'
   },
   {
-    question: 'What are the loan interest rates available through Yamaha Financial Services?',
-    answer: 'Yamaha Financial Services provides competitive interest rates starting from 6.5% p.a. with up to 100% on-road funding, zero foreclosure charges, and 10-minute digital approval.'
+    question: 'Are financing and loan options available on-site?',
+    answer: 'Yes, our showroom assists customers with on-site financing consultations through partnerships with leading two-wheeler finance institutions and retail banks. Our finance desk can provide indicative EMI calculations and documentation guidance.'
   },
   {
-    question: 'Are Yamaha E-01 and E-Vino electric vehicles eligible for FAME subsidies?',
-    answer: 'Yes, all Yamaha electric concept and production vehicles comply with state EV policies and federal subsidies, offering additional cashback benefits and home fast-charger installation.'
+    question: 'What services are offered at the authorized service centre?',
+    answer: 'Our service workshop handles periodic scheduled maintenance, genuine Yamaha oil and fluid changes, authorized warranty inspections, and technical diagnostics performed by trained service staff.'
   },
   {
-    question: 'What is included in the Yamaha 5-Year Factory Warranty?',
-    answer: 'Our comprehensive warranty covers major engine assemblies, fuel injection systems, digital telemetry displays, and electrical components with 24/7 nationwide roadside assistance included.'
+    question: 'Can I purchase genuine Yamaha accessories and spare parts?',
+    answer: 'Yes, we stock genuine Yamaha consumables, replacement spares, and official accessories. You can check availability by visiting our parts counter or speaking with our service advisory team.'
   }
 ];
 
@@ -34,12 +34,12 @@ export const FAQSection: React.FC = () => {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (
-    <section className={styles.section}>
+    <section id="faq" className={styles.section}>
       <div className={styles.container}>
         <SectionHeading
-          badge="Clarifications & Insights"
+          badge="Customer Help & Insights"
           title="Frequently Asked Questions"
-          subtitle="Everything you need to know about test rides, financing, and ownership."
+          subtitle="Everything you need to know about test rides, financing, vehicle delivery, and maintenance."
         />
 
         <div className={styles.accordionList}>

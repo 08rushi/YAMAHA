@@ -1,47 +1,48 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import styles from './ServicesSection.module.css';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { motion } from 'framer-motion';
-import { FiCalendar, FiTruck, FiShield, FiCheckSquare, FiTool, FiNavigation, FiArrowRight } from 'react-icons/fi';
+import { FiCalendar, FiTruck, FiShield, FiCheckSquare, FiTool, FiClock, FiArrowRight } from 'react-icons/fi';
 
 const SERVICES = [
   {
     icon: <FiCalendar size={24} />,
-    title: 'Book Service',
-    description: 'Schedule contactless periodic maintenance, fluid flushes, and ECU diagnostics with certified master technicians.',
-    action: 'Schedule Slot'
+    title: 'Periodic Maintenance',
+    description: 'Scheduled multi-point safety inspections, Yamalube fluid replacement, and electronic diagnostics with factory technicians.',
+    action: 'Visiting Hours'
   },
   {
     icon: <FiTruck size={24} />,
     title: 'Roadside Assistance',
-    description: '24/7 emergency flatbed towing, battery jumpstarts, fuel delivery, and roadside repair across all highway corridors.',
-    action: 'Request RSA 24/7'
+    description: 'Emergency assistance guidance and roadside towing support through Yamaha authorized assistance networks.',
+    action: 'Showroom Details'
   },
   {
     icon: <FiShield size={24} />,
     title: 'Insurance Renewal',
-    description: 'Zero-depreciation bumper-to-bumper insurance renewals with instant cashless claim settlement at all Blue Square centers.',
-    action: 'Renew Plan'
+    description: 'Insurance renewal assistance with leading vehicle insurance partners and authorized claims support.',
+    action: 'Consult Desk'
   },
   {
     icon: <FiCheckSquare size={24} />,
-    title: 'Extended Warranty',
-    description: 'Up to 5 years / 75,000 km comprehensive engine and electrical coverage with nationwide warranty portability.',
-    action: 'Explore Warranty'
+    title: 'Warranty Support',
+    description: 'Authorized manufacturer warranty claim processing, technical inspections, and genuine component replacements.',
+    action: 'Warranty Info'
   },
   {
     icon: <FiTool size={24} />,
     title: 'Genuine Spare Parts',
-    description: '100% Factory OEM Yamaha & GYTR performance components, forged pistons, high-flow air filters, and track fluids.',
-    action: 'Order Parts'
+    description: '100% Genuine Yamaha OEM components, replacement filters, brake pads, spark plugs, and official consumables.',
+    action: 'Parts Counter'
   },
   {
-    icon: <FiNavigation size={24} />,
-    title: 'Doorstep Pickup & Drop',
-    description: 'Complimentary enclosed trailer pickup and white-glove doorstep delivery for routine services and detailing.',
-    action: 'Book Pickup'
+    icon: <FiClock size={24} />,
+    title: 'Express Bay Service',
+    description: 'Priority bay scheduling for routine oil service, chain lubrication, and quick consumable replacements.',
+    action: 'Showroom Bay'
   }
 ];
 
@@ -50,9 +51,9 @@ export const ServicesSection: React.FC = () => {
     <section id="services" className={styles.section}>
       <div className={styles.container}>
         <SectionHeading
-          badge="White-Glove Care"
-          title="Yamaha Premium Ownership Services"
-          subtitle="World-class aftersales, telemetry diagnostics, and round-the-clock roadside protection."
+          badge="Workshop Care"
+          title="Authorized Yamaha Service & Maintenance"
+          subtitle="Comprehensive servicing, genuine Yamaha spare parts, and factory-trained service technicians."
         />
 
         <div className={styles.grid}>
@@ -71,7 +72,7 @@ export const ServicesSection: React.FC = () => {
                 <p className={styles.desc}>{srv.description}</p>
               </div>
 
-              <a href="#contact" className={styles.actionLink}>
+              <a href="/#dealers" className={styles.actionLink}>
                 <span>{srv.action}</span>
                 <FiArrowRight size={16} />
               </a>

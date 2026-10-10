@@ -5,7 +5,8 @@ import Link from 'next/link';
 import styles from './MegaMenu.module.css';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FaWhatsapp, FaEnvelope, FaPhoneAlt, FaInstagram, FaYoutube, FaFacebookF, FaTwitter } from 'react-icons/fa';
-import { FiChevronRight } from 'react-icons/fi';
+import { FiChevronRight, FiMapPin } from 'react-icons/fi';
+import { SHOWROOM_DETAILS, getWhatsAppLink, getPhoneLink } from '@/utils/showroomData';
 
 interface MegaMenuProps {
   isOpen: boolean;
@@ -109,10 +110,10 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ isOpen, onClose }) => {
               <ul className={styles.menuList}>
                 {[
                   { name: 'Book Yamaha Service', link: '/services' },
-                  { name: 'EMI Loan Calculator', link: '/#finance' },
+                  { name: 'Vehicle Financing Enquiry', link: '/#finance' },
                   { name: 'Official GYTR Accessories', link: '/accessories' },
                   { name: 'Electric Mobility (EV)', link: '/electric' },
-                  { name: 'Locate Showroom Dealer', link: '/#dealers' }
+                  { name: 'Showroom Location & Hours', link: '/#dealers' }
                 ].map((sec) => (
                   <li key={sec.name} className={styles.menuItem} onClick={onClose}>
                     <Link href={sec.link}>{sec.name}</Link>
@@ -126,18 +127,32 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ isOpen, onClose }) => {
           {/* Footer inside mega menu */}
           <div className={styles.footerBar}>
             <div className={styles.contactGroup}>
-              <a href="https://wa.me/919820012345" target="_blank" rel="noopener noreferrer" className={styles.contactItem}>
-                <FaWhatsapp color="#25D366" size={18} />
-                <span>WhatsApp Concierge</span>
-              </a>
-              <a href="mailto:vip@yamaha-motorrad.in" className={styles.contactItem}>
-                <FaEnvelope size={16} />
-                <span>vip@yamaha-motorrad.in</span>
-              </a>
-              <a href="tel:18002089262" className={styles.contactItem}>
-                <FaPhoneAlt size={14} />
-                <span>1800 208 YAMAHA</span>
-              </a>
+              {getWhatsAppLink() ? (
+                <a href={getWhatsAppLink()!} target="_blank" rel="noopener noreferrer" className={styles.contactItem}>
+                  <FaWhatsapp color="#25D366" size={18} />
+                  <span>WhatsApp Chat</span>
+                </a>
+              ) : (
+                <Link href="/#dealers" className={styles.contactItem} onClick={onClose}>
+                  <FaWhatsapp color="#25D366" size={18} />
+                  <span>{SHOWROOM_DETAILS.displayWhatsApp}</span>
+                </Link>
+              )}
+              {getPhoneLink() ? (
+                <a href={getPhoneLink()!} className={styles.contactItem}>
+                  <FaPhoneAlt size={14} />
+                  <span>{SHOWROOM_DETAILS.phone}</span>
+                </a>
+              ) : (
+                <Link href="/#dealers" className={styles.contactItem} onClick={onClose}>
+                  <FaPhoneAlt size={14} />
+                  <span>{SHOWROOM_DETAILS.displayPhone}</span>
+                </Link>
+              )}
+              <Link href="/#dealers" className={styles.contactItem} onClick={onClose}>
+                <FiMapPin size={16} />
+                <span>Showroom Location</span>
+              </Link>
             </div>
 
             <div className={styles.socialGroup}>

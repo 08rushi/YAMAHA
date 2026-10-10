@@ -5,7 +5,8 @@ import styles from './Modal.module.css';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from './Button';
 import { BIKES, Bike } from '@/utils/bikeData';
-import { FiX, FiCheckCircle } from 'react-icons/fi';
+import { SHOWROOM_DETAILS } from '@/utils/showroomData';
+import { FiX, FiInfo, FiCheckCircle } from 'react-icons/fi';
 
 interface ModalProps {
   isOpen: boolean;
@@ -19,8 +20,9 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, initialBike }) =>
   );
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
-  const [city, setCity] = useState('Mumbai');
   const [submitted, setSubmitted] = useState(false);
+
+  const selectedBike = BIKES.find((b) => b.id === selectedBikeId) || BIKES[0];
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -29,6 +31,8 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, initialBike }) =>
 
   const handleReset = () => {
     setSubmitted(false);
+    setFullName('');
+    setPhone('');
     onClose();
   };
 
@@ -40,7 +44,7 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, initialBike }) =>
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          onClick={onClose}
+          onClick={handleReset}
         >
           <motion.div
             className={styles.modal}
@@ -49,20 +53,20 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, initialBike }) =>
             exit={{ scale: 0.9, opacity: 0, y: 20 }}
             onClick={(e) => e.stopPropagation()}
           >
-            <button className={styles.closeBtn} onClick={onClose}>
+            <button className={styles.closeBtn} onClick={handleReset} aria-label="Close modal">
               <FiX size={18} />
             </button>
 
             {!submitted ? (
               <>
-                <h3 className={styles.title}>Book VIP Test Ride</h3>
+                <h3 className={styles.title}>Request a Test Ride</h3>
                 <p className={styles.subtitle}>
-                  Experience white-glove doorstep delivery or flagship showroom track testing.
+                  Experience Yamaha motorcycles at our authorized showroom.
                 </p>
 
                 <form className={styles.form} onSubmit={handleSubmit}>
                   <div className={styles.fieldGroup}>
-                    <label className={styles.label}>Select Machine Model</label>
+                    <label className={styles.label}>Select Motorcycle</label>
                     <select
                       className={styles.select}
                       value={selectedBikeId}
@@ -93,7 +97,9 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, initialBike }) =>
                     <input
                       type="tel"
                       className={styles.input}
-                      placeholder="+91 98765 43210"
+                      placeholder="Enter 10-digit mobile number"
+                      pattern="[6-9][0-9]{9}"
+                      title="Please enter a valid 10-digit Indian mobile number"
                       required
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
@@ -101,23 +107,18 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, initialBike }) =>
                   </div>
 
                   <div className={styles.fieldGroup}>
-                    <label className={styles.label}>City Location</label>
-                    <select
-                      className={styles.select}
-                      value={city}
-                      onChange={(e) => setCity(e.target.value)}
-                    >
-                      <option value="Mumbai">Mumbai</option>
-                      <option value="Delhi">Delhi NCR</option>
-                      <option value="Bengaluru">Bengaluru</option>
-                      <option value="Pune">Pune</option>
-                      <option value="Chennai">Chennai</option>
-                      <option value="Hyderabad">Hyderabad</option>
-                    </select>
+                    <label className={styles.label}>Test Ride Location</label>
+                    <input
+                      type="text"
+                      className={styles.input}
+                      value={`${SHOWROOM_DETAILS.name} (On-Site)`}
+                      disabled
+                      style={{ backgroundColor: 'var(--color-light-gray)', color: 'var(--color-gray-600)' }}
+                    />
                   </div>
 
-                  <Button variant="primary" style={{ marginTop: '1rem' }}>
-                    Confirm VIP Reservation
+                  <Button variant="primary" style={{ marginTop: '0.5rem' }}>
+                    Preview Test Ride Request
                   </Button>
                 </form>
               </>
@@ -126,12 +127,37 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, initialBike }) =>
                 <div className={styles.successIcon}>
                   <FiCheckCircle size={36} />
                 </div>
-                <h3 className={styles.title}>Reservation Confirmed!</h3>
+                <h3 className={styles.title}>Test Ride Preview</h3>
                 <p className={styles.subtitle}>
-                  Thank you {fullName}. Your Yamaha Concierge from {city} Blue Square will call you at {phone} within 15 minutes to confirm date and track slot.
+                  Form validation preview completed.
                 </p>
+
+                <div className={styles.demoNotice}>
+                  <strong>Front-End Demonstration</strong>
+                  [Demonstration Mode: This is a front-end preview. No real request was transmitted or saved.]
+                </div>
+
+                <div className={styles.summaryCard}>
+                  <div className={styles.summaryRow}>
+                    <span>Motorcycle:</span>
+                    <span>{selectedBike.name}</span>
+                  </div>
+                  <div className={styles.summaryRow}>
+                    <span>Customer Name:</span>
+                    <span>{fullName}</span>
+                  </div>
+                  <div className={styles.summaryRow}>
+                    <span>Contact Number:</span>
+                    <span>{phone}</span>
+                  </div>
+                  <div className={styles.summaryRow}>
+                    <span>Location:</span>
+                    <span>{SHOWROOM_DETAILS.name}</span>
+                  </div>
+                </div>
+
                 <Button variant="primary" onClick={handleReset}>
-                  Done
+                  Close Preview
                 </Button>
               </div>
             )}

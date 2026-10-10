@@ -1,86 +1,101 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import styles from './DealerLocator.module.css';
 import { SectionHeading } from '@/components/ui/SectionHeading';
-import { DEALERS, Dealer } from '@/utils/dealersData';
-import { Button } from '@/components/ui/Button';
-import { FiSearch, FiPhone, FiNavigation } from 'react-icons/fi';
-import clsx from 'clsx';
+import { SHOWROOM_DETAILS } from '@/utils/showroomData';
+import { FiMapPin, FiClock, FiPhone, FiInfo, FiCheck } from 'react-icons/fi';
+import { FaWhatsapp } from 'react-icons/fa';
 
 export const DealerLocator: React.FC = () => {
-  const [searchCity, setSearchCity] = useState('');
-  const [selectedDealer, setSelectedDealer] = useState<Dealer>(DEALERS[0]);
-
-  const filteredDealers = DEALERS.filter((d) =>
-    d.city.toLowerCase().includes(searchCity.toLowerCase()) ||
-    d.name.toLowerCase().includes(searchCity.toLowerCase())
-  );
-
   return (
     <section id="dealers" className={styles.section}>
       <div className={styles.container}>
         <SectionHeading
-          badge="Blue Square Network"
-          title="Locate Nearest Yamaha Blue Square Showroom"
-          subtitle="Experience white-glove concierges, 3D motorcycle configurators, and Blue Square flagship studios."
+          badge="Showroom Facility"
+          title="Visit Our Yamaha Showroom & Service Facility"
+          subtitle="Experience the motorcycle lineup, explore financing options, and access Yamaha maintenance servicing."
         />
 
         <div className={styles.grid}>
-          {/* Dealer Search & List */}
-          <div>
-            <div className={styles.searchBox}>
-              <FiSearch size={20} className={styles.searchIcon} />
-              <input
-                type="text"
-                placeholder="Search city (e.g. Mumbai, Delhi, Bengaluru, Pune)..."
-                value={searchCity}
-                onChange={(e) => setSearchCity(e.target.value)}
-                className={styles.searchInput}
-              />
-            </div>
-
-            <div className={styles.dealerList}>
-              {filteredDealers.map((d) => (
-                <div
-                  key={d.id}
-                  className={clsx(
-                    styles.dealerCard,
-                    selectedDealer.id === d.id && styles.activeDealerCard
-                  )}
-                  onClick={() => setSelectedDealer(d)}
-                >
-                  <div className={styles.nameRow}>
-                    <h4 className={styles.dealerName}>{d.name}</h4>
-                    {d.isFlagship && <span className={styles.flagshipBadge}>Flagship</span>}
-                  </div>
-                  <p className={styles.dealerAddr}>{d.address}</p>
-
-                  <div className={styles.contactRow}>
-                    <span><FiPhone size={12} /> {d.phone}</span>
-                    <span>★ {d.rating} Rating</span>
+          {/* Showroom Details Column */}
+          <div className={styles.showroomInfoCol}>
+            <div className={styles.showroomCard}>
+              <div className={styles.infoItem}>
+                <FiMapPin size={22} className={styles.infoIcon} />
+                <div>
+                  <div className={styles.infoLabel}>Showroom Address</div>
+                  <div className={styles.infoValue}>{SHOWROOM_DETAILS.displayAddress}</div>
+                  <div style={{ fontSize: '0.85rem', color: 'var(--color-gray-500)', marginTop: '2px' }}>
+                    {SHOWROOM_DETAILS.displayCity}, {SHOWROOM_DETAILS.displayState}
                   </div>
                 </div>
-              ))}
+              </div>
+
+              <div className={styles.infoItem}>
+                <FiClock size={22} className={styles.infoIcon} />
+                <div>
+                  <div className={styles.infoLabel}>Visiting & Service Hours</div>
+                  <div className={styles.infoValue}>Mon – Sat: {SHOWROOM_DETAILS.displayHoursWeekday}</div>
+                  <div style={{ fontSize: '0.85rem', color: 'var(--color-gray-500)', marginTop: '2px' }}>
+                    Sun: {SHOWROOM_DETAILS.displayHoursSunday}
+                  </div>
+                </div>
+              </div>
+
+              <div className={styles.infoItem}>
+                <FiPhone size={22} className={styles.infoIcon} />
+                <div>
+                  <div className={styles.infoLabel}>Phone Enquiries</div>
+                  <div className={styles.infoValue}>{SHOWROOM_DETAILS.displayPhone}</div>
+                </div>
+              </div>
+
+              <div className={styles.infoItem}>
+                <FaWhatsapp size={22} className={styles.infoIcon} />
+                <div>
+                  <div className={styles.infoLabel}>WhatsApp Support</div>
+                  <div className={styles.infoValue}>{SHOWROOM_DETAILS.displayWhatsApp}</div>
+                </div>
+              </div>
+            </div>
+
+            <div className={styles.noticeBox}>
+              <FiInfo size={20} style={{ color: 'var(--color-royal-blue)', flexShrink: 0, marginTop: '2px' }} />
+              <div>
+                <strong>Showroom Status</strong>
+                <div>{SHOWROOM_DETAILS.verificationNotice}</div>
+              </div>
             </div>
           </div>
 
-          {/* Interactive Map Visual */}
+          {/* Map / Facility Visual */}
           <div className={styles.mapCol}>
             <img
               src="https://www.yamaha-motor-india.com/theme/v4/images/header-footer/experience.webp"
-              alt="Yamaha Blue Square Showroom Map"
+              alt="Yamaha Dealership Facility"
               className={styles.mapPlaceholder}
             />
 
             <div className={styles.mapOverlayCard}>
               <div>
-                <h4 style={{ fontSize: '1rem', fontWeight: '700' }}>{selectedDealer.name}</h4>
-                <p style={{ fontSize: '0.8rem', color: 'rgba(255, 255, 255, 0.7)' }}>{selectedDealer.hours}</p>
+                <h4 style={{ fontSize: '1rem', fontWeight: '700', margin: 0 }}>{SHOWROOM_DETAILS.name}</h4>
+                <p style={{ fontSize: '0.8rem', color: 'rgba(255, 255, 255, 0.7)', margin: '4px 0 0 0' }}>
+                  {SHOWROOM_DETAILS.brandAffiliation}
+                </p>
               </div>
-              <Button variant="primary" icon={<FiNavigation size={16} />}>
-                Directions
-              </Button>
+              <span
+                style={{
+                  fontSize: '0.75rem',
+                  padding: '4px 10px',
+                  background: 'rgba(255, 255, 255, 0.1)',
+                  borderRadius: '100px',
+                  color: 'rgba(255, 255, 255, 0.8)',
+                  border: '1px solid rgba(255, 255, 255, 0.2)'
+                }}
+              >
+                Maps link pending verification
+              </span>
             </div>
           </div>
         </div>
