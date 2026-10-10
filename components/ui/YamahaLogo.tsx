@@ -88,11 +88,11 @@ export const YamahaLogo: React.FC<YamahaLogoProps> = ({
               fontWeight: 800,
               letterSpacing: '0.2em',
               color: 'var(--color-royal-blue)',
-              textTransform: uppercase(showWordmark ? 'MOTORRAD' : ''),
+              textTransform: 'uppercase',
               marginTop: '2px',
             }}
           >
-            MOTORRAD
+            BLUE SQUARE
           </span>
         </div>
       )}
@@ -100,6 +100,3 @@ export const YamahaLogo: React.FC<YamahaLogoProps> = ({
   );
 };
 
-function uppercase(str: string) {
-  return str.toUpperCase();
-}

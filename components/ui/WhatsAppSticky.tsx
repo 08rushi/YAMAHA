@@ -23,7 +23,7 @@ export const WhatsAppSticky: React.FC = () => {
 
     // Launch WhatsApp web / app link with prefilled text
     const encoded = encodeURIComponent(`Hello Yamaha Showroom! ${message}`);
-    window.open(`https://wa.me/919876543210?text=${encoded}`, '_blank');
+    window.open(`https://wa.me/919876543210?text=${encoded}`, '_blank', 'noopener,noreferrer');
     
     setSentToast(true);
     setTimeout(() => {

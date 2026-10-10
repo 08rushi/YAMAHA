@@ -43,7 +43,7 @@ const HERO_SLIDES = [
   },
   {
     id: 'yamaha-aerox155',
-    bike: BIKES.find(b => b.id === 'yamaha-aerox-155') || BIKES[1],
+    bike: BIKES.find(b => b.id === 'yamaha-aerox155-s') || BIKES[1],
     bgImage: 'https://images.unsplash.com/photo-1547549662-7741206132e6?auto=format&fit=crop&w=1920&q=80',
     heroImage: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/Scooter/Thumbnail/aerox-version-s.webp',
     tag: 'AEROX 155 VERSION S • SMART KEY',

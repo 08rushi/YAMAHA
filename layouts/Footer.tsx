@@ -17,7 +17,7 @@ export const Footer: React.FC = () => {
           {/* Brand & Newsletter */}
           <div className={styles.brandCol}>
             <div className={styles.logo}>
-              YAMAHA MOTORRAD
+              YAMAHA BLUE SQUARE
             </div>
             <p className={styles.brandTag}>
               World-class supersport engineering, hyper naked performance, and luxury motorcycle ownership inspired by track victory.
@@ -78,8 +78,8 @@ export const Footer: React.FC = () => {
             <h4 className={styles.colHeading}>Contact</h4>
             <ul className={styles.linkList}>
               <li className={styles.linkItem}>Toll Free: 1800 208 YAMAHA</li>
-              <li className={styles.linkItem}>Email: vip@yamaha-motorrad.in</li>
-              <li className={styles.linkItem}>Corporate H.Q.: Cyber City, Gurugram</li>
+              <li className={styles.linkItem}>Email: info@yamahadealer.in</li>
+              <li className={styles.linkItem}>Showroom: Blue Square Flagship Store</li>
               <li className={styles.linkItem}>WhatsApp: +91 98200 12345</li>
             </ul>
           </div>
@@ -88,7 +88,7 @@ export const Footer: React.FC = () => {
         {/* Bottom Bar */}
         <div className={styles.bottomBar}>
           <div>
-            © {new Date().getFullYear()} Yamaha Motorrad India. All Rights Reserved. Designed with Apple & Yamaha aesthetics.
+            © {new Date().getFullYear()} Yamaha Authorized Showroom. All Rights Reserved.
           </div>
 
           <div className={styles.legalLinks}>

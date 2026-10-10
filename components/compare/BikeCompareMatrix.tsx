@@ -36,8 +36,8 @@ export const BikeCompareMatrix: React.FC = () => {
   return (
     <div className={styles.container}>
       <div className={styles.header}>
-        <span style={{ fontSize: '0.8rem', fontWeight: 800, color: '#5865f2', textTransform: uppercaseText('Side-by-side comparison') }}>
-          YAMAHA MOTORRAD SPECS MATCHER
+        <span style={{ fontSize: '0.8rem', fontWeight: 800, color: '#5865f2', textTransform: 'uppercase' }}>
+          YAMAHA BLUE SQUARE SPECS MATCHER
         </span>
         <h2 style={{ fontSize: '2.5rem', fontWeight: 900, margin: '0.2rem 0 0.5rem 0' }}>
           Compare Yamaha Motorcycles & Scooters
@@ -177,6 +177,3 @@ export const BikeCompareMatrix: React.FC = () => {
   );
 };
 
-function uppercaseText(str: string) {
-  return str.toUpperCase();
-}
