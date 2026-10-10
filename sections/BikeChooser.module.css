@@ -1,0 +1,101 @@
+.section {
+  padding: 6rem 2rem;
+  background-color: var(--color-white);
+}
+
+.container {
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.categoryNav {
+  display: flex;
+  justify-content: center;
+  gap: 1.5rem;
+  margin-bottom: 3.5rem;
+}
+
+.categoryChip {
+  padding: 12px 28px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  border-radius: var(--radius-full);
+  background-color: var(--color-light-gray);
+  color: var(--color-gray-500);
+  transition: all var(--transition-fast);
+  cursor: pointer;
+}
+
+.activeChip {
+  background-color: var(--color-royal-blue);
+  color: var(--color-white);
+  box-shadow: 0 8px 24px rgba(35, 59, 255, 0.3);
+}
+
+.sliderTrack {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 2rem;
+}
+
+.chooserCard {
+  background-color: var(--color-light-gray);
+  border-radius: var(--radius-lg);
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border: 1.5px solid transparent;
+  transition: all var(--transition-normal);
+}
+
+.chooserCard:hover {
+  background-color: var(--color-white);
+  border-color: var(--color-royal-blue);
+  box-shadow: var(--shadow-lg);
+  transform: translateY(-6px);
+}
+
+.imgHolder {
+  height: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1.5rem;
+}
+
+.img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  transition: transform 0.4s ease;
+}
+
+.chooserCard:hover .img {
+  transform: scale(1.06);
+}
+
+.title {
+  font-size: 1.35rem;
+  font-weight: 800;
+  margin-bottom: 6px;
+}
+
+.tagline {
+  font-size: 0.85rem;
+  color: var(--color-gray-500);
+  margin-bottom: 1.5rem;
+}
+
+.price {
+  font-family: var(--font-heading);
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: var(--color-royal-blue);
+}
+
+@media (max-width: 768px) {
+  .categoryNav {
+    flex-wrap: wrap;
+  }
+}

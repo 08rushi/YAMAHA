@@ -1,0 +1,137 @@
+.container {
+  max-width: 1200px;
+  margin: 4rem auto;
+  padding: 0 1.5rem;
+  color: #ffffff;
+}
+
+.header {
+  text-align: center;
+  margin-bottom: 3rem;
+}
+
+.selectors {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.selectorCard {
+  background: #0f121a;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.select {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.95rem;
+  outline: none;
+  margin-bottom: 1rem;
+}
+
+.select option {
+  background: #0f121a;
+}
+
+.bikeImg {
+  height: 140px;
+  object-fit: contain;
+  margin: 0 auto;
+  display: block;
+}
+
+.bikeTitle {
+  font-size: 1.1rem;
+  font-weight: 800;
+  margin: 0.75rem 0 0.25rem 0;
+}
+
+.bikePrice {
+  font-size: 1.25rem;
+  font-weight: 900;
+  color: #233BFF;
+}
+
+.compareTable {
+  background: #0f121a;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.tableRow {
+  display: grid;
+  grid-template-columns: 200px repeat(3, 1fr);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.tableRow:last-child {
+  border-bottom: none;
+}
+
+.tableHeaderRow {
+  background: rgba(35, 59, 255, 0.1);
+  font-weight: 800;
+  color: #5865f2;
+}
+
+.paramCell {
+  padding: 1rem 1.25rem;
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: #a0aec0;
+  display: flex;
+  align-items: center;
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.valCell {
+  padding: 1rem 1.25rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.valCell:last-child {
+  border-right: none;
+}
+
+.bookBtn {
+  margin-top: 0.75rem;
+  padding: 0.5rem 1rem;
+  background: #233BFF;
+  border: none;
+  border-radius: 8px;
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  width: 100%;
+}
+
+.bookBtn:hover {
+  background: #1020A0;
+}
+
+@media (max-width: 768px) {
+  .selectors {
+    grid-template-columns: 1fr;
+  }
+  .compareTable {
+    overflow-x: auto;
+  }
+}

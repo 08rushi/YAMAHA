@@ -1,0 +1,111 @@
+.banner {
+  width: 100%;
+  background: linear-gradient(90deg, #1C2E60 0%, #0b1437 50%, #1e30a0 100%);
+  color: #ffffff;
+  padding: 0.35rem 1.5rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  font-size: 0.78rem;
+  z-index: 1001;
+  position: relative;
+  display: block;
+}
+
+.container {
+  max-width: 1400px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.content {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  overflow: hidden;
+}
+
+.sparkleBadge {
+  background: rgba(35, 59, 255, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  padding: 0.15rem 0.5rem;
+  border-radius: 100px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+}
+
+.textGroup {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.title {
+  font-size: 0.82rem;
+  font-weight: 800;
+  margin: 0;
+  color: #ffffff;
+}
+
+.desc {
+  font-size: 0.78rem;
+  opacity: 0.85;
+  margin: 0;
+  color: #cbd5e0;
+}
+
+.actionGroup {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-shrink: 0;
+}
+
+.claimBtn {
+  background: #ffffff;
+  color: #0b0e14;
+  border: none;
+  padding: 0.25rem 0.85rem;
+  border-radius: 100px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.claimBtn:hover {
+  transform: scale(1.03);
+  background: #00E676;
+  color: #000000;
+}
+
+.dismissBtn {
+  background: none;
+  border: none;
+  color: #ffffff;
+  opacity: 0.7;
+  cursor: pointer;
+  padding: 0.2rem;
+  display: flex;
+  align-items: center;
+}
+
+.dismissBtn:hover {
+  opacity: 1;
+}
+
+@media (max-width: 900px) {
+  .desc {
+    display: none;
+  }
+}

@@ -1,0 +1,10 @@
+# Dependencies
+node_modules/
+
+# Next.js build output & cache
+.next/
+tsconfig.tsbuildinfo
+
+# Environment files
+.env*.local
+.env

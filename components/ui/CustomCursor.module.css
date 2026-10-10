@@ -1,0 +1,33 @@
+.cursorDot {
+  width: 8px;
+  height: 8px;
+  background-color: var(--color-royal-blue);
+  border-radius: 50%;
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 9999;
+  transform: translate(-50%, -50%);
+  transition: opacity 0.3s ease;
+}
+
+.cursorRing {
+  width: 36px;
+  height: 36px;
+  border: 1.5px solid rgba(35, 59, 255, 0.4);
+  border-radius: 50%;
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 9998;
+  transform: translate(-50%, -50%);
+  transition: transform 0.15s ease-out, border-color 0.3s ease;
+}
+
+@media (max-width: 1024px) {
+  .cursorDot, .cursorRing {
+    display: none;
+  }
+}

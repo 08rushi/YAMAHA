@@ -1,0 +1,183 @@
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 130px 1.5rem 6rem 1.5rem;
+  color: #ffffff;
+}
+
+.header {
+  text-align: center;
+  margin-bottom: 3rem;
+}
+
+.header h1 {
+  font-size: 2.75rem;
+  font-weight: 900;
+  margin: 0 0 0.5rem 0;
+  letter-spacing: -0.02em;
+}
+
+.header p {
+  color: #a0aec0;
+  font-size: 1.05rem;
+  margin: 0;
+}
+
+.tabsRow {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+  margin-bottom: 2.5rem;
+}
+
+.tabBtn {
+  padding: 0.85rem 1.75rem;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 100px;
+  color: #a0aec0;
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.tabBtn.activeTab {
+  background: #233BFF;
+  border-color: #233BFF;
+  color: #ffffff;
+  box-shadow: 0 5px 20px rgba(35, 59, 255, 0.4);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 2rem;
+}
+
+.blogCard {
+  background: #0f121a;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 20px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: all 0.3s ease;
+}
+
+.blogCard:hover {
+  transform: translateY(-6px);
+  border-color: rgba(35, 59, 255, 0.5);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+}
+
+.blogImg {
+  height: 200px;
+  width: 100%;
+  object-fit: cover;
+}
+
+.blogBody {
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.badgeRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.categoryBadge {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 0.2rem 0.6rem;
+  border-radius: 100px;
+  background: rgba(35, 59, 255, 0.15);
+  color: #5865f2;
+}
+
+.authorBadge {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #a0aec0;
+}
+
+.blogTitle {
+  font-size: 1.2rem;
+  font-weight: 800;
+  margin: 0 0 0.5rem 0;
+  line-height: 1.35;
+  color: #ffffff;
+}
+
+.blogExcerpt {
+  font-size: 0.85rem;
+  color: #cbd5e0;
+  line-height: 1.5;
+  margin-bottom: 1.25rem;
+}
+
+.blogFooter {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.8rem;
+  color: #718096;
+}
+
+.likeBtn {
+  background: none;
+  border: none;
+  color: #ff5252;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.reviewCard {
+  background: #0f121a;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 18px;
+  padding: 1.5rem;
+}
+
+.reviewHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.stars {
+  color: #FFAB00;
+  font-size: 1.1rem;
+}
+
+.reviewUser {
+  font-weight: 800;
+  font-size: 1rem;
+  margin: 0;
+}
+
+.reviewRole {
+  font-size: 0.78rem;
+  color: #5865f2;
+  font-weight: 700;
+}
+
+.reviewComment {
+  font-size: 0.9rem;
+  color: #cbd5e0;
+  line-height: 1.5;
+  margin: 0.75rem 0 0 0;
+}

@@ -1,0 +1,46 @@
+.section {
+  padding: 6rem 2rem;
+  background-color: var(--color-white);
+}
+
+.container {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.accordionList {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+}
+
+.item {
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--color-gray-200);
+  background-color: var(--color-light-gray);
+  overflow: hidden;
+  transition: all 0.3s ease;
+}
+
+.header {
+  padding: 1.5rem 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.activeItem {
+  border-color: var(--color-royal-blue);
+  background-color: var(--color-white);
+  box-shadow: var(--shadow-md);
+}
+
+.content {
+  padding: 0 2rem 1.5rem 2rem;
+  font-size: 0.95rem;
+  color: var(--color-gray-500);
+  line-height: 1.7;
+}

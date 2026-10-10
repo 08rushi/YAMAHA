@@ -1,0 +1,242 @@
+.heroContainer {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  padding-top: 150px;
+  padding-bottom: 60px;
+  background-color: #080a0f;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  color: #ffffff;
+}
+
+.bgWrapper {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.bgImage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transition: opacity 1s ease-in-out, transform 10s ease-out;
+  filter: brightness(0.4) blur(4px);
+  opacity: 0;
+}
+
+.activeBgImage {
+  opacity: 1;
+  transform: scale(1.05);
+}
+
+.gradientOverlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    rgba(8, 10, 15, 0.95) 0%,
+    rgba(8, 10, 15, 0.8) 50%,
+    rgba(8, 10, 15, 0.4) 100%
+  );
+  z-index: 2;
+}
+
+.container {
+  position: relative;
+  z-index: 10;
+  max-width: 1400px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0 2rem;
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 3rem;
+  align-items: center;
+}
+
+.textCol {
+  display: flex;
+  flex-direction: column;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 18px;
+  background: rgba(35, 59, 255, 0.15);
+  border: 1px solid rgba(35, 59, 255, 0.4);
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #5865f2;
+  margin-bottom: 1.5rem;
+  width: fit-content;
+}
+
+.title {
+  font-size: 4.2rem;
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  margin-bottom: 1.2rem;
+  color: #ffffff !important;
+}
+
+.titleAccent {
+  color: #233bff;
+  display: inline;
+  background: linear-gradient(135deg, #5865f2 0%, #233bff 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.subheading {
+  font-size: 1.2rem;
+  color: rgba(255, 255, 255, 0.85);
+  max-width: 580px;
+  margin-bottom: 2rem;
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+.buttonGroup {
+  display: flex;
+  gap: 1.2rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.carouselIndicators {
+  display: flex;
+  gap: 10px;
+  margin-top: 2.5rem;
+}
+
+.indicatorDot {
+  width: 28px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.25);
+  border: none;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.activeDot {
+  width: 55px;
+  background: #233bff;
+}
+
+/* Image Showcase Column */
+.imgCol {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.bikeCard {
+  background: rgba(15, 18, 26, 0.85);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 24px;
+  padding: 2rem;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8), 0 0 40px rgba(35, 59, 255, 0.2);
+  width: 100%;
+  max-width: 480px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.bikeImgWrapper {
+  height: 260px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1rem;
+}
+
+.bikeShowcaseImg {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 15px 25px rgba(0, 0, 0, 0.6));
+  transition: transform 0.5s ease;
+}
+
+.bikeCard:hover .bikeShowcaseImg {
+  transform: scale(1.06) translateY(-5px);
+}
+
+.statsBar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.statBox {
+  display: flex;
+  flex-direction: column;
+}
+
+.statVal {
+  font-size: 1.25rem;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.statLbl {
+  font-size: 0.72rem;
+  color: #718096;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-top: 0.2rem;
+}
+
+@media (max-width: 1024px) {
+  .heroContainer {
+    padding-top: 130px;
+  }
+  .container {
+    grid-template-columns: 1fr;
+  }
+  .title {
+    font-size: 3.2rem;
+  }
+  .imgCol {
+    margin-top: 2rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .heroContainer {
+    padding-top: 120px;
+  }
+  .title {
+    font-size: 2.4rem;
+  }
+  .subheading {
+    font-size: 1rem;
+  }
+}
