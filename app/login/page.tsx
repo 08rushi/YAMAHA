@@ -38,6 +38,7 @@ export default function LoginPage() {
             fontWeight: 800,
             marginBottom: '0.5rem',
             fontFamily: 'var(--font-heading)',
+            color: '#ffffff',
           }}
         >
           Staff Management Portal

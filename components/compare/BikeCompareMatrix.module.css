@@ -1,137 +1,747 @@
 .container {
-  max-width: 1200px;
-  margin: 4rem auto;
-  padding: 0 1.5rem;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 4rem 1.5rem;
   color: #ffffff;
 }
 
-.header {
-  text-align: center;
-  margin-bottom: 3rem;
-}
-
-.selectors {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1.5rem;
+/* Demo Notice Banner */
+.demoNotice {
+  background: rgba(35, 59, 255, 0.08);
+  border: 1px solid rgba(35, 59, 255, 0.25);
+  border-radius: 12px;
+  padding: 1.25rem 1.5rem;
   margin-bottom: 2rem;
 }
 
-.selectorCard {
+.demoNoticeHeader {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #8da4ff;
+  margin-bottom: 0.35rem;
+}
+
+.demoIcon {
+  color: #5865f2;
+  flex-shrink: 0;
+}
+
+.demoNoticeText {
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* Invalid Model Alert */
+.invalidAlert {
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.invalidAlertContent {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: #fca5a5;
+  font-size: 0.9rem;
+}
+
+.dismissBtn {
+  background: transparent;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+  padding: 0.35rem 0.85rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.dismissBtn:hover {
+  background: rgba(239, 68, 68, 0.2);
+}
+
+/* Controls Bar */
+.controlsBar {
+  background: #0f121a;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 1rem 1.5rem;
+  margin-bottom: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.controlsLeft {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.modelCountBadge {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #a0aec0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.countNumber {
+  background: rgba(35, 59, 255, 0.15);
+  color: #5865f2;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-weight: 800;
+}
+
+.toggleLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+  color: #e2e8f0;
+  cursor: pointer;
+  user-select: none;
+}
+
+.toggleCheckbox {
+  width: 18px;
+  height: 18px;
+  accent-color: #233BFF;
+  cursor: pointer;
+}
+
+.controlsRight {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.controlActionBtn {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #cbd5e1;
+  padding: 0.45rem 0.9rem;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  transition: all 0.2s;
+}
+
+.controlActionBtn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+/* Popular Presets Strip */
+.presetsBar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.presetsLabel {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #a0aec0;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-right: 0.25rem;
+}
+
+.presetPill {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #cbd5e1;
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.presetPill:hover {
+  background: rgba(35, 59, 255, 0.12);
+  border-color: rgba(35, 59, 255, 0.35);
+  color: #ffffff;
+}
+
+/* Mobile Scroll Hint */
+.scrollHint {
+  display: none;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #8da4ff;
+  margin-bottom: 0.6rem;
+  padding: 0 0.5rem;
+}
+
+@media (max-width: 900px) {
+  .scrollHint {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.4rem;
+  }
+}
+
+/* Table Wrapper & Matrix Table */
+.tableWrapper {
   background: #0f121a;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 16px;
-  padding: 1.5rem;
-  text-align: center;
-}
-
-.select {
-  width: 100%;
-  padding: 0.75rem 1rem;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 10px;
-  color: #ffffff;
-  font-weight: 700;
-  font-size: 0.95rem;
-  outline: none;
-  margin-bottom: 1rem;
-}
-
-.select option {
-  background: #0f121a;
-}
-
-.bikeImg {
-  height: 140px;
-  object-fit: contain;
-  margin: 0 auto;
-  display: block;
-}
-
-.bikeTitle {
-  font-size: 1.1rem;
-  font-weight: 800;
-  margin: 0.75rem 0 0.25rem 0;
-}
-
-.bikePrice {
-  font-size: 1.25rem;
-  font-weight: 900;
-  color: #233BFF;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin-bottom: 2.5rem;
 }
 
 .compareTable {
-  background: #0f121a;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 16px;
-  overflow: hidden;
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  min-width: 680px;
 }
 
-.tableRow {
-  display: grid;
-  grid-template-columns: 200px repeat(3, 1fr);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+/* Header Cells */
+.headerRow th {
+  padding: 1.5rem 1.25rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  vertical-align: top;
+  text-align: left;
 }
 
-.tableRow:last-child {
-  border-bottom: none;
+.stickyHeaderCorner {
+  position: sticky;
+  left: 0;
+  background: #0c0f17;
+  z-index: 10;
+  min-width: 200px;
+  max-width: 220px;
+  width: 220px;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.35);
 }
 
-.tableHeaderRow {
-  background: rgba(35, 59, 255, 0.1);
+.cornerContent {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.cornerBadge {
+  font-size: 0.72rem;
   font-weight: 800;
   color: #5865f2;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
 }
 
-.paramCell {
-  padding: 1rem 1.25rem;
-  font-weight: 700;
-  font-size: 0.85rem;
+.cornerTitle {
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: #ffffff;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.cornerSubtitle {
+  font-size: 0.8rem;
   color: #a0aec0;
+  line-height: 1.4;
+  margin: 0;
+}
+
+/* Bike Column Header Card */
+.bikeHeaderCell {
+  min-width: 220px;
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  background: #0f121a;
+  position: relative;
+}
+
+.bikeHeaderCard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.cardTopRow {
   display: flex;
   align-items: center;
-  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  justify-content: space-between;
+  gap: 0.5rem;
 }
 
-.valCell {
-  padding: 1rem 1.25rem;
-  font-size: 0.9rem;
-  font-weight: 600;
+.modelSelect {
+  flex: 1;
+  padding: 0.5rem 0.75rem;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
   color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  outline: none;
+  cursor: pointer;
+}
+
+.modelSelect option {
+  background: #0f121a;
+  color: #ffffff;
+}
+
+.removeColBtn {
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  color: #fca5a5;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.removeColBtn:hover {
+  background: rgba(239, 68, 68, 0.25);
+  color: #ffffff;
+}
+
+.bikeImgWrapper {
+  height: 130px;
   display: flex;
   align-items: center;
   justify-content: center;
-  text-align: center;
-  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  margin: 0.25rem 0;
 }
 
-.valCell:last-child {
-  border-right: none;
+.bikeImg {
+  max-height: 100%;
+  max-width: 100%;
+  object-fit: contain;
 }
 
-.bookBtn {
-  margin-top: 0.75rem;
-  padding: 0.5rem 1rem;
+.bikeInfo {
+  text-align: left;
+}
+
+.seriesTag {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #5865f2;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 0.2rem;
+  display: block;
+}
+
+.bikeName {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #ffffff;
+  margin: 0 0 0.35rem 0;
+  line-height: 1.3;
+}
+
+.priceTag {
+  font-size: 1.2rem;
+  font-weight: 900;
+  color: #233BFF;
+  line-height: 1.1;
+  display: block;
+}
+
+.priceNote {
+  font-size: 0.72rem;
+  color: #a0aec0;
+  margin-top: 0.2rem;
+  display: block;
+}
+
+.cardActionGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.testRideBtn {
   background: #233BFF;
   border: none;
   border-radius: 8px;
   color: #ffffff;
-  font-size: 0.8rem;
+  padding: 0.6rem 0.9rem;
+  font-size: 0.82rem;
   font-weight: 700;
   cursor: pointer;
+  text-align: center;
+  transition: background 0.2s;
   width: 100%;
 }
 
-.bookBtn:hover {
-  background: #1020A0;
+.testRideBtn:hover {
+  background: #182bc4;
 }
 
-@media (max-width: 768px) {
-  .selectors {
-    grid-template-columns: 1fr;
+.detailLink {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  color: #e2e8f0;
+  padding: 0.5rem 0.9rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  transition: all 0.2s;
+}
+
+.detailLink:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+/* Add Slot Header Cell */
+.addSlotCell {
+  min-width: 220px;
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.015);
+  border-style: dashed;
+}
+
+.addSlotCard {
+  border: 2px dashed rgba(255, 255, 255, 0.15);
+  border-radius: 12px;
+  padding: 1.5rem 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.75rem;
+  min-height: 280px;
+}
+
+.addIconCircle {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(35, 59, 255, 0.12);
+  color: #5865f2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.addTitle {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #ffffff;
+  margin: 0;
+}
+
+.addSubtitle {
+  font-size: 0.78rem;
+  color: #a0aec0;
+  margin: 0;
+}
+
+.addSelectDropdown {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  background: #0f121a;
+  border: 1px solid rgba(35, 59, 255, 0.4);
+  border-radius: 8px;
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  outline: none;
+  cursor: pointer;
+}
+
+/* Category Group Subheader Row */
+.groupHeaderRow td {
+  background: rgba(35, 59, 255, 0.08);
+  padding: 0.75rem 1.25rem;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8da4ff;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.stickyGroupCorner {
+  position: sticky;
+  left: 0;
+  background: #0a0d16;
+  z-index: 8;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.35);
+}
+
+/* Specification Data Rows */
+.specRow {
+  transition: background 0.15s;
+}
+
+.specRow:hover {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.diffRow {
+  background: rgba(35, 59, 255, 0.035);
+}
+
+.diffRow:hover {
+  background: rgba(35, 59, 255, 0.06);
+}
+
+.paramCell {
+  position: sticky;
+  left: 0;
+  background: #0c0f17;
+  z-index: 6;
+  width: 220px;
+  min-width: 200px;
+  max-width: 240px;
+  padding: 1rem 1.25rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #a0aec0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.35);
+  vertical-align: middle;
+}
+
+.paramInner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.diffBadge {
+  font-size: 0.65rem;
+  font-weight: 800;
+  color: #5865f2;
+  background: rgba(35, 59, 255, 0.12);
+  padding: 0.15rem 0.4rem;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.valCell {
+  padding: 1rem 1.25rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #ffffff;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  vertical-align: middle;
+  text-align: left;
+}
+
+.valNote {
+  display: block;
+  font-size: 0.72rem;
+  color: #a0aec0;
+  margin-top: 0.2rem;
+  font-weight: 500;
+}
+
+.diffVal {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.emptySlotVal {
+  color: rgba(255, 255, 255, 0.2);
+  text-align: center;
+}
+
+/* Empty State UI */
+.emptyStateContainer {
+  background: #0f121a;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 4rem 2rem;
+  text-align: center;
+  max-width: 800px;
+  margin: 2rem auto;
+}
+
+.emptyIconCircle {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: rgba(35, 59, 255, 0.12);
+  color: #5865f2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 1.5rem auto;
+}
+
+.emptyTitle {
+  font-size: 1.8rem;
+  font-weight: 900;
+  color: #ffffff;
+  margin: 0 0 0.75rem 0;
+}
+
+.emptySubtitle {
+  font-size: 1rem;
+  color: rgba(255, 255, 255, 0.7);
+  max-width: 520px;
+  margin: 0 auto 2rem auto;
+  line-height: 1.5;
+}
+
+.emptySelectorBox {
+  max-width: 420px;
+  margin: 0 auto 2.5rem auto;
+}
+
+.emptySelectDropdown {
+  width: 100%;
+  padding: 0.85rem 1.25rem;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(35, 59, 255, 0.4);
+  border-radius: 10px;
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 700;
+  outline: none;
+  cursor: pointer;
+}
+
+.emptyPresetSection {
+  margin-top: 2rem;
+  padding-top: 2rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.emptyPresetTitle {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #a0aec0;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 1rem;
+  display: block;
+}
+
+.emptyPresetGrid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-bottom: 2rem;
+}
+
+.emptyCatalogLinks {
+  display: flex;
+  justify-content: center;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.catalogLink {
+  color: #5865f2;
+  font-weight: 700;
+  font-size: 0.9rem;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.catalogLink:hover {
+  color: #8da4ff;
+  text-decoration: underline;
+}
+
+/* Responsiveness */
+@media (max-width: 900px) {
+  .container {
+    padding: 1.5rem 1rem 3rem 1rem;
   }
-  .compareTable {
-    overflow-x: auto;
+
+  .controlsBar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .controlsRight {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 640px) {
+  .paramCell, .stickyHeaderCorner, .stickyGroupCorner {
+    width: 160px;
+    min-width: 160px;
+    font-size: 0.78rem;
+    padding: 0.85rem 0.75rem;
+  }
+
+  .valCell {
+    min-width: 190px;
+    font-size: 0.82rem;
+    padding: 0.85rem 0.75rem;
+  }
+
+  .bikeHeaderCell {
+    min-width: 190px;
+    padding: 1rem 0.75rem;
+  }
+
+  .bikeImgWrapper {
+    height: 100px;
+  }
+
+  .bikeName {
+    font-size: 0.95rem;
+  }
+
+  .priceTag {
+    font-size: 1.05rem;
   }
 }

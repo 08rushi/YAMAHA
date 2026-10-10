@@ -5,69 +5,62 @@ export interface Accessory {
   price: number;
   formattedPrice: string;
   image: string;
-  rating: number;
   badge?: string;
 }
 
 export const ACCESSORIES: Accessory[] = [
   {
-    id: 'helmet-monster-motogp',
-    name: 'Yamaha Monster Energy MotoGP Full Face Helmet',
+    id: 'helmet-full-face',
+    name: 'Full Face Aerodynamic Motorcycle Helmet',
     category: 'Riding Gear',
     price: 9490,
     formattedPrice: '₹9,490',
-    image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/R_Series/Thumbnail/r15m-carbon.webp',
-    rating: 4.9,
-    badge: 'Official MotoGP Edition'
+    image: 'https://images.unsplash.com/photo-1583912736562-6086dedde74b?auto=format&fit=crop&w=600&q=80',
+    badge: 'Illustrative Sample'
   },
   {
     id: 'yamalube-full-synthetic',
-    name: 'Yamalube RS4GP 10W-40 Full Synthetic Racing Oil',
+    name: '4T 10W-40 Synthetic Motorcycle Engine Oil',
     category: 'Performance Parts',
     price: 1450,
     formattedPrice: '₹1,450',
-    image: 'https://www.yamaha-motor-india.com/theme/v4/images/header-footer/services.webp',
-    rating: 5.0,
-    badge: 'Factory Track Spec'
+    image: 'https://images.unsplash.com/photo-1746014995174-4cad395e151f?auto=format&fit=crop&w=600&q=80',
+    badge: 'Illustrative Sample'
   },
   {
     id: 'jacket-r-series-armored',
-    name: 'Yamaha Call of the Blue Riding Jacket',
+    name: 'All-Weather Armored Textile Riding Jacket',
     category: 'Apparel',
     price: 7950,
     formattedPrice: '₹7,950',
-    image: 'https://www.yamaha-motor-india.com/theme/v4/images/header-footer/buyersguide.webp',
-    rating: 4.8,
-    badge: 'CE Level 2 Protection'
+    image: 'https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=600&q=80',
+    badge: 'Illustrative Sample'
   },
   {
     id: 'tpms-bluetooth-yconnect',
-    name: 'Yamaha Smart Y-Connect Bluetooth Module',
+    name: 'Smart Bluetooth Telemetry Module',
     category: 'Tech Gadgets',
     price: 3490,
     formattedPrice: '₹3,490',
-    image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/FZ_Series/Thumbnail/Fzs-fi-v4-dlx-vermillion.webp',
-    rating: 4.7,
-    badge: 'Y-Connect Telematics'
+    image: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=600&q=80',
+    badge: 'Illustrative Sample'
   },
   {
     id: 'lever-guard-racing',
-    name: 'GYTR Anodized Brake & Clutch Lever Protector Kit',
+    name: 'CNC Anodized Brake & Clutch Lever Protector Kit',
     category: 'Performance Parts',
     price: 2600,
     formattedPrice: '₹2,600',
-    image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/R_Series/Thumbnail/r15v4-blue.webp',
-    rating: 4.9,
-    badge: 'Precision CNC'
+    image: 'https://images.unsplash.com/photo-1769537754906-768648ce2d1e?auto=format&fit=crop&w=600&q=80',
+    badge: 'Illustrative Sample'
   },
   {
     id: 'tank-pad-carbon-r15',
-    name: 'Yamaha Genuine Carbon Pattern Tank Pad',
+    name: 'Textured Carbon Pattern Tank Pad & Knee Grip',
     category: 'Riding Gear',
     price: 850,
     formattedPrice: '₹850',
-    image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/X_Series/Thumbnail/xsr.webp',
-    rating: 4.8,
-    badge: 'Scratch Resistant'
+    image: 'https://images.unsplash.com/photo-1776963638301-513cbd37eadd?auto=format&fit=crop&w=600&q=80',
+    badge: 'Illustrative Sample'
   }
 ];

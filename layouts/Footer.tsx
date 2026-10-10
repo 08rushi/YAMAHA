@@ -29,14 +29,18 @@ export const Footer: React.FC = () => {
             <form className={styles.newsletterForm} onSubmit={(e) => e.preventDefault()}>
               <input
                 type="email"
-                placeholder="Enter email for product updates..."
+                placeholder="Subscriptions currently offline"
                 className={styles.emailInput}
                 aria-label="Email for updates"
+                disabled
               />
-              <Button variant="primary" icon={<FiSend size={16} />}>
-                Join
+              <Button variant="primary" icon={<FiSend size={16} />} disabled>
+                Offline
               </Button>
             </form>
+            <span style={{ fontSize: '0.72rem', color: 'rgba(255, 255, 255, 0.4)', display: 'block', marginTop: '0.4rem' }}>
+              Newsletter subscription preview only. Submissions are offline.
+            </span>
           </div>
 
           {/* Lineup */}
@@ -94,8 +98,12 @@ export const Footer: React.FC = () => {
 
           <div className={styles.legalLinks}>
             <Link href="/about">Dealership Info</Link>
-            <a href="#footer">Privacy Policy</a>
-            <a href="#footer">Terms of Service</a>
+            <span title="Privacy policy documentation pending showroom owner verification" style={{ cursor: 'default', color: 'rgba(255, 255, 255, 0.4)' }}>
+              Privacy Policy (Pending)
+            </span>
+            <span title="Terms of service documentation pending showroom owner verification" style={{ cursor: 'default', color: 'rgba(255, 255, 255, 0.4)' }}>
+              Terms of Service (Pending)
+            </span>
           </div>
 
           <button className={styles.backToTopBtn} onClick={scrollToTop} aria-label="Back to top">

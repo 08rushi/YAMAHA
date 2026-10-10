@@ -15,6 +15,7 @@
 
 .modal {
   background-color: var(--color-white);
+  color: var(--color-black);
   border-radius: var(--radius-lg);
   max-width: 580px;
   width: 100%;
@@ -141,7 +142,7 @@
 .summaryRow {
   display: flex;
   justify-content: space-between;
-  color: var(--color-gray-600);
+  color: var(--color-gray-500);
 }
 
 .summaryRow span:last-child {

@@ -28,7 +28,7 @@ export const ReviewCard: React.FC<ReviewCardProps> = ({ review }) => {
       <p className={styles.reviewComment}>"{review.comment}"</p>
 
       <div style={{ marginTop: '1rem', paddingTop: '0.75rem', borderTop: '1px solid rgba(255,255,255,0.06)', display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#718096' }}>
-        <span>Verified Blue Square Customer</span>
+        <span>Customer Feedback (Preview)</span>
         <span>{review.date}</span>
       </div>
     </div>

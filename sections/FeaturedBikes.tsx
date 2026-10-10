@@ -69,7 +69,7 @@ export const FeaturedBikes: React.FC<FeaturedBikesProps> = ({ onSelectBike, onBo
                       <span className={styles.specVal}>{bike.power}</span>
                     </div>
                     <div className={styles.specBox}>
-                      <span className={styles.specLabel}>Top Speed</span>
+                      <span className={styles.specLabel}>Top Speed (Est.)</span>
                       <span className={styles.specVal}>{bike.topSpeed}</span>
                     </div>
                     <div className={styles.specBox}>
@@ -86,7 +86,7 @@ export const FeaturedBikes: React.FC<FeaturedBikesProps> = ({ onSelectBike, onBo
                     icon={<FiCheckCircle size={16} />}
                     onClick={() => onBookNow && onBookNow(bike)}
                   >
-                    Book Now
+                    Request Test Ride
                   </Button>
                   <Link href={`/bike/${bike.id}`}>
                     <Button

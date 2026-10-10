@@ -18,27 +18,27 @@ const HERO_SLIDES = [
   {
     id: 'yamaha-r15m',
     bike: BIKES[0],
-    bgImage: 'https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&w=1920&q=80',
+    bgImage: 'https://images.unsplash.com/photo-1547549662-7741206132e6?auto=format&fit=crop&w=1920&q=80',
     heroImage: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/R_Series/Thumbnail/r15m-carbon.webp',
     tag: 'THE CALL OF THE BLUE • YAMAHA MOTOR INDIA',
     title: 'MotoGP Track Victory',
     subtitle: 'YZF-R15M Carbon Edition',
     desc: 'Engineering inspired by track victory. M1-inspired carbon pattern fairings, Traction Control System, Assist & Slipper Clutch, and VVA telemetry.',
     power: '18.4 PS',
-    topSpeed: '140 km/h',
+    topSpeed: '~140 km/h (Est.)',
     engine: '155cc VVA'
   },
   {
     id: 'yamaha-mt15-v2',
     bike: BIKES[2],
-    bgImage: 'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=1920&q=80',
+    bgImage: 'https://images.unsplash.com/photo-1547549662-7741206132e6?auto=format&fit=crop&w=1920&q=80',
     heroImage: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/MT_Series/Thumbnail/MT15.webp',
     tag: 'RAW INITIAL TORQUE • HYPER NAKED',
     title: 'Dark Side of Japan',
     subtitle: 'MT-15 V2 Cyber City',
     desc: 'Agile street fighter powered by liquid-cooled 155cc 4-valve VVA engine, 37mm Gold USD front forks, and aggressive LED projector headlamp.',
     power: '18.4 PS',
-    topSpeed: '130 km/h',
+    topSpeed: '~130 km/h (Est.)',
     engine: '155cc SOHC'
   },
   {
@@ -51,20 +51,20 @@ const HERO_SLIDES = [
     subtitle: 'Aerox 155 Maxi Scooter',
     desc: 'Liquid-cooled 155cc VVA engine delivering 15 PS power assist, 14-inch wide wheels, smart key proximity ignition, and 24.5L storage.',
     power: '15.0 PS',
-    topSpeed: '120 km/h',
+    topSpeed: '~120 km/h (Est.)',
     engine: '155cc Liquid'
   },
   {
     id: 'yamaha-r15v4',
     bike: BIKES[1],
-    bgImage: 'https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&w=1920&q=80',
+    bgImage: 'https://images.unsplash.com/photo-1547549662-7741206132e6?auto=format&fit=crop&w=1920&q=80',
     heroImage: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/R_Series/Thumbnail/r15v4-blue.webp',
     tag: 'SUPERSPORT LEGEND • RACING BLUE',
     title: 'Aerodynamic Surge',
     subtitle: 'YZF-R15 V4 Racing Blue',
     desc: 'Dual Channel ABS, Upside-Down front forks, bi-functional LED headlight, and Bluetooth Y-Connect smartphone telemetry.',
     power: '18.4 PS',
-    topSpeed: '140 km/h',
+    topSpeed: '~140 km/h (Est.)',
     engine: '155cc VVA'
   }
 ];
@@ -170,7 +170,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onExploreClick, onBook
                 </div>
                 <div className={styles.statBox}>
                   <span className={styles.statVal}>{slide.topSpeed}</span>
-                  <span className={styles.statLbl}>Top Speed</span>
+                  <span className={styles.statLbl}>Top Speed (Est.)</span>
                 </div>
                 <div className={styles.statBox}>
                   <span className={styles.statVal}>{slide.engine}</span>

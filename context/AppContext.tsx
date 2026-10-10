@@ -57,8 +57,8 @@ interface AppContextType {
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // Default to Customer role on initial load for instant viewing, or null if unauthenticated
-  const [currentUser, setCurrentUser] = useState<UserProfile | null>(INITIAL_USER_PROFILES.user);
+  // Default to null unauthenticated state on public site; authenticated profiles set on explicit login
+  const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
   
   const [inquiries, setInquiries] = useState<Inquiry[]>(INITIAL_INQUIRIES);

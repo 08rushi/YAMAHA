@@ -1,13 +1,20 @@
 'use client';
 
 import React, { useState } from 'react';
+import { usePathname } from 'next/navigation';
 import styles from './WhatsAppSticky.module.css';
 import { FaWhatsapp } from 'react-icons/fa';
 import { FiX, FiChevronRight, FiInfo } from 'react-icons/fi';
 import { SHOWROOM_DETAILS, getWhatsAppLink } from '@/utils/showroomData';
 
 export const WhatsAppSticky: React.FC = () => {
+  const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
+
+  // Hide on /login while showroom contact details remain unverified
+  if (!SHOWROOM_DETAILS.isVerified && pathname === '/login') {
+    return null;
+  }
 
   const handleScrollTo = (id: string) => {
     setIsOpen(false);
