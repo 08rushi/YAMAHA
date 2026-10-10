@@ -2,78 +2,120 @@
 
 import React, { useState } from 'react';
 import styles from './ServiceSlotChecker.module.css';
-import { useApp } from '@/context/AppContext';
-import { FiCalendar, FiClock, FiCheck, FiArrowRight, FiCheckCircle } from 'react-icons/fi';
+import { BIKES } from '@/utils/bikeData';
+import { SHOWROOM_DETAILS } from '@/utils/showroomData';
+import { FiCalendar, FiClock, FiCheckCircle, FiInfo, FiArrowRight } from 'react-icons/fi';
 
-interface TimeSlot {
+interface ServiceSession {
   id: string;
-  time: string;
-  available: boolean;
-  slotsLeft: number;
+  label: string;
+  hours: string;
 }
 
-const TIME_SLOTS: TimeSlot[] = [
-  { id: 's1', time: '09:00 AM - 10:30 AM', available: true, slotsLeft: 4 },
-  { id: 's2', time: '11:00 AM - 12:30 PM', available: true, slotsLeft: 2 },
-  { id: 's3', time: '01:30 PM - 03:00 PM', available: false, slotsLeft: 0 },
-  { id: 's4', time: '03:30 PM - 05:00 PM', available: true, slotsLeft: 5 },
-  { id: 's5', time: '05:30 PM - 07:00 PM', available: true, slotsLeft: 1 }
+const SERVICE_SESSIONS: ServiceSession[] = [
+  { id: 'sess-morning', label: 'Morning Session', hours: '09:00 AM – 12:00 PM' },
+  { id: 'sess-afternoon', label: 'Afternoon Session', hours: '01:30 PM – 04:30 PM' },
+  { id: 'sess-evening', label: 'Evening Session', hours: '05:00 PM – 07:00 PM' }
 ];
 
 export const ServiceSlotChecker: React.FC = () => {
-  const { addInquiry, currentUser } = useApp();
-  const [selectedDate, setSelectedDate] = useState('2026-08-14');
-  const [selectedSlot, setSelectedSlot] = useState<string>('s1');
-  const [selectedBike, setSelectedBike] = useState('Yamaha YZF-R15M');
+  const [selectedBike, setSelectedBike] = useState(BIKES[0]?.name || 'Yamaha YZF-R15M');
   const [serviceType, setServiceType] = useState('Periodic General Maintenance');
-  const [doorstepPickup, setDoorstepPickup] = useState(true);
-  const [phone, setPhone] = useState(currentUser?.phone || '+91 98765 43210');
-  const [bookingDone, setBookingDone] = useState(false);
+  const [selectedDate, setSelectedDate] = useState('2026-10-15');
+  const [selectedSession, setSelectedSession] = useState<string>('sess-morning');
+  const [customerName, setCustomerName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [doorstepPickup, setDoorstepPickup] = useState(false);
+  const [previewDone, setPreviewDone] = useState(false);
 
-  const handleBook = (e: React.FormEvent) => {
+  const handlePreviewSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const slot = TIME_SLOTS.find(s => s.id === selectedSlot);
-    
-    addInquiry({
-      customerName: currentUser ? currentUser.name : 'Registered Rider',
-      customerPhone: phone,
-      type: 'Test Drive', // using in inquiries
-      itemRequested: `Service Slot: ${selectedBike} (${serviceType}) - ${selectedDate} at ${slot?.time}`,
-      notes: `Doorstep Pickup: ${doorstepPickup ? 'Yes' : 'No'}. Confirmed slot.`
-    });
-
-    setBookingDone(true);
+    setPreviewDone(true);
   };
+
+  const handleReset = () => {
+    setPreviewDone(false);
+    setCustomerName('');
+    setPhone('');
+    setDoorstepPickup(false);
+  };
+
+  const currentSession = SERVICE_SESSIONS.find((s) => s.id === selectedSession) || SERVICE_SESSIONS[0];
 
   return (
     <div className={styles.container} id="slot-checker">
       <div className={styles.header}>
-        <span className={styles.badge}>Live Availability Tracker</span>
-        <h3 className={styles.title}>Book Real-Time Service Slot</h3>
+        <span className={styles.badge}>Service Booking Preview</span>
+        <h3 className={styles.title}>Schedule Workshop Appointment Preview</h3>
         <p className={styles.subtitle}>
-          Select your preferred master technician slot at Yamaha Blue Square Flagship Showroom
+          Select your model, required service type, and preferred time window.
         </p>
       </div>
 
-      {bookingDone ? (
-        <div className={styles.successBox}>
-          <FiCheckCircle size={48} color="#00E676" style={{ marginBottom: '1rem' }} />
-          <h4 style={{ fontSize: '1.4rem', fontWeight: 800, margin: '0 0 0.5rem 0' }}>
-            Service Slot Reserved Successfully!
-          </h4>
-          <p style={{ color: '#cbd5e0', fontSize: '0.95rem', margin: 0 }}>
-            Ticket Confirmation sent to {phone}. Check your Customer Portal for live job status tracking.
-          </p>
-          <button
-            className={styles.bookBtn}
-            style={{ marginTop: '1.5rem', width: 'auto', padding: '0.75rem 2rem', margin: '1.5rem auto 0 auto' }}
-            onClick={() => setBookingDone(false)}
-          >
-            Book Another Service
-          </button>
+      <div className={styles.demoBanner}>
+        <FiInfo size={18} style={{ color: '#5865f2', flexShrink: 0 }} />
+        <span>
+          Front-End Demonstration Mode: Form submissions are interactive previews. No appointments are transmitted or saved without live dealership backend integration. Dealership authorization and facility credentials are pending verification.
+        </span>
+      </div>
+
+      {previewDone ? (
+        <div className={styles.previewBox}>
+          <div className={styles.previewHeader}>
+            <FiCheckCircle size={28} />
+            <span>Service Request Preview Generated</span>
+          </div>
+
+          <div className={styles.demoAlert}>
+            <strong>Front-End Demonstration Preview</strong>
+            [Demonstration Mode: This is a front-end preview. No real service appointment was sent, booked, or confirmed. Dealership authorization and physical workshop operations are pending verification. Workshop scheduling, SMS confirmations, and job cards will be activated when the service desk system is live.]
+          </div>
+
+          <div className={styles.summaryList}>
+            <div className={styles.summaryRow}>
+              <span>Motorcycle / Scooter:</span>
+              <span>{selectedBike}</span>
+            </div>
+            <div className={styles.summaryRow}>
+              <span>Service Category:</span>
+              <span>{serviceType}</span>
+            </div>
+            <div className={styles.summaryRow}>
+              <span>Preferred Date:</span>
+              <span>{selectedDate}</span>
+            </div>
+            <div className={styles.summaryRow}>
+              <span>Preferred Window:</span>
+              <span>{currentSession.label} ({currentSession.hours})</span>
+            </div>
+            {customerName && (
+              <div className={styles.summaryRow}>
+                <span>Customer Name:</span>
+                <span>{customerName}</span>
+              </div>
+            )}
+            <div className={styles.summaryRow}>
+              <span>Contact Number:</span>
+              <span>{phone}</span>
+            </div>
+            <div className={styles.summaryRow}>
+              <span>Doorstep Pickup:</span>
+              <span>{doorstepPickup ? 'Requested (Subject to operational zone)' : 'Visiting Workshop Directly'}</span>
+            </div>
+            <div className={styles.summaryRow}>
+              <span>Workshop Location:</span>
+              <span>{SHOWROOM_DETAILS.name} (Verification pending)</span>
+            </div>
+          </div>
+
+          <div style={{ textAlign: 'center' }}>
+            <button type="button" className={styles.resetBtn} onClick={handleReset}>
+              Edit / Schedule Another Preview
+            </button>
+          </div>
         </div>
       ) : (
-        <form onSubmit={handleBook}>
+        <form onSubmit={handlePreviewSubmit}>
           <div className={styles.grid}>
             <div className={styles.formGroup}>
               <label className={styles.label}>Select Yamaha Model</label>
@@ -82,12 +124,11 @@ export const ServiceSlotChecker: React.FC = () => {
                 value={selectedBike}
                 onChange={(e) => setSelectedBike(e.target.value)}
               >
-                <option value="Yamaha YZF-R15M">Yamaha YZF-R15M Carbon Edition</option>
-                <option value="Yamaha YZF-R15 V4">Yamaha YZF-R15 V4 Racing Blue</option>
-                <option value="Yamaha MT-15 V2">Yamaha MT-15 V2 Cyber City</option>
-                <option value="Yamaha Aerox 155">Yamaha Aerox 155 Maxi Scooter</option>
-                <option value="Yamaha FZ-S V4">Yamaha FZ-S V4 Deluxe</option>
-                <option value="Yamaha YZF-R3">Yamaha YZF-R3 Supersport</option>
+                {BIKES.map((bike) => (
+                  <option key={bike.id} value={bike.name}>
+                    {bike.name} ({bike.category})
+                  </option>
+                ))}
               </select>
             </div>
 
@@ -98,60 +139,67 @@ export const ServiceSlotChecker: React.FC = () => {
                 value={serviceType}
                 onChange={(e) => setServiceType(e.target.value)}
               >
-                <option value="Periodic General Maintenance">Periodic General Maintenance & Oil Flush</option>
-                <option value="Free Periodic Service">Free Service Inspection (Coupon Redeem)</option>
-                <option value="Ceramic Coating & Detailing">Ceramic Coating & White-Glove Detailing</option>
-                <option value="ECU Diagnostics & Tuning">ECU Diagnostics & VVA Calibration</option>
+                <option value="Periodic General Maintenance">Periodic General Maintenance & Fluids</option>
+                <option value="Free Periodic Service">Free Service Inspection (Coupon Verification)</option>
+                <option value="Brake & Drivetrain Inspection">Brake & Drivetrain Inspection</option>
+                <option value="Electrical & Diagnostics Check">Electrical & Diagnostics Check</option>
+                <option value="General Mechanical Inspection">General Mechanical Inspection</option>
               </select>
             </div>
 
             <div className={styles.formGroup}>
-              <label className={styles.label}>Service Date</label>
+              <label className={styles.label}>Preferred Service Date</label>
               <input
                 type="date"
                 className={styles.input}
                 value={selectedDate}
                 onChange={(e) => setSelectedDate(e.target.value)}
+                required
               />
             </div>
 
             <div className={styles.formGroup}>
-              <label className={styles.label}>Contact Phone Number</label>
+              <label className={styles.label}>Customer Name</label>
               <input
                 type="text"
                 className={styles.input}
+                value={customerName}
+                onChange={(e) => setCustomerName(e.target.value)}
+                placeholder="e.g. Rahul Sharma"
+                required
+              />
+            </div>
+
+            <div className={styles.formGroup} style={{ gridColumn: 'span 2' }}>
+              <label className={styles.label}>Contact Mobile Number</label>
+              <input
+                type="tel"
+                className={styles.input}
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="+91 98765 43210"
+                placeholder="Enter 10-digit mobile number"
+                pattern="[6-9][0-9]{9}"
+                title="Please enter a valid 10-digit Indian mobile number"
                 required
               />
             </div>
           </div>
 
-          {/* Time Slot Selection Grid */}
+          {/* Time Session Selection */}
           <div className={styles.slotSection}>
-            <p className={styles.slotTitle}>Select Live Available Time Slot for {selectedDate}:</p>
+            <p className={styles.slotTitle}>Select Preferred Workshop Time Window:</p>
             <div className={styles.slotsGrid}>
-              {TIME_SLOTS.map((slot) => (
+              {SERVICE_SESSIONS.map((sess) => (
                 <div
-                  key={slot.id}
+                  key={sess.id}
                   className={`
                     ${styles.slotCard}
-                    ${slot.available ? styles.available : styles.full}
-                    ${selectedSlot === slot.id ? styles.selected : ''}
+                    ${selectedSession === sess.id ? styles.selected : ''}
                   `}
-                  onClick={() => slot.available && setSelectedSlot(slot.id)}
+                  onClick={() => setSelectedSession(sess.id)}
                 >
-                  <div className={styles.slotTime}>{slot.time}</div>
-                  <div className={styles.slotStatus}>
-                    {slot.available ? (
-                      <span className={styles.statusAvailable}>
-                        🟢 {slot.slotsLeft} {slot.slotsLeft === 1 ? 'slot left' : 'slots open'}
-                      </span>
-                    ) : (
-                      <span className={styles.statusFull}>🔴 Fully Booked</span>
-                    )}
-                  </div>
+                  <div className={styles.slotTime}>{sess.label}</div>
+                  <div className={styles.slotStatus}>{sess.hours}</div>
                 </div>
               ))}
             </div>
@@ -165,13 +213,13 @@ export const ServiceSlotChecker: React.FC = () => {
               onChange={(e) => setDoorstepPickup(e.target.checked)}
               style={{ width: '18px', height: '18px', accentColor: '#233BFF', cursor: 'pointer' }}
             />
-            <label htmlFor="doorstep" style={{ fontSize: '0.9rem', color: '#cbd5e0', cursor: 'pointer' }}>
-              Request Doorstep Enclosed Pickup & Drop (+₹250 complimentary for Blue Square members)
+            <label htmlFor="doorstep" style={{ fontSize: '0.88rem', color: '#cbd5e0', cursor: 'pointer' }}>
+              Request Doorstep Vehicle Pickup (Available in selected operational zones, to be confirmed on enquiry)
             </label>
           </div>
 
           <button type="submit" className={styles.bookBtn}>
-            <span>Confirm & Book Service Slot</span>
+            <span>Preview Service Appointment Request</span>
             <FiArrowRight size={18} />
           </button>
         </form>

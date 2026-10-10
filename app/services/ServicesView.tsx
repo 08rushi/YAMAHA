@@ -4,12 +4,14 @@ import React, { useState } from 'react';
 import { Navbar } from '@/layouts/Navbar';
 import { Footer } from '@/layouts/Footer';
 import { CustomCursor } from '@/components/ui/CustomCursor';
+import { PageHeroHeader } from '@/components/ui/PageHeroHeader';
 import { ServicesSection } from '@/sections/ServicesSection';
 import { ServiceSlotChecker } from '@/components/services/ServiceSlotChecker';
 import { SparePartsCatalog } from '@/components/services/SparePartsCatalog';
 import { FAQSection } from '@/sections/FAQSection';
 import { Modal } from '@/components/ui/Modal';
 import { useLenis } from '@/hooks/useLenis';
+import { FiInfo } from 'react-icons/fi';
 
 export default function ServicesView() {
   useLenis();
@@ -20,52 +22,47 @@ export default function ServicesView() {
       <CustomCursor />
       <Navbar onOpenTestRide={() => setModalOpen(true)} />
 
-      {/* Hero Header */}
-      <section
-        style={{
-          padding: '160px 2rem 60px 2rem',
-          backgroundColor: '#0f121a',
-          color: '#ffffff',
-          textAlign: 'center',
-          borderBottom: '1px solid rgba(255, 255, 255, 0.08)'
-        }}
-      >
-        <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
-          <span
-            style={{
-              padding: '6px 16px',
-              backgroundColor: 'rgba(35, 59, 255, 0.2)',
-              color: '#5865f2',
-              borderRadius: '999px',
-              fontSize: '0.8rem',
-              fontWeight: 800,
-              letterSpacing: '0.15em',
-              textTransform: 'uppercase',
-            }}
-          >
-            Yamaha Factory Aftersales & Parts Concierge
-          </span>
-          <h1
-            style={{
-              fontSize: '3.5rem',
-              fontWeight: 900,
-              margin: '1.5rem 0 1rem 0',
-              fontFamily: 'var(--font-heading)',
-            }}
-          >
-            White-Glove Ownership & Spare Parts
-          </h1>
-          <p style={{ fontSize: '1.2rem', color: 'rgba(255, 255, 255, 0.7)', maxWidth: '700px', margin: '0 auto' }}>
-            Book periodic maintenance, check real-time service slot availability, order 100% factory OEM spare parts & telemetry diagnostics.
-          </p>
+      {/* Reusable Page Hero Header */}
+      <PageHeroHeader
+        badgeText="Workshop Care & Maintenance"
+        title="Yamaha Service & Maintenance"
+        subtitle="Scheduled maintenance overview, spare parts reference, and workshop appointment booking previews."
+        badgeColor="#233BFF"
+      />
+
+      {/* Demonstration Notice Banner */}
+      <div style={{ maxWidth: '1200px', margin: '2rem auto 0 auto', padding: '0 1.5rem' }}>
+        <div
+          style={{
+            backgroundColor: 'rgba(35, 59, 255, 0.08)',
+            border: '1px solid rgba(35, 59, 255, 0.25)',
+            borderRadius: '12px',
+            padding: '1.25rem 1.5rem',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.75rem',
+            color: 'rgba(255, 255, 255, 0.85)',
+            fontSize: '0.88rem',
+            lineHeight: 1.5
+          }}
+          role="region"
+          aria-label="Demonstration Notice"
+        >
+          <FiInfo size={22} style={{ color: '#5865f2', flexShrink: 0 }} />
+          <div>
+            <strong style={{ display: 'block', color: '#8da4ff', marginBottom: '0.2rem' }}>
+              Front-End Demonstration Mode
+            </strong>
+            Service appointment requests and spare parts lookups presented on this page are front-end previews. Workshop scheduling, parts availability, and dealership authorization status are subject to physical showroom verification.
+          </div>
         </div>
-      </section>
+      </div>
 
       {/* Services Cards Overview */}
       <ServicesSection />
 
-      {/* Real-time Service Slot Booking Tool */}
-      <div style={{ padding: '3rem 1.5rem' }}>
+      {/* Service Slot Booking Tool */}
+      <div style={{ padding: '2rem 1.5rem' }}>
         <ServiceSlotChecker />
       </div>
 

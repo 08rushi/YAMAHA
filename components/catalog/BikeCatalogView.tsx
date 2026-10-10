@@ -9,13 +9,7 @@ import { BikeCard } from '@/components/catalog/BikeCard';
 import { BIKES, Bike } from '@/utils/bikeData';
 import { Modal } from '@/components/ui/Modal';
 import { useLenis } from '@/hooks/useLenis';
-
-// Swiper imports
-import { Swiper, SwiperSlide } from 'swiper/react';
-import { Pagination, Navigation, Autoplay } from 'swiper/modules';
-import 'swiper/css';
-import 'swiper/css/pagination';
-import 'swiper/css/navigation';
+import { FiInfo } from 'react-icons/fi';
 
 interface BikeCatalogViewProps {
   category: 'Motorcycles' | 'Scooters' | 'Electric';
@@ -56,30 +50,45 @@ export const BikeCatalogView: React.FC<BikeCatalogViewProps> = ({
         badgeColor={badgeColor}
       />
 
-      {/* Interactive Swiper Slider of Cards */}
-      <section style={{ padding: '5rem 2rem 7rem 2rem', maxWidth: '1400px', margin: '0 auto' }}>
-        <Swiper
-          modules={[Pagination, Navigation, Autoplay]}
-          spaceBetween={30}
-          slidesPerView={1}
-          autoplay={{ delay: 5000, disableOnInteraction: false }}
-          pagination={{ clickable: true }}
-          navigation={true}
-          breakpoints={{
-            640: { slidesPerView: 1.5 },
-            768: { slidesPerView: 2 },
-            1200: { slidesPerView: 3 },
+      {/* Responsive Grid Section */}
+      <section style={{ padding: '2rem 1.5rem 5rem 1.5rem', maxWidth: '1380px', margin: '0 auto' }}>
+        {/* Transparent Showroom Pricing & Stock Notice Banner */}
+        <div
+          style={{
+            backgroundColor: 'rgba(255, 255, 255, 0.03)',
+            border: '1px solid rgba(255, 255, 255, 0.08)',
+            borderRadius: '12px',
+            padding: '1.2rem 1.5rem',
+            marginBottom: '2.5rem',
+            display: 'flex',
+            alignItems: 'flex-start',
+            gap: '12px',
+            color: '#cbd5e0',
+            fontSize: '0.85rem',
+            lineHeight: 1.6
           }}
-          style={{ paddingBottom: '4rem', paddingLeft: '0.5rem', paddingRight: '0.5rem' }}
+        >
+          <FiInfo size={20} color="#5865f2" style={{ flexShrink: 0, marginTop: '2px' }} />
+          <div>
+            <strong style={{ color: '#ffffff' }}>Showroom Pricing & Stock Information:</strong> All listed prices are indicative ex-showroom figures. Final on-road pricing varies by regional RTO registration, mandatory insurance, road taxes, and optional accessories. Showroom allocation, colourway availability, and delivery timelines are confirmed upon direct enquiry.
+          </div>
+        </div>
+
+        {/* Responsive Bike Cards Grid */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
+            gap: '2rem',
+            alignItems: 'stretch'
+          }}
         >
           {filteredBikes.map((bike) => (
-            <SwiperSlide key={bike.id} style={{ height: 'auto', display: 'flex' }}>
-              <div style={{ width: '100%', display: 'flex' }}>
-                <BikeCard bike={bike} onBookRide={handleBookRide} />
-              </div>
-            </SwiperSlide>
+            <div key={bike.id} style={{ display: 'flex' }}>
+              <BikeCard bike={bike} onBookRide={handleBookRide} />
+            </div>
           ))}
-        </Swiper>
+        </div>
       </section>
 
       <Footer />

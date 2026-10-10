@@ -61,7 +61,7 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, initialBike }) =>
               <>
                 <h3 className={styles.title}>Request a Test Ride</h3>
                 <p className={styles.subtitle}>
-                  Experience Yamaha motorcycles at our authorized showroom.
+                  Experience Yamaha motorcycles at our showroom facility.
                 </p>
 
                 <form className={styles.form} onSubmit={handleSubmit}>

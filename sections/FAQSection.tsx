@@ -21,12 +21,12 @@ const FAQS = [
     answer: 'Yes, our showroom assists customers with on-site financing consultations through partnerships with leading two-wheeler finance institutions and retail banks. Our finance desk can provide indicative EMI calculations and documentation guidance.'
   },
   {
-    question: 'What services are offered at the authorized service centre?',
-    answer: 'Our service workshop handles periodic scheduled maintenance, genuine Yamaha oil and fluid changes, authorized warranty inspections, and technical diagnostics performed by trained service staff.'
+    question: 'What services are offered at the showroom workshop?',
+    answer: 'Our service workshop handles periodic scheduled maintenance, motorcycle oil and fluid changes, warranty inquiry guidance, and technical diagnostics performed by trained service staff. Showroom credentials and facility authorization are pending final confirmation.'
   },
   {
-    question: 'Can I purchase genuine Yamaha accessories and spare parts?',
-    answer: 'Yes, we stock genuine Yamaha consumables, replacement spares, and official accessories. You can check availability by visiting our parts counter or speaking with our service advisory team.'
+    question: 'Can I purchase motorcycle accessories and spare parts?',
+    answer: 'Our parts desk assists with replacement consumables, compatible spares, and riding gear. Physical parts availability, OEM component lines, and verified pricing are confirmed directly at the dealership counter.'
   }
 ];
 

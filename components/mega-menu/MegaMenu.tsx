@@ -16,33 +16,33 @@ interface MegaMenuProps {
 
 const CATEGORY_IMAGES: Record<string, { image: string; title: string; tagline: string; link: string }> = {
   'R-Series': {
-    image: 'https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&w=800&q=80',
-    title: 'Yamaha YZF-R1M Flagship',
-    tagline: 'Track Supremacy & 200 PS Crossplane Inline-4',
+    image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/R_Series/Thumbnail/r15m-carbon.webp',
+    title: 'Yamaha YZF-R15M',
+    tagline: 'Track Heritage, Quickshifter & Color TFT Display',
     link: '/motorcycles'
   },
   'MT-Series': {
-    image: 'https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=800&q=80',
-    title: 'Yamaha MT-09 SP Hyper Naked',
-    tagline: 'The Dark Side of Japan with CP3 Engine',
+    image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/MT_Series/Thumbnail/MT15.webp',
+    title: 'Yamaha MT-15 Ver 2.0',
+    tagline: 'Hyper Naked Streetfighter with USD Forks',
     link: '/motorcycles'
   },
   'FZ': {
-    image: 'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=800&q=80',
-    title: 'Yamaha FZ-X Scrambler',
-    tagline: 'Neo-Retro Scrambler with Bluetooth Y-Connect',
+    image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/FZ_Series/Thumbnail/Fzs-fi-v4-dlx-vermillion.webp',
+    title: 'Yamaha FZ-S Fi Ver 4.0 DLX',
+    tagline: 'Urban Commuter with Traction Control & Bluetooth',
     link: '/motorcycles'
   },
   'Touring': {
-    image: 'https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=800&q=80',
-    title: 'Tracer 9 GT Performance',
-    tagline: 'Ultimate Cross-Continent Sport Touring',
+    image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/X_Series/Thumbnail/xsr.webp',
+    title: 'Yamaha XSR 155',
+    tagline: 'Modern Classic Sport Heritage Roadster',
     link: '/motorcycles'
   },
   'Adventure': {
-    image: 'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=800&q=80',
-    title: 'Yamaha Ténéré 700 Rally',
-    tagline: 'Conquer Sand, Dirt & Mountain Passes',
+    image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/FZ_Series/Thumbnail/FZ-X.webp',
+    title: 'Yamaha FZ-X',
+    tagline: 'Rugged Neo-Retro Crossover Scrambler',
     link: '/motorcycles'
   }
 };
@@ -71,6 +71,7 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ isOpen, onClose }) => {
                 src={currentPreview.image}
                 alt={currentPreview.title}
                 className={styles.featuredImage}
+                style={{ objectFit: 'contain' }}
                 initial={{ opacity: 0.6, scale: 0.98 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.4 }}
@@ -111,7 +112,7 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ isOpen, onClose }) => {
                 {[
                   { name: 'Book Yamaha Service', link: '/services' },
                   { name: 'Vehicle Financing Enquiry', link: '/#finance' },
-                  { name: 'Official GYTR Accessories', link: '/accessories' },
+                  { name: 'Accessories & Riding Gear', link: '/accessories' },
                   { name: 'Electric Mobility (EV)', link: '/electric' },
                   { name: 'Showroom Location & Hours', link: '/#dealers' }
                 ].map((sec) => (
@@ -156,10 +157,10 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ isOpen, onClose }) => {
             </div>
 
             <div className={styles.socialGroup}>
-              <a href="#" className={styles.socialIcon} aria-label="Instagram"><FaInstagram size={18} /></a>
-              <a href="#" className={styles.socialIcon} aria-label="YouTube"><FaYoutube size={18} /></a>
-              <a href="#" className={styles.socialIcon} aria-label="Facebook"><FaFacebookF size={16} /></a>
-              <a href="#" className={styles.socialIcon} aria-label="Twitter"><FaTwitter size={16} /></a>
+              <span className={styles.socialIcon} title="Instagram channel pending verification" aria-label="Instagram (Pending)"><FaInstagram size={18} /></span>
+              <span className={styles.socialIcon} title="YouTube channel pending verification" aria-label="YouTube (Pending)"><FaYoutube size={18} /></span>
+              <span className={styles.socialIcon} title="Facebook page pending verification" aria-label="Facebook (Pending)"><FaFacebookF size={16} /></span>
+              <span className={styles.socialIcon} title="Twitter/X channel pending verification" aria-label="Twitter (Pending)"><FaTwitter size={16} /></span>
             </div>
           </div>
         </motion.div>

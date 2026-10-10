@@ -18,7 +18,7 @@ export const PageHeroHeader: React.FC<PageHeroHeaderProps> = ({
   return (
     <section
       style={{
-        padding: '170px 2rem 70px 2rem',
+        padding: '120px 2rem 40px 2rem',
         backgroundColor: '#0f121a',
         color: '#ffffff',
         textAlign: 'center',
@@ -43,9 +43,11 @@ export const PageHeroHeader: React.FC<PageHeroHeaderProps> = ({
         </span>
         <h1
           style={{
-            fontSize: '3.5rem',
+            fontSize: 'clamp(2rem, 5vw, 3.2rem)',
             fontWeight: 900,
-            margin: '1.25rem 0 1rem 0',
+            color: '#ffffff',
+            margin: '1rem 0 0.85rem 0',
+            lineHeight: 1.2,
             fontFamily: 'var(--font-heading)',
           }}
         >

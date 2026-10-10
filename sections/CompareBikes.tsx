@@ -27,7 +27,7 @@ export const CompareBikes: React.FC = () => {
     { label: 'Engine Specification', key: 'engine' },
     { label: 'Power Output', key: 'power' },
     { label: 'Torque Output', key: 'torque' },
-    { label: 'Top Velocity', key: 'topSpeed' },
+    { label: 'Top Velocity (Est.)', key: 'topSpeed' },
     { label: 'Mileage / Range', key: 'mileage' },
     { label: 'Curb Weight', key: 'weight' },
     { label: 'Fuel Tank Capacity', key: 'fuelTank' },

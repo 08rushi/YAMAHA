@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import styles from './AccessoriesCarousel.module.css';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { ACCESSORIES } from '@/utils/accessoriesData';
@@ -19,9 +20,9 @@ export const AccessoriesCarousel: React.FC = () => {
     <section id="accessories" className={styles.section}>
       <div className={styles.container}>
         <SectionHeading
-          badge="Official Performance Gear"
-          title="Yamaha Factory Gear & Accessories"
-          subtitle="Precision carbon helmets, titanium Akrapovič exhaust systems, and CE Level-2 armored jackets."
+          badge="Illustrative Gear & Merchandise"
+          title="Riding Gear & Accessories Reference"
+          subtitle="Illustrative gear and accessories overview. Displayed items and prices are unverified samples."
         />
 
         <Swiper
@@ -51,10 +52,12 @@ export const AccessoriesCarousel: React.FC = () => {
                   </div>
 
                   <div className={styles.footer}>
-                    <span className={styles.price}>{acc.formattedPrice}</span>
-                    <Button variant="primary" icon={<FiShoppingBag size={16} />}>
-                      Add to Cart
-                    </Button>
+                    <span className={styles.price}>{acc.formattedPrice}*</span>
+                    <Link href="/accessories" style={{ textDecoration: 'none' }}>
+                      <Button variant="primary">
+                        Enquire Item
+                      </Button>
+                    </Link>
                   </div>
                 </div>
               </div>

@@ -11,37 +11,37 @@ const SERVICES = [
   {
     icon: <FiCalendar size={24} />,
     title: 'Periodic Maintenance',
-    description: 'Scheduled multi-point safety inspections, Yamalube fluid replacement, and electronic diagnostics with factory technicians.',
+    description: 'Scheduled multi-point safety inspections, fluid replacement, and electronic diagnostic checks.',
     action: 'Visiting Hours'
   },
   {
     icon: <FiTruck size={24} />,
     title: 'Roadside Assistance',
-    description: 'Emergency assistance guidance and roadside towing support through Yamaha authorized assistance networks.',
+    description: 'Emergency assistance guidance and roadside towing support where service networks are active.',
     action: 'Showroom Details'
   },
   {
     icon: <FiShield size={24} />,
     title: 'Insurance Renewal',
-    description: 'Insurance renewal assistance with leading vehicle insurance partners and authorized claims support.',
+    description: 'Insurance renewal assistance with leading vehicle insurance partners and claims guidance.',
     action: 'Consult Desk'
   },
   {
     icon: <FiCheckSquare size={24} />,
     title: 'Warranty Support',
-    description: 'Authorized manufacturer warranty claim processing, technical inspections, and genuine component replacements.',
+    description: 'Manufacturer warranty guidance, technical inspections, and replacement component support.',
     action: 'Warranty Info'
   },
   {
     icon: <FiTool size={24} />,
-    title: 'Genuine Spare Parts',
-    description: '100% Genuine Yamaha OEM components, replacement filters, brake pads, spark plugs, and official consumables.',
+    title: 'Spare Parts Reference',
+    description: 'OEM and replacement components reference, including filters, brake pads, spark plugs, and consumables.',
     action: 'Parts Counter'
   },
   {
     icon: <FiClock size={24} />,
     title: 'Express Bay Service',
-    description: 'Priority bay scheduling for routine oil service, chain lubrication, and quick consumable replacements.',
+    description: 'Routine oil servicing, chain lubrication, and consumable replacement guidance.',
     action: 'Showroom Bay'
   }
 ];
@@ -52,8 +52,8 @@ export const ServicesSection: React.FC = () => {
       <div className={styles.container}>
         <SectionHeading
           badge="Workshop Care"
-          title="Authorized Yamaha Service & Maintenance"
-          subtitle="Comprehensive servicing, genuine Yamaha spare parts, and factory-trained service technicians."
+          title="Yamaha Service & Maintenance Support"
+          subtitle="Servicing overview, spare parts reference, and technician maintenance support."
         />
 
         <div className={styles.grid}>

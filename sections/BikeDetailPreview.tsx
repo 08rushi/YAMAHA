@@ -94,7 +94,9 @@ export const BikeDetailPreview: React.FC<BikeDetailPreviewProps> = ({
               <div className={styles.specValue}>{activeBike.torque}</div>
             </div>
             <div className={styles.specCard}>
-              <span className={styles.specName}>Top Velocity</span>
+              <span className={styles.specName}>
+                {activeBike.category === 'Electric' ? 'Top Speed (Claimed)' : 'Top Speed (Est.)'}
+              </span>
               <div className={styles.specValue}>{activeBike.topSpeed}</div>
             </div>
             <div className={styles.specCard}>

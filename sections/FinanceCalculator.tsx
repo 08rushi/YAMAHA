@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import styles from './FinanceCalculator.module.css';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { Button } from '@/components/ui/Button';
@@ -8,8 +8,18 @@ import { BIKES } from '@/utils/bikeData';
 import { SHOWROOM_DETAILS } from '@/utils/showroomData';
 import { FiSend, FiFileText, FiShield, FiHelpCircle, FiCheckCircle } from 'react-icons/fi';
 
-export const FinanceCalculator: React.FC = () => {
-  const [selectedBikeId, setSelectedBikeId] = useState(BIKES[0].id);
+interface FinanceCalculatorProps {
+  initialBikeId?: string;
+}
+
+export const FinanceCalculator: React.FC<FinanceCalculatorProps> = ({ initialBikeId }) => {
+  const [selectedBikeId, setSelectedBikeId] = useState(initialBikeId || BIKES[0].id);
+
+  useEffect(() => {
+    if (initialBikeId) {
+      setSelectedBikeId(initialBikeId);
+    }
+  }, [initialBikeId]);
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [employmentType, setEmploymentType] = useState('Salaried');
