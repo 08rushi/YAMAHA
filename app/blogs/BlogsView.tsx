@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import styles from './BlogsPage.module.css';
-import { useApp } from '@/context/AppContext';
+import { INITIAL_BLOGS, BlogPost } from '@/utils/blogsData';
 import { Navbar } from '@/layouts/Navbar';
 import { Footer } from '@/layouts/Footer';
 import { BlogCard } from '@/components/blogs/BlogCard';
@@ -16,7 +16,10 @@ import 'swiper/css/pagination';
 import 'swiper/css/navigation';
 
 export default function BlogsView() {
-  const { blogs, likeBlog } = useApp();
+  const [blogs, setBlogs] = useState<BlogPost[]>(INITIAL_BLOGS);
+  const likeBlog = (id: string) => {
+    setBlogs((prev) => prev.map((b) => (b.id === id ? { ...b, likes: b.likes + 1 } : b)));
+  };
   const [activeTab, setActiveTab] = useState<'blogs' | 'reviews'>('blogs');
 
   return (
