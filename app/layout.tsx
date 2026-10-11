@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import './globals.css';
-import { AppProvider } from '@/context/AppContext';
 import { WhatsAppSticky } from '@/components/ui/WhatsAppSticky';
 
 export const metadata: Metadata = {
@@ -17,10 +16,8 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        <AppProvider>
-          {children}
-          <WhatsAppSticky />
-        </AppProvider>
+        {children}
+        <WhatsAppSticky />
       </body>
     </html>
   );
