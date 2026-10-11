@@ -2,7 +2,7 @@
 
 import React from 'react';
 import styles from '@/app/blogs/BlogsPage.module.css';
-import { BlogPost } from '@/utils/dataStore';
+import { BlogPost } from '@/utils/blogsData';
 import { FiThumbsUp } from 'react-icons/fi';
 
 interface BlogCardProps {
