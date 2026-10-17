@@ -1,10 +1,12 @@
 import { requireRole } from '@/lib/auth/authorization';
 import { ownerAdminConfigured, requireOwnerAdminClient } from '@/lib/owner/admin';
 import OwnerDashboardView from './OwnerDashboardView';
+import DemoDashboard from '../DemoDashboard';
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 export default async function OwnerDashboardPage() {
  const profile = await requireRole(['owner']);
+ if (profile.id.startsWith('demo-')) return <DemoDashboard profile={profile} />;
  const configured = ownerAdminConfigured();
  if (!configured) return <OwnerDashboardView profile={profile} configured={false} leads={[]} inventory={[]} appointments={[]} articles={[]} staff={[]} settings={null}/>;
  try {

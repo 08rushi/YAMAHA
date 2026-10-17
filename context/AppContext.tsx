@@ -11,7 +11,6 @@ import {
   BlogPost,
   Review,
   FestivalOffer,
-  INITIAL_USER_PROFILES,
   INITIAL_INQUIRIES,
   INITIAL_FINANCIALS,
   INITIAL_CUSTOMER_STATS,
@@ -24,7 +23,6 @@ import {
 
 interface AppContextType {
   currentUser: UserProfile | null;
-  loginAsRole: (role: 'owner' | 'user') => void;
   logout: () => void;
   authModalOpen: boolean;
   setAuthModalOpen: (open: boolean) => void;
@@ -57,7 +55,7 @@ interface AppContextType {
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // Default to null unauthenticated state on public site; authenticated profiles set on explicit login
+  // Fail closed: only a future server-verified auth integration may populate an authenticated profile.
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
   
@@ -72,11 +70,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Active Festival Offer
   const activeOffer = festivalOffers.find(f => f.active) || null;
-
-  const loginAsRole = (role: 'owner' | 'user') => {
-    setCurrentUser(INITIAL_USER_PROFILES[role]);
-    setAuthModalOpen(false);
-  };
 
   const logout = () => {
     setCurrentUser(null);
@@ -184,7 +177,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     <AppContext.Provider
       value={{
         currentUser,
-        loginAsRole,
         logout,
         authModalOpen,
         setAuthModalOpen,

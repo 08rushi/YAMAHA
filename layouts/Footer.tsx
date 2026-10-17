@@ -25,7 +25,7 @@ export const Footer: React.FC = () => {
               {SHOWROOM_DETAILS.tagline}
             </p>
 
-            <h4 className={styles.newsletterTitle}>Showroom Newsletter</h4>
+            <h4 className={styles.newsletterTitle}>Showroom Updates</h4>
             <form className={styles.newsletterForm} onSubmit={(e) => e.preventDefault()}>
               <input
                 type="email"
@@ -34,7 +34,7 @@ export const Footer: React.FC = () => {
                 aria-label="Email for updates"
                 disabled
               />
-              <Button variant="primary" icon={<FiSend size={16} />} disabled>
+              <Button variant="primary" icon={<FiSend size={15} />} disabled>
                 Offline
               </Button>
             </form>
@@ -47,11 +47,12 @@ export const Footer: React.FC = () => {
           <div>
             <h4 className={styles.colHeading}>Lineup</h4>
             <ul className={styles.linkList}>
-              <li className={styles.linkItem}><a href="/motorcycles">YZF-R15 V4 & R15M</a></li>
-              <li className={styles.linkItem}><a href="/motorcycles">MT-15 V2 Series</a></li>
-              <li className={styles.linkItem}><a href="/motorcycles">FZ-S & FZ-X Series</a></li>
-              <li className={styles.linkItem}><a href="/scooters">Aerox 155 Maxi Scooter</a></li>
-              <li className={styles.linkItem}><a href="/scooters">RayZR 125 Fi Hybrid</a></li>
+              <li className={styles.linkItem}><Link href="/motorcycles">YZF-R15 V4 & R15M</Link></li>
+              <li className={styles.linkItem}><Link href="/motorcycles">MT-15 V2 Series</Link></li>
+              <li className={styles.linkItem}><Link href="/motorcycles">FZ-S & FZ-X Series</Link></li>
+              <li className={styles.linkItem}><Link href="/scooters">Aerox 155 Maxi Scooter</Link></li>
+              <li className={styles.linkItem}><Link href="/scooters">RayZR 125 Fi Hybrid</Link></li>
+              <li className={styles.linkItem}><Link href="/electric">EC-06 Electric Mobility</Link></li>
             </ul>
           </div>
 
@@ -59,10 +60,10 @@ export const Footer: React.FC = () => {
           <div>
             <h4 className={styles.colHeading}>Services</h4>
             <ul className={styles.linkList}>
-              <li className={styles.linkItem}><a href="/#services">Workshop Maintenance</a></li>
-              <li className={styles.linkItem}><a href="/#services">Genuine Yamaha Spares</a></li>
-              <li className={styles.linkItem}><a href="/#finance">Financing Enquiry</a></li>
-              <li className={styles.linkItem}><a href="/#dealers">Visiting Hours</a></li>
+              <li className={styles.linkItem}><Link href="/services">Workshop Maintenance</Link></li>
+              <li className={styles.linkItem}><Link href="/services">Genuine Yamaha Spares</Link></li>
+              <li className={styles.linkItem}><Link href="/accessories">Apparel & Accessories</Link></li>
+              <li className={styles.linkItem}><Link href="/#finance">Financing Enquiry</Link></li>
               <li className={styles.linkItem}><Link href="/login">Staff Portal</Link></li>
             </ul>
           </div>
@@ -74,7 +75,7 @@ export const Footer: React.FC = () => {
               <li className={styles.linkItem}><Link href="/about">About Showroom</Link></li>
               <li className={styles.linkItem}><Link href="/compare">Compare Models</Link></li>
               <li className={styles.linkItem}><Link href="/blogs">Articles & Updates</Link></li>
-              <li className={styles.linkItem}><a href="/#dealers">Location Map</a></li>
+              <li className={styles.linkItem}><Link href="/#dealers">Location Map</Link></li>
             </ul>
           </div>
 
@@ -92,8 +93,8 @@ export const Footer: React.FC = () => {
 
         {/* Bottom Bar */}
         <div className={styles.bottomBar}>
-          <div>
-            © {new Date().getFullYear()} {SHOWROOM_DETAILS.name}. {SHOWROOM_DETAILS.brandAffiliation}. All Rights Reserved.
+          <div className={styles.copyright}>
+            © {new Date().getFullYear()} {SHOWROOM_DETAILS.name}. Showroom information pending verification. All Rights Reserved.
           </div>
 
           <div className={styles.legalLinks}>
@@ -108,7 +109,7 @@ export const Footer: React.FC = () => {
 
           <button className={styles.backToTopBtn} onClick={scrollToTop} aria-label="Back to top">
             <span>Back to top</span>
-            <FiArrowUp size={18} />
+            <FiArrowUp size={16} />
           </button>
         </div>
       </div>

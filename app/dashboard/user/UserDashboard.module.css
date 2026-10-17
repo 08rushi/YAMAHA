@@ -465,3 +465,172 @@
     align-items: flex-start;
   }
 }
+
+.userMain {
+  min-height: 100vh;
+  background: #080a0f;
+}
+
+.festivalAlert {
+  background: linear-gradient(135deg, #1C2E60 0%, #233BFF 100%);
+  border-radius: 16px;
+  padding: 1.25rem 1.75rem;
+  margin-bottom: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 10px 25px rgba(35, 59, 255, 0.3);
+}
+
+.festivalAlertTag {
+  font-size: 0.75rem;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.2);
+  padding: 0.2rem 0.6rem;
+  border-radius: 100px;
+  display: inline-block;
+}
+
+.festivalAlertTitle {
+  margin: 0.4rem 0 0.2rem 0;
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.festivalAlertDesc {
+  margin: 0;
+  font-size: 0.85rem;
+  opacity: 0.9;
+  color: #cbd5e0;
+}
+
+.festivalAlertBtn {
+  background: #ffffff;
+  color: #0b0e14;
+  padding: 0.6rem 1.25rem;
+  border-radius: 100px;
+  font-weight: 800;
+  font-size: 0.85rem;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 0.2s ease;
+}
+
+.festivalAlertBtn:hover {
+  transform: scale(1.03);
+}
+
+.estReadyBadge {
+  font-size: 0.82rem;
+  color: #00E676;
+  font-weight: 700;
+}
+
+.progress0 { width: 20%; }
+.progress1 { width: 40%; }
+.progress2 { width: 60%; }
+.progress3 { width: 80%; }
+.progress4 { width: 100%; }
+
+.scheduleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.scheduleTitle {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.scheduleDate {
+  margin: 0.2rem 0 0 0;
+  color: #5865f2;
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.scheduleNote {
+  margin: 0.2rem 0 0 0;
+  color: #a0aec0;
+  font-size: 0.82rem;
+}
+
+.scheduleBtn {
+  width: auto;
+  padding: 0.75rem 1.5rem;
+  text-decoration: none;
+  background: #233BFF;
+  border: none;
+  border-radius: 10px;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 0.88rem;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.scheduleBtn:hover {
+  background: #1020A0;
+}
+
+.successAlert {
+  padding: 0.75rem;
+  background: rgba(0, 230, 118, 0.15);
+  color: #00E676;
+  border-radius: 8px;
+  font-weight: 700;
+  margin-bottom: 1rem;
+}
+
+.alertIcon {
+  margin-right: 4px;
+}
+
+.reviewForm {
+  margin-bottom: 2rem;
+}
+
+.storySection {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 1.5rem;
+}
+
+.storyHeader {
+  margin: 0 0 1rem 0;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.storySubmitBtn {
+  width: 100%;
+  padding: 0.85rem;
+  background: #00E676;
+  color: #0b0e14;
+  border: none;
+  border-radius: 10px;
+  font-weight: 800;
+  cursor: pointer;
+  margin-top: 0.5rem;
+}
+
+.storySubmitBtn:hover {
+  background: #00c864;
+}
+
+.invoiceIdText {
+  font-size: 0.8rem;
+  color: #718096;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+
+.printIcon {
+  margin-right: 6px;
+}

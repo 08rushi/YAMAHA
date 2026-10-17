@@ -118,6 +118,7 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, initialBike }) =>
             role="dialog"
             aria-modal="true"
             aria-labelledby="modal-title"
+            aria-label="Request a Test Ride"
             initial={{ scale: 0.94, opacity: 0, y: 15 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.94, opacity: 0, y: 15 }}

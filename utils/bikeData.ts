@@ -163,8 +163,7 @@ export const BIKES: Bike[] = [
     badge: 'Sport Heritage',
     description: 'Included in Yamaha India official catalogue, the XSR 155 combines classic scrambler roadster styling with modern performance: 155cc liquid-cooled VVA engine, Assist & Slipper clutch, inverted USD front forks, and circular digital instrumentation.',
     colors: [
-      { name: 'Metallic Black', hex: '#111111', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/X_Series/Thumbnail/xsr.webp' },
-      { name: 'Metallic Blue', hex: '#233BFF', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/X_Series/Thumbnail/xsr.webp' }
+      { name: 'Metallic Black', hex: '#111111', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/X_Series/Thumbnail/xsr.webp' }
     ],
     specs: {
       displacement: '155 cc',
@@ -233,8 +232,7 @@ export const BIKES: Bike[] = [
     badge: 'Neo Scrambler',
     description: 'Upright riding posture with bi-functional LED headlight, block-pattern dual-purpose tires, front fork gaiters, and Traction Control.',
     colors: [
-      { name: 'Matte Copper', hex: '#B87333', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/FZ_Series/Thumbnail/FZ-X.webp' },
-      { name: 'Dark Matte Blue', hex: '#1C2E60', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/FZ_Series/Thumbnail/FZ-X.webp' }
+      { name: 'Matte Copper', hex: '#B87333', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/FZ_Series/Thumbnail/FZ-X.webp' }
     ],
     specs: {
       displacement: '149 cc',
@@ -268,8 +266,8 @@ export const BIKES: Bike[] = [
     badge: 'Maxi Scooter',
     description: 'Powered by an R15-derived 155cc VVA engine, Aerox 155 Version S features Smart Key keyless ignition, Traction Control System, 14-inch sports alloy wheels, and 24.5L underseat storage.',
     colors: [
-      { name: 'Silver Star Version S', hex: '#CCCCCC', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/Maxi/Thumbnail/aerox155versions.webp' },
-      { name: 'Racing Blue', hex: '#233BFF', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/Maxi/Thumbnail/aerox155.webp' }
+      { name: 'Racing Blue', hex: '#233BFF', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/Maxi/Thumbnail/aerox155versions.webp' },
+      { name: 'Silver Star Version S', hex: '#CCCCCC', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/Maxi/Thumbnail/aerox155.webp' }
     ],
     specs: {
       displacement: '155 cc',
@@ -304,7 +302,7 @@ export const BIKES: Bike[] = [
     description: 'Ultra-lightweight 99kg chassis with Smart Motor Generator (SMG) power assist for overtaking acceleration, knuckle guards, block-pattern tires, and quiet engine start.',
     colors: [
       { name: 'Matte Copper Street Rally', hex: '#B87333', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/Street/Thumbnail/RZ-Street-Rally.webp' },
-      { name: 'Cyan Blue', hex: '#00E5FF', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/Street/Thumbnail/RazZR.webp' }
+      { name: 'Metallic Grey', hex: '#8A959E', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/Street/Thumbnail/rayZR.webp' }
     ],
     specs: {
       displacement: '125 cc',
@@ -338,8 +336,7 @@ export const BIKES: Bike[] = [
     badge: 'Fashion Hybrid',
     description: 'European retro styling with chrome accents, Smart Motor Generator (SMG) power assist, Answer Back feature via Y-Connect app, and 21L underseat storage.',
     colors: [
-      { name: 'Vivid Red Special', hex: '#E50914', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/Fashion/Thumbnail/fascinoS_thumbnail.webp' },
-      { name: 'Matte Blue', hex: '#1C2E60', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/Fashion/Thumbnail/fascinoS_thumbnail.webp' }
+      { name: 'Vivid Red Special', hex: '#E50914', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/Fashion/Thumbnail/fascinoS_thumbnail.webp' }
     ],
     specs: {
       displacement: '125 cc',
@@ -373,8 +370,7 @@ export const BIKES: Bike[] = [
     badge: 'Electric Scooter',
     description: 'Launched in early 2026, the Yamaha EC-06 offers a practical 4.0 kWh battery, 169 km claimed range, 79 km/h top speed, digital smart connectivity, and comfortable ergonomics for daily urban commuting.',
     colors: [
-      { name: 'Electric Pearl White', hex: '#FFFFFF', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/ev/Thumbnail/ec06.webp' },
-      { name: 'Cyber Stealth Cyan', hex: '#00E5FF', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/ev/Thumbnail/ec06.webp' }
+      { name: 'Pearl White & Cyan Dual-Tone', hex: '#00E5FF', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/ev/Thumbnail/ec06.webp' }
     ],
     specs: {
       displacement: 'Electric Drive IPU',

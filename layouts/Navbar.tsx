@@ -26,6 +26,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenTestRide }) => {
     { label: 'Services', href: '/services' },
     { label: 'Compare', href: '/compare' },
     { label: 'Blogs & Reviews', href: '/blogs' },
+    { label: 'Request', href: '/request' },
     { label: 'About', href: '/about' }
   ];
 

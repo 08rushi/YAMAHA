@@ -112,7 +112,17 @@ export async function inviteStaffAction(_previous: AuthActionState, formData: Fo
   const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
     redirectTo: `${siteUrl()}/auth/callback`, data: { full_name: fullName },
   });
-  if (error || !data.user) return { error: 'The invitation could not be sent. Check the email and Auth email-delivery configuration.' };
+if (error || !data.user) {
+    console.error('[inviteStaffAction] Invitation failed:', {
+      message: error?.message ?? 'Supabase returned no user',
+      status: error?.status,
+      code: error?.code,
+    });
+
+    return {
+      error: 'The invitation could not be sent. Check the server logs for details.',
+    };
+}
 
   const role = roleValue as Extract<AccountRole, 'sales_consultant' | 'service_advisor'>;
   const { error: profileError } = await admin.from('user_profiles').upsert({
