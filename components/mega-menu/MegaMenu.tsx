@@ -71,7 +71,6 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ isOpen, onClose }) => {
                 src={currentPreview.image}
                 alt={currentPreview.title}
                 className={styles.featuredImage}
-                style={{ objectFit: 'contain' }}
                 initial={{ opacity: 0.6, scale: 0.98 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.4 }}

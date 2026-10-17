@@ -46,32 +46,36 @@ const GALLERY_IMAGES = [
 ];
 
 export const GallerySection: React.FC = () => {
-  const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [selectedImage, setSelectedImage] = useState<typeof GALLERY_IMAGES[0] | null>(null);
 
   return (
     <section className={styles.section}>
+      <div className={styles.bgGlow} />
+
       <div className={styles.container}>
         <SectionHeading
           badge="Visual Masterpieces"
           title="Yamaha Motor India Photography"
           subtitle="Explore authentic track captures, Call of the Blue weekend rides, and urban performance photography."
+          light
+          align="center"
         />
 
-        {/* Pinterest Masonry Grid */}
-        <div className={styles.masonryGrid}>
+        {/* Photography Grid */}
+        <div className={styles.galleryGrid}>
           {GALLERY_IMAGES.map((img) => (
             <motion.div
               key={img.id}
               className={styles.item}
-              whileHover={{ scale: 1.02 }}
-              onClick={() => setSelectedImage(img.url)}
+              whileHover={{ y: -6 }}
+              onClick={() => setSelectedImage(img)}
             >
-              <img src={img.url} alt={img.title} className={styles.img} />
-              <div className={styles.overlay}>
-                <div>
-                  <h4 className={styles.title}>{img.title}</h4>
-                  <span className={styles.caption}>{img.caption}</span>
-                </div>
+              <div className={styles.imgWrapper}>
+                <img src={img.url} alt={img.title} className={styles.img} />
+              </div>
+              <div className={styles.cardFooter}>
+                <h4 className={styles.title}>{img.title}</h4>
+                <span className={styles.caption}>{img.caption}</span>
               </div>
             </motion.div>
           ))}
@@ -88,10 +92,12 @@ export const GallerySection: React.FC = () => {
             exit={{ opacity: 0 }}
             onClick={() => setSelectedImage(null)}
           >
-            <button className={styles.closeBtn} onClick={() => setSelectedImage(null)}>
-              <FiX />
+            <button className={styles.closeBtn} onClick={() => setSelectedImage(null)} aria-label="Close modal">
+              <FiX size={24} />
             </button>
-            <img src={selectedImage} alt="Expanded gallery view" className={styles.lightboxImg} />
+            <img src={selectedImage.url} alt={selectedImage.title} className={styles.lightboxImg} />
+            <h3 className={styles.lightboxTitle}>{selectedImage.title}</h3>
+            <p className={styles.lightboxCaption}>{selectedImage.caption}</p>
           </motion.div>
         )}
       </AnimatePresence>

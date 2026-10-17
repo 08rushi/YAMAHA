@@ -1,8 +1,16 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import styles from './SparePartsCatalog.module.css';
-import { FiSearch, FiInfo, FiX, FiCheck } from 'react-icons/fi';
+import { FiSearch, FiX, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
+
+// Swiper React imports
+import { Swiper, SwiperSlide } from 'swiper/react';
+import { Pagination, Autoplay, Navigation } from 'swiper/modules';
+import type { Swiper as SwiperType } from 'swiper';
+import 'swiper/css';
+import 'swiper/css/pagination';
+import 'swiper/css/navigation';
 
 interface SparePartItem {
   id: string;
@@ -96,6 +104,7 @@ export const SparePartsCatalog: React.FC = () => {
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [activeEnquiryPart, setActiveEnquiryPart] = useState<SparePartItem | null>(null);
+  const swiperRef = useRef<SwiperType | null>(null);
 
   const categories = ['All', 'Engine', 'Braking', 'Transmission', 'Electrical'];
 
@@ -111,10 +120,10 @@ export const SparePartsCatalog: React.FC = () => {
   return (
     <div className={styles.container} id="spare-parts">
       <div className={styles.header}>
-        <h2 style={{ fontSize: '2.2rem', fontWeight: 900, margin: '0 0 0.5rem 0' }}>
+        <h2 className={styles.title}>
           Spare Parts & Maintenance Reference
         </h2>
-        <p style={{ color: '#a0aec0', fontSize: '1rem', margin: '0 0 1rem 0' }}>
+        <p className={styles.subtitle}>
           Illustrative parts catalogue for reference only. OEM numbers, compatibility, availability, and retail pricing are unverified and subject to physical dealership counter confirmation.
         </p>
       </div>
@@ -144,127 +153,116 @@ export const SparePartsCatalog: React.FC = () => {
         </div>
       </div>
 
-      <div className={styles.grid}>
-        {filteredParts.map((part) => (
-          <div key={part.id} className={styles.partCard}>
-            <div className={styles.imgWrapper}>
-              <img src={part.image} alt={part.name} className={styles.partImg} loading="lazy" />
-              <span className={`${styles.stockBadge} ${styles.inStock}`}>
-                {part.statusText}
-              </span>
-            </div>
+      {/* Interactive Slider for Spare Parts */}
+      <div className={styles.sliderWrapper}>
+        <button
+          type="button"
+          className={`${styles.arrowBtn} ${styles.arrowPrev}`}
+          onClick={() => swiperRef.current?.slidePrev()}
+          aria-label="Previous spare parts slide"
+        >
+          <FiChevronLeft size={22} />
+        </button>
 
-            <div className={styles.cardBody}>
-              <span className={styles.partSku}>Part Reference (Unverified): {part.partNumber}</span>
-              <h4 className={styles.partName}>{part.name}</h4>
-              <p className={styles.compatible}>
-                Fitment: {part.compatibleModels.join(', ')}
-              </p>
+        <button
+          type="button"
+          className={`${styles.arrowBtn} ${styles.arrowNext}`}
+          onClick={() => swiperRef.current?.slideNext()}
+          aria-label="Next spare parts slide"
+        >
+          <FiChevronRight size={22} />
+        </button>
 
-              <div className={styles.footerRow}>
-                <span className={styles.price}>{part.formattedPrice}*</span>
-                <button
-                  type="button"
-                  className={styles.orderBtn}
-                  onClick={() => setActiveEnquiryPart(part)}
-                  aria-label={`Enquire about ${part.name}`}
-                >
-                  Enquire Part
-                </button>
+        <Swiper
+          onBeforeInit={(swiper) => {
+            swiperRef.current = swiper;
+          }}
+          modules={[Pagination, Autoplay, Navigation]}
+          spaceBetween={24}
+          slidesPerView={1}
+          autoplay={{ delay: 4500, disableOnInteraction: false }}
+          pagination={{ clickable: true }}
+          breakpoints={{
+            640: { slidesPerView: 2 },
+            1024: { slidesPerView: 3 },
+          }}
+          className={styles.swiperContainer}
+        >
+          {filteredParts.map((part) => (
+            <SwiperSlide key={part.id}>
+              <div className={styles.partCard}>
+                <div className={styles.imgWrapper}>
+                  <img src={part.image} alt={part.name} className={styles.partImg} loading="lazy" />
+                  <span className={`${styles.stockBadge} ${styles.inStock}`}>
+                    {part.statusText}
+                  </span>
+                </div>
+
+                <div className={styles.cardBody}>
+                  <span className={styles.partSku}>Part Reference (Unverified): {part.partNumber}</span>
+                  <h4 className={styles.partName}>{part.name}</h4>
+                  <p className={styles.compatible}>
+                    Fitment: {part.compatibleModels.join(', ')}
+                  </p>
+
+                  <div className={styles.footerRow}>
+                    <span className={styles.price}>{part.formattedPrice}</span>
+                    <button
+                      type="button"
+                      className={styles.orderBtn}
+                      onClick={() => setActiveEnquiryPart(part)}
+                      aria-label={`Enquire about ${part.name}`}
+                    >
+                      Enquire Part
+                    </button>
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
-        ))}
+            </SwiperSlide>
+          ))}
+        </Swiper>
       </div>
 
       {/* Part Enquiry Demo Modal */}
       {activeEnquiryPart && (
         <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.8)',
-            backdropFilter: 'blur(10px)',
-            zIndex: 1000,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '1.5rem'
-          }}
+          className={styles.modalBackdrop}
           onClick={() => setActiveEnquiryPart(null)}
         >
           <div
-            style={{
-              backgroundColor: '#0f121a',
-              border: '1px solid rgba(255, 255, 255, 0.15)',
-              borderRadius: '16px',
-              maxWidth: '520px',
-              width: '100%',
-              padding: '2rem',
-              color: '#ffffff',
-              boxShadow: '0 20px 50px rgba(0, 0, 0, 0.6)'
-            }}
+            className={styles.modalCard}
             onClick={(e) => e.stopPropagation()}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-              <span style={{ fontSize: '0.8rem', fontWeight: 800, color: '#5865f2', textTransform: 'uppercase' }}>
+            <div className={styles.modalTopRow}>
+              <span className={styles.modalBadge}>
                 Spare Part Reference Enquiry (Illustrative)
               </span>
               <button
                 type="button"
                 onClick={() => setActiveEnquiryPart(null)}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#a0aec0',
-                  cursor: 'pointer',
-                  padding: '4px'
-                }}
+                className={styles.modalCloseIconBtn}
                 aria-label="Close dialog"
               >
                 <FiX size={20} />
               </button>
             </div>
 
-            <h3 style={{ fontSize: '1.4rem', fontWeight: 800, marginBottom: '0.5rem', color: '#ffffff' }}>
+            <h3 className={styles.modalHeading}>
               {activeEnquiryPart.name}
             </h3>
-            <p style={{ color: '#a0aec0', fontSize: '0.85rem', marginBottom: '1rem' }}>
-              Reference SKU: <strong>{activeEnquiryPart.partNumber}</strong> | Price: <strong>{activeEnquiryPart.formattedPrice}*</strong>
+            <p className={styles.modalMeta}>
+              Reference SKU: <strong>{activeEnquiryPart.partNumber}</strong> | Price: <strong>{activeEnquiryPart.formattedPrice}</strong>
             </p>
 
-            <div
-              style={{
-                backgroundColor: 'rgba(245, 158, 11, 0.1)',
-                border: '1px solid rgba(245, 158, 11, 0.3)',
-                borderRadius: '10px',
-                padding: '1rem',
-                color: '#f59e0b',
-                fontSize: '0.85rem',
-                lineHeight: 1.5,
-                marginBottom: '1.5rem'
-              }}
-            >
-              <strong style={{ display: 'block', color: '#fbbf24', marginBottom: '0.25rem' }}>
-                Front-End Demonstration Mode
-              </strong>
-              [Demonstration Mode: This is an illustrative front-end preview for "{activeEnquiryPart.name}". Displayed part numbers, specifications, fitment compatibility, and prices are unverified illustrations. Online ordering is not active. Dealership authorization, parts availability, and verified billing must be confirmed directly at the physical dealership counter once credentials and operations are confirmed.]
+            <div className={styles.demoBox}>
+              <strong>Front-End Demonstration Mode</strong>
+              [Demonstration Mode: This is an illustrative front-end preview for &quot;{activeEnquiryPart.name}&quot;. Displayed part numbers, specifications, fitment compatibility, and prices are unverified illustrations. Online ordering is not active. Dealership authorization, parts availability, and verified billing must be confirmed directly at the physical dealership counter once credentials and operations are confirmed.]
             </div>
 
             <button
               type="button"
               onClick={() => setActiveEnquiryPart(null)}
-              style={{
-                width: '100%',
-                padding: '0.85rem',
-                backgroundColor: '#233BFF',
-                border: 'none',
-                borderRadius: '8px',
-                color: '#ffffff',
-                fontWeight: 700,
-                fontSize: '0.9rem',
-                cursor: 'pointer'
-              }}
+              className={styles.modalSubmitBtn}
             >
               Close Preview
             </button>

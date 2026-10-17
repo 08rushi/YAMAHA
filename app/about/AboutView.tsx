@@ -5,18 +5,85 @@ import { Navbar } from '@/layouts/Navbar';
 import { Footer } from '@/layouts/Footer';
 import { CustomCursor } from '@/components/ui/CustomCursor';
 import { PageHeroHeader } from '@/components/ui/PageHeroHeader';
-import { YamahaLogo } from '@/components/ui/YamahaLogo';
 import { SHOWROOM_DETAILS } from '@/utils/showroomData';
 import { Modal } from '@/components/ui/Modal';
 import { useLenis } from '@/hooks/useLenis';
-import { FiInfo, FiCheck, FiMapPin, FiClock, FiPhone, FiMail } from 'react-icons/fi';
+import { FiInfo, FiMapPin, FiClock, FiPhone, FiCheckCircle } from 'react-icons/fi';
+import styles from './page.module.css';
+
+const TIMELINE_MILESTONES = [
+  {
+    year: '1955',
+    title: 'Founding of Yamaha Motor',
+    desc: 'Genichi Kawakami founded Yamaha Motor Co. in Hamamatsu, Japan, debuting the iconic YA-1 "Red Dragonfly" with immediate race-winning performance.'
+  },
+  {
+    year: '1961',
+    title: 'World Grand Prix Debut',
+    desc: 'Yamaha entered the World Grand Prix championship series, committing permanently to race-bred engineering that filters down into street motorcycles.'
+  },
+  {
+    year: '1985',
+    title: 'Arrival in India',
+    desc: 'Yamaha revolutionized the Indian market with legendary performance 2-wheelers including the RD350 and RX100, forever cementing cult heritage.'
+  },
+  {
+    year: '2008',
+    title: 'The YZF-R15 Revolution',
+    desc: 'Launched India’s first liquid-cooled, Deltabox-frame supersport, democratizing track-level dynamics and setting a benchmark for sports motorcycling.'
+  },
+  {
+    year: '2024',
+    title: 'Blue Square Showroom Era',
+    desc: 'State-of-the-art experiential dealership architecture providing transparent digital consultation, genuine parts support, and rider community spaces.'
+  }
+];
+
+const SHOWROOM_FACILITIES = [
+  {
+    title: 'Blue Square Display Arena',
+    desc: 'An immersive customer environment featuring the full line-up of Yamaha R-Series, MT Series, and Maxi-Sports scooters under calibrated theatrical lighting.',
+    image: 'https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=800&q=80',
+    tags: ['Full Lineup', 'Interactive Touchscreens', 'Aero Staging']
+  },
+  {
+    title: '8-Bay Express Workshop',
+    desc: 'Modern computerized service bays staffed by factory-certified Yamaha technicians using specialized diagnostic tools and hydraulic bike lifts.',
+    image: 'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=800&q=80',
+    tags: ['Certified Master Techs', 'Hydraulic Lifts', 'Express Turnaround']
+  },
+  {
+    title: 'Genuine Parts & Yamalube Vault',
+    desc: '100% manufacturer-authentic replacement components, performance Yamalube fluids, and OEM consumables with tamper-proof QR verification.',
+    image: 'https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=800&q=80',
+    tags: ['100% OEM Authenticity', 'Yamalube Fluids', 'Instant Availability']
+  },
+  {
+    title: 'Safety Gear & Apparel Studio',
+    desc: 'Curated riding safety equipment including DOT/ECE certified helmets, riding jackets, gloves, and official Yamaha Racing merchandise.',
+    image: 'https://images.unsplash.com/photo-1571188654249-7a9dc197eb23?auto=format&fit=crop&w=800&q=80',
+    tags: ['ECE / DOT Helmets', 'Yamaha Apparel', 'Ergonomic Sizing']
+  },
+  {
+    title: 'Diagnostic & Tuning Center',
+    desc: 'Advanced electronic fuel injection (FI) scanning, battery health testing, and precise wheel balancing for optimum riding dynamics.',
+    image: 'https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=800&q=80',
+    tags: ['OBD-II FI Scan', 'Laser Wheel Alignment', 'Battery Health']
+  },
+  {
+    title: 'Premium Customer Lounge',
+    desc: 'High-comfort air-conditioned lounge with direct view of the workshop floor, high-speed Wi-Fi, refreshments, and live vehicle job status screens.',
+    image: 'https://images.unsplash.com/photo-1517502884422-41eaead166d4?auto=format&fit=crop&w=800&q=80',
+    tags: ['Live Bay View', 'Complimentary WiFi', 'Coffee & Refreshments']
+  }
+];
 
 export default function AboutView() {
   useLenis();
   const [modalOpen, setModalOpen] = useState(false);
 
   return (
-    <main style={{ backgroundColor: '#080a0f', minHeight: '100vh', color: '#ffffff' }}>
+    <main className={styles.aboutMain}>
       <CustomCursor />
       <Navbar onOpenTestRide={() => setModalOpen(true)} />
 
@@ -29,26 +96,11 @@ export default function AboutView() {
       />
 
       {/* Dealership Profile Verification Notice */}
-      <div style={{ maxWidth: '1200px', margin: '2rem auto 0 auto', padding: '0 1.5rem' }}>
-        <div
-          style={{
-            backgroundColor: 'rgba(35, 59, 255, 0.08)',
-            border: '1px solid rgba(35, 59, 255, 0.25)',
-            borderRadius: '12px',
-            padding: '1.25rem 1.5rem',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.75rem',
-            color: 'rgba(255, 255, 255, 0.85)',
-            fontSize: '0.88rem',
-            lineHeight: 1.5
-          }}
-          role="region"
-          aria-label="Dealership Profile Notice"
-        >
-          <FiInfo size={22} style={{ color: '#5865f2', flexShrink: 0 }} />
+      <div className={styles.noticeContainer}>
+        <div className={styles.noticeBox} role="region" aria-label="Dealership Profile Notice">
+          <FiInfo size={22} className={styles.noticeIcon} />
           <div>
-            <strong style={{ display: 'block', color: '#8da4ff', marginBottom: '0.2rem' }}>
+            <strong className={styles.noticeTitle}>
               Dealership Profile Notice
             </strong>
             This web interface serves as a digital showroom prototype for <strong>{SHOWROOM_DETAILS.name}</strong>. Dealership address, operating hours, facility certifications, and contact channels are pending final owner verification.
@@ -57,57 +109,123 @@ export default function AboutView() {
       </div>
 
       {/* Heritage Narrative */}
-      <section style={{ padding: '5rem 1.5rem', maxWidth: '1200px', margin: '0 auto' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '4rem', alignItems: 'center' }}>
-          <div>
-            <span style={{ fontSize: '0.8rem', fontWeight: 800, color: '#5865f2', letterSpacing: '0.15em', textTransform: 'uppercase' }}>
+      <section className={styles.sectionWrapper}>
+        <div className={styles.twoColGrid}>
+          <div className={styles.narrativeText}>
+            <span className={styles.sectionTag}>
               Yamaha Motor Heritage
             </span>
-            <h2 style={{ fontSize: '2.4rem', fontWeight: 800, margin: '1rem 0 1.5rem 0', lineHeight: 1.2, color: '#ffffff' }}>
+            <h2 className={styles.sectionTitleWhite}>
               Engineering Built on Motorsport DNA
             </h2>
-            <p style={{ fontSize: '1.02rem', color: '#a0aec0', lineHeight: 1.8, marginBottom: '1.25rem' }}>
+            <p>
               Founded in 1955 by Genichi Kawakami, Yamaha Motor Company established its identity through racing competition, precision metallurgy, and human-centric engineering. From early Grand Prix milestones to modern production motorcycles, performance remains at the core of the brand.
             </p>
-            <p style={{ fontSize: '1.02rem', color: '#a0aec0', lineHeight: 1.8 }}>
+            <p>
               In the Indian market, Yamaha has introduced pioneering technologies including Variable Valve Actuation (VVA), Assist & Slipper Clutches, Traction Control Systems, and Hybrid scooter powertrains—bringing track-tested responsiveness to daily riders.
             </p>
           </div>
 
-          <div style={{ borderRadius: '16px', overflow: 'hidden', boxShadow: '0 20px 40px rgba(0,0,0,0.5)', height: '380px' }}>
+          <div className={styles.imageFrame}>
             <img
               src="https://images.unsplash.com/photo-1514760263916-4ac83991b2e6?auto=format&fit=crop&w=1000&q=85"
               alt="Yamaha Racing Heritage"
-              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+              className={styles.coverImage}
               loading="lazy"
             />
           </div>
         </div>
       </section>
 
-      {/* Pillars Grid */}
-      <section style={{ padding: '4rem 1.5rem 5rem 1.5rem', backgroundColor: '#0f121a' }}>
-        <div style={{ maxWidth: '1200px', margin: '0 auto', textAlign: 'center' }}>
-          <h2 style={{ fontSize: '2.2rem', fontWeight: 800, marginBottom: '2.5rem' }}>Core Brand Pillars</h2>
+      {/* Showroom Milestones Timeline */}
+      <section className={styles.sectionWrapperAlt}>
+        <div className={styles.sectionInner}>
+          <div className={styles.sectionHeaderCenter}>
+            <span className={styles.sectionTag}>Historical Timeline</span>
+            <h2 className={styles.sectionTitleWhite}>Seven Decades of Precision & Passion</h2>
+            <p className={styles.sectionSubtitle}>
+              From our first Grand Prix victory to setting high benchmarks on Indian streets, the spirit of motorsport engineering guides every milestone.
+            </p>
+          </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '2rem' }}>
-            <div style={{ padding: '2.5rem 2rem', backgroundColor: '#141824', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.08)', textAlign: 'left' }}>
-              <h3 style={{ fontSize: '1.35rem', fontWeight: 800, color: '#5865f2', marginBottom: '0.75rem' }}>Revs Your Heart</h3>
-              <p style={{ fontSize: '0.92rem', color: '#a0aec0', lineHeight: 1.6 }}>
+          <div className={styles.timelineGrid}>
+            {TIMELINE_MILESTONES.map((milestone) => (
+              <div key={milestone.year} className={styles.timelineCard}>
+                <span className={styles.timelineYear}>{milestone.year}</span>
+                <h3 className={styles.timelineHeading}>{milestone.title}</h3>
+                <p className={styles.timelineDesc}>{milestone.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Showroom Facilities & Dealer Details */}
+      <section className={styles.sectionWrapper}>
+        <div className={styles.sectionHeaderCenter}>
+          <span className={styles.sectionTag}>Showroom Infrastructure</span>
+          <h2 className={styles.sectionTitleWhite}>World-Class Dealership Facilities</h2>
+          <p className={styles.sectionSubtitle}>
+            Engineered to Yamaha’s global Blue Square retail standards, offering riders an elevated sales, service, and ownership experience under one roof.
+          </p>
+        </div>
+
+        <div className={styles.facilityGrid}>
+          {SHOWROOM_FACILITIES.map((facility) => (
+            <div key={facility.title} className={styles.facilityCard}>
+              <div className={styles.facilityImageWrapper}>
+                <img
+                  src={facility.image}
+                  alt={facility.title}
+                  className={styles.coverImage}
+                  loading="lazy"
+                />
+              </div>
+              <div className={styles.facilityCardBody}>
+                <h3 className={styles.facilityCardHeading}>{facility.title}</h3>
+                <p className={styles.facilityCardDesc}>{facility.desc}</p>
+                <div className={styles.facilityBadgeRow}>
+                  {facility.tags.map((tag) => (
+                    <span key={tag} className={styles.facilityBadge}>
+                      <FiCheckCircle size={11} /> {tag}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Pillars Grid */}
+      <section className={styles.sectionWrapperAlt}>
+        <div className={styles.sectionInner}>
+          <div className={styles.sectionHeaderCenter}>
+            <span className={styles.sectionTag}>Core Philosophy</span>
+            <h2 className={styles.sectionTitleWhite}>Core Brand Pillars</h2>
+            <p className={styles.sectionSubtitle}>
+              Every machine delivered and serviced at our showroom reflects Yamaha’s core commitments.
+            </p>
+          </div>
+
+          <div className={styles.pillarsGrid}>
+            <div className={styles.pillarCard}>
+              <h3 className={styles.pillarTitle}>Revs Your Heart</h3>
+              <p className={styles.pillarDesc}>
                 Delivering responsive performance, ergonomic handling, and emotional connection across every model in the lineup.
               </p>
             </div>
 
-            <div style={{ padding: '2.5rem 2rem', backgroundColor: '#141824', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.08)', textAlign: 'left' }}>
-              <h3 style={{ fontSize: '1.35rem', fontWeight: 800, color: '#5865f2', marginBottom: '0.75rem' }}>Technological Innovation</h3>
-              <p style={{ fontSize: '0.92rem', color: '#a0aec0', lineHeight: 1.6 }}>
+            <div className={styles.pillarCard}>
+              <h3 className={styles.pillarTitle}>Technological Innovation</h3>
+              <p className={styles.pillarDesc}>
                 Advancing efficient mobility through Variable Valve Actuation (VVA), smart micro-hybrid electronics, and electric powertrains.
               </p>
             </div>
 
-            <div style={{ padding: '2.5rem 2rem', backgroundColor: '#141824', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.08)', textAlign: 'left' }}>
-              <h3 style={{ fontSize: '1.35rem', fontWeight: 800, color: '#5865f2', marginBottom: '0.75rem' }}>Ownership Integrity</h3>
-              <p style={{ fontSize: '0.92rem', color: '#a0aec0', lineHeight: 1.6 }}>
+            <div className={styles.pillarCard}>
+              <h3 className={styles.pillarTitle}>Ownership Integrity</h3>
+              <p className={styles.pillarDesc}>
                 Commitment to standard service procedures, quality replacement parts sourcing, and transparent customer assistance.
               </p>
             </div>
@@ -115,63 +233,53 @@ export default function AboutView() {
         </div>
       </section>
 
-      {/* Showroom Verification & Placeholder Information Section */}
-      <section style={{ padding: '4rem 1.5rem 6rem 1.5rem', maxWidth: '1000px', margin: '0 auto' }}>
-        <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
-          <span style={{ fontSize: '0.8rem', fontWeight: 800, color: '#5865f2', letterSpacing: '0.12em', textTransform: 'uppercase' }}>
+      {/* Showroom Verification & Information Section */}
+      <section className={styles.sectionWrapper}>
+        <div className={styles.sectionHeaderCenter}>
+          <span className={styles.sectionTag}>
             Dealership Information
           </span>
-          <h2 style={{ fontSize: '2rem', fontWeight: 800, margin: '0.5rem 0' }}>
+          <h2 className={styles.sectionTitleWhite}>
             Showroom Details
           </h2>
-          <p style={{ color: '#a0aec0', fontSize: '0.95rem' }}>
-            Business details, location, and contact information (pending final verification).
+          <p className={styles.sectionSubtitle}>
+            Business details, location, and contact information.
           </p>
         </div>
 
-        <div
-          style={{
-            backgroundColor: '#0f121a',
-            border: '1px solid rgba(255, 255, 255, 0.08)',
-            borderRadius: '16px',
-            padding: '2.5rem',
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-            gap: '2rem'
-          }}
-        >
+        <div className={styles.showroomInfoBox}>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#5865f2', marginBottom: '0.5rem', fontWeight: 700, fontSize: '0.9rem' }}>
+            <div className={styles.infoItemIcon}>
               <FiMapPin size={18} /> Showroom Facility
             </div>
-            <p style={{ color: '#ffffff', fontWeight: 700, fontSize: '1.05rem', margin: '0 0 0.35rem 0' }}>
+            <p className={styles.infoItemTitle}>
               {SHOWROOM_DETAILS.name}
             </p>
-            <p style={{ color: '#a0aec0', fontSize: '0.85rem', margin: 0 }}>
+            <p className={styles.infoItemDesc}>
               {SHOWROOM_DETAILS.displayAddress}
             </p>
           </div>
 
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#5865f2', marginBottom: '0.5rem', fontWeight: 700, fontSize: '0.9rem' }}>
+            <div className={styles.infoItemIcon}>
               <FiClock size={18} /> Visiting Hours
             </div>
-            <p style={{ color: '#ffffff', fontWeight: 700, fontSize: '1.05rem', margin: '0 0 0.35rem 0' }}>
+            <p className={styles.infoItemTitle}>
               Showroom & Service Hours
             </p>
-            <p style={{ color: '#a0aec0', fontSize: '0.85rem', margin: 0 }}>
+            <p className={styles.infoItemDesc}>
               {SHOWROOM_DETAILS.displayHoursWeekday}
             </p>
           </div>
 
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#5865f2', marginBottom: '0.5rem', fontWeight: 700, fontSize: '0.9rem' }}>
+            <div className={styles.infoItemIcon}>
               <FiPhone size={18} /> Contact Channel
             </div>
-            <p style={{ color: '#ffffff', fontWeight: 700, fontSize: '1.05rem', margin: '0 0 0.35rem 0' }}>
+            <p className={styles.infoItemTitle}>
               Showroom Inquiries
             </p>
-            <p style={{ color: '#a0aec0', fontSize: '0.85rem', margin: 0 }}>
+            <p className={styles.infoItemDesc}>
               {SHOWROOM_DETAILS.displayPhone}
             </p>
           </div>

@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import styles from './ServiceSlotChecker.module.css';
 import { BIKES } from '@/utils/bikeData';
 import { SHOWROOM_DETAILS } from '@/utils/showroomData';
-import { FiCalendar, FiClock, FiCheckCircle, FiInfo, FiArrowRight } from 'react-icons/fi';
+import { FiCheckCircle, FiInfo, FiArrowRight } from 'react-icons/fi';
 
 interface ServiceSession {
   id: string;
@@ -53,22 +53,22 @@ export const ServiceSlotChecker: React.FC = () => {
       </div>
 
       <div className={styles.demoBanner}>
-        <FiInfo size={18} style={{ color: '#5865f2', flexShrink: 0 }} />
+        <FiInfo size={18} className={styles.infoIcon} />
         <span>
-          Front-End Demonstration Mode: Form submissions are interactive previews. No appointments are transmitted or saved without live dealership backend integration. Dealership authorization and facility credentials are pending verification.
+          Front-End Demonstration Mode: Form submissions are interactive previews. No appointments are transmitted or saved without live dealership backend integration.
         </span>
       </div>
 
       {previewDone ? (
         <div className={styles.previewBox}>
           <div className={styles.previewHeader}>
-            <FiCheckCircle size={28} />
+            <FiCheckCircle size={24} />
             <span>Service Request Preview Generated</span>
           </div>
 
           <div className={styles.demoAlert}>
             <strong>Front-End Demonstration Preview</strong>
-            [Demonstration Mode: This is a front-end preview. No real service appointment was sent, booked, or confirmed. Dealership authorization and physical workshop operations are pending verification. Workshop scheduling, SMS confirmations, and job cards will be activated when the service desk system is live.]
+            [Demonstration Mode: This is a front-end preview. No real service appointment was sent, booked, or confirmed. Workshop scheduling and job cards will be activated when the service desk system is live.]
           </div>
 
           <div className={styles.summaryList}>
@@ -108,7 +108,7 @@ export const ServiceSlotChecker: React.FC = () => {
             </div>
           </div>
 
-          <div style={{ textAlign: 'center' }}>
+          <div className={styles.resetBtnContainer}>
             <button type="button" className={styles.resetBtn} onClick={handleReset}>
               Edit / Schedule Another Preview
             </button>
@@ -170,7 +170,7 @@ export const ServiceSlotChecker: React.FC = () => {
               />
             </div>
 
-            <div className={styles.formGroup} style={{ gridColumn: 'span 2' }}>
+            <div className={`${styles.formGroup} ${styles.fullWidthCol}`}>
               <label className={styles.label}>Contact Mobile Number</label>
               <input
                 type="tel"
@@ -205,15 +205,15 @@ export const ServiceSlotChecker: React.FC = () => {
             </div>
           </div>
 
-          <div style={{ margin: '1.25rem 0', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <div className={styles.checkboxRow}>
             <input
               type="checkbox"
               id="doorstep"
               checked={doorstepPickup}
               onChange={(e) => setDoorstepPickup(e.target.checked)}
-              style={{ width: '18px', height: '18px', accentColor: '#233BFF', cursor: 'pointer' }}
+              className={styles.checkboxInput}
             />
-            <label htmlFor="doorstep" style={{ fontSize: '0.88rem', color: '#cbd5e0', cursor: 'pointer' }}>
+            <label htmlFor="doorstep" className={styles.checkboxLabel}>
               Request Doorstep Vehicle Pickup (Available in selected operational zones, to be confirmed on enquiry)
             </label>
           </div>

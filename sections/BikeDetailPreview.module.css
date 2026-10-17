@@ -1,19 +1,30 @@
+.section {
+  padding: 6.5rem 2rem 6rem 2rem;
+  background-color: var(--color-obsidian-950, #05070c);
+  color: #ffffff;
+  position: relative;
+  overflow: hidden;
+}
+
 .container {
-  padding: 6rem 2rem;
   max-width: 1400px;
   margin: 0 auto;
 }
 
-.previewGrid {
+.studioStage {
   display: grid;
-  grid-template-columns: 1.3fr 1fr;
-  gap: 4rem;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 3.5rem;
   align-items: center;
-  background-color: var(--color-dark);
-  color: var(--color-white);
-  border-radius: var(--radius-lg);
-  padding: 3.5rem;
-  box-shadow: var(--shadow-lg);
+  background: radial-gradient(
+    circle at 50% 30%,
+    rgba(20, 26, 42, 0.7) 0%,
+    rgba(8, 11, 18, 0.95) 75%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-xl);
+  padding: 3rem;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7);
   position: relative;
   overflow: hidden;
 }
@@ -28,28 +39,57 @@
 .imageStage {
   position: relative;
   width: 100%;
-  height: 420px;
+  height: 380px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
+.stageGlow {
+  position: absolute;
+  width: 80%;
+  height: 80%;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(0, 32, 194, 0.3) 0%,
+    transparent 70%
+  );
+  filter: blur(40px);
+  z-index: 1;
+}
+
 .bikeMainImg {
-  max-width: 100%;
-  max-height: 100%;
+  max-width: 95%;
+  max-height: 95%;
   object-fit: contain;
-  filter: drop-shadow(0 20px 40px rgba(0, 0, 0, 0.6));
+  filter: drop-shadow(0 25px 35px rgba(0, 0, 0, 0.85));
   transition: transform 0.4s ease;
+  position: relative;
+  z-index: 3;
+}
+
+.floorShadow {
+  position: absolute;
+  bottom: 8px;
+  width: 75%;
+  height: 20px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(0, 0, 0, 0.85) 0%,
+    transparent 75%
+  );
+  filter: blur(8px);
+  z-index: 2;
 }
 
 .is360Active {
-  animation: rotate360 8s linear infinite;
+  animation: rotate360 8s ease-in-out infinite alternate;
 }
 
 @keyframes rotate360 {
-  0% { transform: scale(1) rotate(0deg); }
-  50% { transform: scale(1.05) rotate(2deg); }
-  100% { transform: scale(1) rotate(0deg); }
+  0% { transform: scale(1) translateY(0); }
+  50% { transform: scale(1.04) translateY(-8px); }
+  100% { transform: scale(1) translateY(0); }
 }
 
 .controlsBar {
@@ -57,9 +97,11 @@
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  margin-top: 2rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  flex-wrap: wrap;
+  gap: 1rem;
 }
 
 .colorPicker {
@@ -69,28 +111,59 @@
 }
 
 .colorLabel {
-  font-size: 0.8rem;
-  color: rgba(255, 255, 255, 0.6);
-  text-transform: uppercase;
+  font-size: 0.82rem;
+  color: #cbd5e1;
+  font-weight: 600;
 }
 
 .colorDots {
   display: flex;
-  gap: 10px;
+  gap: 8px;
 }
 
 .dot {
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   cursor: pointer;
-  border: 2px solid transparent;
+  border: 2px solid rgba(255, 255, 255, 0.2);
   transition: all 0.2s ease;
+  background-color: #233BFF;
+}
+
+.dot[data-color="#1C2E60"], .dot[data-color="#1c2e60"] { background-color: #1C2E60; }
+.dot[data-color="#8A959E"], .dot[data-color="#8a959e"] { background-color: #8A959E; }
+.dot[data-color="#233BFF"], .dot[data-color="#233bff"] { background-color: #233BFF; }
+.dot[data-color="#111111"] { background-color: #111111; }
+.dot[data-color="#C41E3A"], .dot[data-color="#c41e3a"] { background-color: #C41E3A; }
+.dot[data-color="#F5F5F5"], .dot[data-color="#f5f5f5"] { background-color: #F5F5F5; }
+.dot[data-color="#A3FF00"], .dot[data-color="#a3ff00"] { background-color: #A3FF00; }
+.dot[data-color="#FF4500"], .dot[data-color="#ff4500"] { background-color: #FF4500; }
+.dot[data-color="#00E5FF"], .dot[data-color="#00e5ff"] { background-color: #00E5FF; }
+.dot[data-color="#B87333"], .dot[data-color="#b87333"] { background-color: #B87333; }
+.dot[data-color="#CCCCCC"], .dot[data-color="#cccccc"] { background-color: #CCCCCC; }
+.dot[data-color="#FFD700"], .dot[data-color="#ffd700"] { background-color: #FFD700; }
+.dot[data-color="#E50914"], .dot[data-color="#e50914"] { background-color: #E50914; }
+.dot[data-color="#FFFFFF"], .dot[data-color="#ffffff"] { background-color: #FFFFFF; }
+
+.dot:hover {
+  transform: scale(1.15);
+  border-color: #ffffff;
 }
 
 .activeDot {
-  border-color: var(--color-white);
+  border-color: #ffffff !important;
   transform: scale(1.2);
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.6);
+}
+
+.spinBtn {
+  font-size: 0.82rem;
+  padding: 0.5rem 1rem;
+}
+
+.reserveBtn {
+  width: 100%;
 }
 
 .detailsCol {
@@ -98,59 +171,118 @@
   flex-direction: column;
 }
 
+.badgeRow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 0.6rem;
+}
+
 .bikeBadge {
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   text-transform: uppercase;
-  letter-spacing: 0.15em;
-  color: var(--color-royal-blue);
+  letter-spacing: 0.14em;
+  color: var(--color-racing-blue-hover, #1e3fff);
+  background: rgba(30, 63, 255, 0.12);
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  font-weight: 800;
+}
+
+.highlightBadge {
+  font-size: 0.72rem;
   font-weight: 700;
-  margin-bottom: 8px;
+  color: #e2e8f0;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
 }
 
 .title {
-  font-size: 2.8rem;
-  font-weight: 800;
-  margin-bottom: 12px;
+  font-family: var(--font-heading);
+  font-size: 2.5rem;
+  font-weight: 900;
+  letter-spacing: -0.035em;
+  margin-bottom: 0.4rem;
+  line-height: 1.1;
+  color: #ffffff;
 }
 
 .tagline {
-  font-size: 1.1rem;
-  color: rgba(255, 255, 255, 0.7);
-  margin-bottom: 2.5rem;
+  font-size: 0.95rem;
+  color: #94a3b8;
+  margin-bottom: 2rem;
+  line-height: 1.5;
 }
 
 .specsList {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 1.5rem;
-  margin-bottom: 2.5rem;
+  gap: 1rem;
+  margin-bottom: 2rem;
 }
 
 .specCard {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  padding: 1.2rem;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  padding: 1rem 1.25rem;
   border-radius: var(--radius-md);
+  transition: all 0.2s ease;
+}
+
+.specCard:hover {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.15);
 }
 
 .specName {
-  font-size: 0.75rem;
-  color: rgba(255, 255, 255, 0.5);
+  font-size: 0.7rem;
+  color: #94a3b8;
   text-transform: uppercase;
   letter-spacing: 0.08em;
+  display: block;
+  font-weight: 600;
 }
 
 .specValue {
   font-family: var(--font-heading);
-  font-size: 1.3rem;
-  font-weight: 700;
-  color: var(--color-white);
-  margin-top: 4px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #ffffff;
+  margin-top: 0.25rem;
+  font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 1024px) {
-  .previewGrid {
+  .studioStage {
     grid-template-columns: 1fr;
-    padding: 2rem;
+    padding: 2.25rem 1.75rem;
+    gap: 2.5rem;
+  }
+  .imageStage {
+    height: 300px;
+  }
+}
+
+@media (max-width: 640px) {
+  .section {
+    padding: 4.5rem 1.25rem 3.5rem 1.25rem;
+  }
+  .studioStage {
+    padding: 1.5rem 1rem;
+  }
+  .title {
+    font-size: 1.9rem;
+  }
+  .imageStage {
+    height: 220px;
+  }
+  .specsList {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+  .controlsBar {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }

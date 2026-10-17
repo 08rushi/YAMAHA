@@ -26,7 +26,7 @@ export const DealerLocator: React.FC = () => {
                 <div>
                   <div className={styles.infoLabel}>Showroom Address</div>
                   <div className={styles.infoValue}>{SHOWROOM_DETAILS.displayAddress}</div>
-                  <div style={{ fontSize: '0.85rem', color: 'var(--color-gray-500)', marginTop: '2px' }}>
+                  <div className={styles.infoSubValue}>
                     {SHOWROOM_DETAILS.displayCity}, {SHOWROOM_DETAILS.displayState}
                   </div>
                 </div>
@@ -37,7 +37,7 @@ export const DealerLocator: React.FC = () => {
                 <div>
                   <div className={styles.infoLabel}>Visiting & Service Hours</div>
                   <div className={styles.infoValue}>Mon – Sat: {SHOWROOM_DETAILS.displayHoursWeekday}</div>
-                  <div style={{ fontSize: '0.85rem', color: 'var(--color-gray-500)', marginTop: '2px' }}>
+                  <div className={styles.infoSubValue}>
                     Sun: {SHOWROOM_DETAILS.displayHoursSunday}
                   </div>
                 </div>
@@ -61,7 +61,7 @@ export const DealerLocator: React.FC = () => {
             </div>
 
             <div className={styles.noticeBox}>
-              <FiInfo size={20} style={{ color: 'var(--color-royal-blue)', flexShrink: 0, marginTop: '2px' }} />
+              <FiInfo size={20} className={styles.noticeIcon} />
               <div>
                 <strong>Showroom Status</strong>
                 <div>{SHOWROOM_DETAILS.verificationNotice}</div>
@@ -79,22 +79,13 @@ export const DealerLocator: React.FC = () => {
 
             <div className={styles.mapOverlayCard}>
               <div>
-                <h4 style={{ fontSize: '1rem', fontWeight: '700', margin: 0 }}>{SHOWROOM_DETAILS.name}</h4>
-                <p style={{ fontSize: '0.8rem', color: 'rgba(255, 255, 255, 0.7)', margin: '4px 0 0 0' }}>
+                <h4 className={styles.overlayTitle}>{SHOWROOM_DETAILS.name}</h4>
+                <p className={styles.overlayBrand}>
                   {SHOWROOM_DETAILS.brandAffiliation}
                 </p>
               </div>
-              <span
-                style={{
-                  fontSize: '0.75rem',
-                  padding: '4px 10px',
-                  background: 'rgba(255, 255, 255, 0.1)',
-                  borderRadius: '100px',
-                  color: 'rgba(255, 255, 255, 0.8)',
-                  border: '1px solid rgba(255, 255, 255, 0.2)'
-                }}
-              >
-                Maps link pending verification
+              <span className={styles.mapPendingBadge}>
+                https://maps.app.goo.gl/mdEiFabXy4sjeSsY8
               </span>
             </div>
           </div>

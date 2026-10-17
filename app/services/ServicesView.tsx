@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import styles from './page.module.css';
 import { Navbar } from '@/layouts/Navbar';
 import { Footer } from '@/layouts/Footer';
 import { CustomCursor } from '@/components/ui/CustomCursor';
@@ -18,7 +19,7 @@ export default function ServicesView() {
   const [modalOpen, setModalOpen] = useState(false);
 
   return (
-    <main style={{ backgroundColor: '#080a0f', minHeight: '100vh', color: '#ffffff' }}>
+    <main className={styles.main}>
       <CustomCursor />
       <Navbar onOpenTestRide={() => setModalOpen(true)} />
 
@@ -31,26 +32,15 @@ export default function ServicesView() {
       />
 
       {/* Demonstration Notice Banner */}
-      <div style={{ maxWidth: '1200px', margin: '2rem auto 0 auto', padding: '0 1.5rem' }}>
+      <div className={styles.noticeContainer}>
         <div
-          style={{
-            backgroundColor: 'rgba(35, 59, 255, 0.08)',
-            border: '1px solid rgba(35, 59, 255, 0.25)',
-            borderRadius: '12px',
-            padding: '1.25rem 1.5rem',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.75rem',
-            color: 'rgba(255, 255, 255, 0.85)',
-            fontSize: '0.88rem',
-            lineHeight: 1.5
-          }}
+          className={styles.noticeBox}
           role="region"
           aria-label="Demonstration Notice"
         >
-          <FiInfo size={22} style={{ color: '#5865f2', flexShrink: 0 }} />
+          <FiInfo size={22} className={styles.noticeIcon} />
           <div>
-            <strong style={{ display: 'block', color: '#8da4ff', marginBottom: '0.2rem' }}>
+            <strong className={styles.noticeHeading}>
               Front-End Demonstration Mode
             </strong>
             Service appointment requests and spare parts lookups presented on this page are front-end previews. Workshop scheduling, parts availability, and dealership authorization status are subject to physical showroom verification.
@@ -59,10 +49,10 @@ export default function ServicesView() {
       </div>
 
       {/* Services Cards Overview */}
-      <ServicesSection />
+      <ServicesSection hideHeading />
 
       {/* Service Slot Booking Tool */}
-      <div style={{ padding: '2rem 1.5rem' }}>
+      <div className={styles.slotCheckerWrapper}>
         <ServiceSlotChecker />
       </div>
 

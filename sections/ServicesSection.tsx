@@ -12,49 +12,63 @@ const SERVICES = [
     icon: <FiCalendar size={24} />,
     title: 'Periodic Maintenance',
     description: 'Scheduled multi-point safety inspections, fluid replacement, and electronic diagnostic checks.',
-    action: 'Visiting Hours'
+    action: 'Book Service Slot',
+    href: '#slot-checker'
   },
   {
     icon: <FiTruck size={24} />,
     title: 'Roadside Assistance',
     description: 'Emergency assistance guidance and roadside towing support where service networks are active.',
-    action: 'Showroom Details'
+    action: 'Showroom Support',
+    href: '#slot-checker'
   },
   {
     icon: <FiShield size={24} />,
     title: 'Insurance Renewal',
     description: 'Insurance renewal assistance with leading vehicle insurance partners and claims guidance.',
-    action: 'Consult Desk'
+    action: 'Consultation Desk',
+    href: '#slot-checker'
   },
   {
     icon: <FiCheckSquare size={24} />,
     title: 'Warranty Support',
     description: 'Manufacturer warranty guidance, technical inspections, and replacement component support.',
-    action: 'Warranty Info'
+    action: 'Warranty FAQs',
+    href: '#faq'
   },
   {
     icon: <FiTool size={24} />,
     title: 'Spare Parts Reference',
     description: 'OEM and replacement components reference, including filters, brake pads, spark plugs, and consumables.',
-    action: 'Parts Counter'
+    action: 'View Spare Parts',
+    href: '#spare-parts'
   },
   {
     icon: <FiClock size={24} />,
     title: 'Express Bay Service',
     description: 'Routine oil servicing, chain lubrication, and consumable replacement guidance.',
-    action: 'Showroom Bay'
+    action: 'Reserve Quick Bay',
+    href: '#slot-checker'
   }
 ];
 
-export const ServicesSection: React.FC = () => {
+interface ServicesSectionProps {
+  hideHeading?: boolean;
+}
+
+export const ServicesSection: React.FC<ServicesSectionProps> = ({ hideHeading = false }) => {
   return (
     <section id="services" className={styles.section}>
       <div className={styles.container}>
-        <SectionHeading
-          badge="Workshop Care"
-          title="Yamaha Service & Maintenance Support"
-          subtitle="Servicing overview, spare parts reference, and technician maintenance support."
-        />
+        {!hideHeading && (
+          <SectionHeading
+            badge="Workshop Care"
+            title="Yamaha Service & Maintenance Support"
+            subtitle="Servicing overview, spare parts reference, and technician maintenance support."
+            light
+            align="center"
+          />
+        )}
 
         <div className={styles.grid}>
           {SERVICES.map((srv, index) => (
@@ -72,7 +86,7 @@ export const ServicesSection: React.FC = () => {
                 <p className={styles.desc}>{srv.description}</p>
               </div>
 
-              <a href="/#dealers" className={styles.actionLink}>
+              <a href={srv.href} className={styles.actionLink}>
                 <span>{srv.action}</span>
                 <FiArrowRight size={16} />
               </a>

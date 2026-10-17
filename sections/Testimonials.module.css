@@ -67,6 +67,21 @@
   gap: 1rem;
 }
 
+.noticeContent {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.noticeIcon {
+  flex-shrink: 0;
+}
+
+.noticeSubtitle {
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+
 @media (max-width: 1024px) {
   .previewGrid {
     grid-template-columns: 1fr;

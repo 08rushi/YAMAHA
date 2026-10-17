@@ -1,46 +1,103 @@
 .section {
-  padding: 6rem 2rem;
-  background-color: var(--color-white);
+  padding: 6.5rem 0;
+  background-color: var(--color-obsidian-950, #05070c);
+  position: relative;
+  overflow: hidden;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .container {
-  max-width: 900px;
+  max-width: 920px;
   margin: 0 auto;
+  padding: 0 2rem;
+  position: relative;
+  z-index: 2;
+}
+
+.bgGlow {
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 600px;
+  height: 350px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(0, 32, 194, 0.14) 0%,
+    transparent 70%
+  );
+  filter: blur(70px);
+  pointer-events: none;
 }
 
 .accordionList {
   display: flex;
   flex-direction: column;
-  gap: 1.2rem;
+  gap: 1rem;
+  margin-top: 2.5rem;
 }
 
 .item {
-  border-radius: var(--radius-md);
-  border: 1.5px solid var(--color-gray-200);
-  background-color: var(--color-light-gray);
+  border-radius: var(--radius-lg, 12px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(14, 18, 29, 0.85);
   overflow: hidden;
-  transition: all 0.3s ease;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.item:hover {
+  border-color: rgba(0, 229, 255, 0.3);
 }
 
 .header {
-  padding: 1.5rem 2rem;
+  padding: 1.25rem 1.75rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
   cursor: pointer;
+  font-family: var(--font-heading);
   font-weight: 700;
-  font-size: 1.1rem;
+  font-size: 1.05rem;
+  color: #ffffff !important;
+  gap: 1rem;
+}
+
+.header span {
+  color: #ffffff !important;
+}
+
+.chevronIcon {
+  color: #00e5ff;
+  flex-shrink: 0;
 }
 
 .activeItem {
-  border-color: var(--color-royal-blue);
-  background-color: var(--color-white);
-  box-shadow: var(--shadow-md);
+  border-color: #00e5ff;
+  background: rgba(18, 24, 38, 0.95);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 15px rgba(0, 32, 194, 0.2);
 }
 
 .content {
-  padding: 0 2rem 1.5rem 2rem;
-  font-size: 0.95rem;
-  color: var(--color-gray-500);
-  line-height: 1.7;
+  padding: 0 1.75rem 1.5rem 1.75rem;
+  font-size: 0.92rem;
+  color: #cbd5e1;
+  line-height: 1.65;
+}
+
+.content p {
+  margin: 0;
+  color: #cbd5e1;
+}
+
+@media (max-width: 640px) {
+  .section {
+    padding: 4.5rem 0;
+  }
+  .header {
+    padding: 1rem 1.25rem;
+    font-size: 0.95rem;
+  }
+  .content {
+    padding: 0 1.25rem 1.25rem 1.25rem;
+  }
 }

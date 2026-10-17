@@ -8,8 +8,13 @@
   left: 0;
   pointer-events: none;
   z-index: 9999;
-  transform: translate(-50%, -50%);
+  transform: translate3d(-100px, -100px, 0) translate(-50%, -50%);
   transition: opacity 0.3s ease;
+  will-change: transform;
+}
+
+.cursorDotHovered {
+  transform: translate3d(-100px, -100px, 0) translate(-50%, -50%) scale(1.5);
 }
 
 .cursorRing {
@@ -22,8 +27,13 @@
   left: 0;
   pointer-events: none;
   z-index: 9998;
-  transform: translate(-50%, -50%);
-  transition: transform 0.15s ease-out, border-color 0.3s ease;
+  transform: translate3d(-100px, -100px, 0) translate(-50%, -50%);
+  transition: border-color 0.3s ease;
+  will-change: transform;
+}
+
+.cursorRingHovered {
+  border-color: var(--color-royal-blue);
 }
 
 @media (max-width: 1024px) {

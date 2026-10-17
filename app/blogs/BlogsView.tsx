@@ -23,7 +23,7 @@ export default function BlogsView() {
   const [activeTab, setActiveTab] = useState<'blogs' | 'reviews'>('blogs');
 
   return (
-    <main style={{ minHeight: '100vh', background: '#080a0f' }}>
+    <main className={styles.main}>
       <Navbar />
 
       <div className={styles.container}>
@@ -60,64 +60,31 @@ export default function BlogsView() {
               768: { slidesPerView: 2 },
               1200: { slidesPerView: 3 },
             }}
-            style={{ paddingBottom: '3.5rem' }}
+            className={styles.swiperWrapper}
           >
             {blogs.map((blog) => (
-              <SwiperSlide key={blog.id} style={{ height: 'auto', display: 'flex' }}>
-                <div style={{ width: '100%', display: 'flex' }}>
+              <SwiperSlide key={blog.id} className={styles.swiperSlideWrapper}>
+                <div className={styles.slideCardContainer}>
                   <BlogCard blog={blog} onLike={likeBlog} />
                 </div>
               </SwiperSlide>
             ))}
           </Swiper>
         ) : (
-          <div
-            style={{
-              backgroundColor: '#0f121a',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
-              borderRadius: '16px',
-              padding: '3.5rem 2rem',
-              textAlign: 'center',
-              maxWidth: '680px',
-              margin: '1rem auto 4rem auto',
-              color: '#ffffff'
-            }}
-          >
-            <div
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                width: '64px',
-                height: '64px',
-                borderRadius: '50%',
-                backgroundColor: 'rgba(35, 59, 255, 0.12)',
-                color: '#5865f2',
-                marginBottom: '1.25rem'
-              }}
-            >
+          <div className={styles.reviewNoticeCard}>
+            <div className={styles.reviewNoticeIconWrapper}>
               <FiInfo size={30} />
             </div>
 
-            <h3 style={{ fontSize: '1.35rem', fontWeight: 800, marginBottom: '0.75rem', color: '#ffffff' }}>
+            <h3 className={styles.reviewNoticeTitle}>
               Customer Review Publishing Notice
             </h3>
 
-            <p style={{ color: '#a0aec0', fontSize: '0.95rem', lineHeight: 1.6, marginBottom: '1.25rem' }}>
+            <p className={styles.reviewNoticeText}>
               Verified customer feedback and delivery ratings will be collected and published here following showroom handovers and periodic workshop servicing.
             </p>
 
-            <div
-              style={{
-                display: 'inline-block',
-                padding: '0.5rem 1rem',
-                backgroundColor: 'rgba(255, 255, 255, 0.04)',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
-                borderRadius: '8px',
-                color: '#718096',
-                fontSize: '0.8rem'
-              }}
-            >
+            <div className={styles.reviewNoticePill}>
               Zero unverified reviews or synthetic ratings displayed.
             </div>
           </div>

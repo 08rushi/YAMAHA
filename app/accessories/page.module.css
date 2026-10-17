@@ -1,0 +1,252 @@
+.accessoriesMain {
+  background-color: #080a0f;
+  min-height: 100vh;
+  color: #ffffff;
+}
+
+.noticeContainer {
+  max-width: 1400px;
+  margin: 2rem auto 0 auto;
+  padding: 0 2rem;
+}
+
+.noticeBox {
+  background-color: rgba(35, 59, 255, 0.08);
+  border: 1px solid rgba(35, 59, 255, 0.25);
+  border-radius: 12px;
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.noticeIcon {
+  color: #5865f2;
+  flex-shrink: 0;
+}
+
+.noticeTitle {
+  display: block;
+  color: #8da4ff;
+  margin-bottom: 0.2rem;
+  font-weight: 700;
+}
+
+.catalogSection {
+  padding: 2rem 2rem 6rem 2rem;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.catalogTitle {
+  font-size: 2rem;
+  font-weight: 800;
+  margin-bottom: 2.5rem;
+  text-align: center;
+  color: #ffffff;
+}
+
+.swiperCustom {
+  padding-bottom: 3.5rem;
+}
+
+.slideCustom {
+  height: auto;
+  display: flex;
+}
+
+.accessoryCard {
+  background-color: #0f121a;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.imageContainer {
+  position: relative;
+  height: 220px;
+  background-color: #1a202c;
+  overflow: hidden;
+}
+
+.sampleBadge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background-color: rgba(0, 0, 0, 0.75);
+  color: #cbd5e0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  z-index: 2;
+}
+
+.accessoryImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cardBody {
+  padding: 1.8rem;
+}
+
+.categoryTag {
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #5865f2;
+  text-transform: uppercase;
+  display: block;
+}
+
+.accessoryName {
+  font-size: 1.25rem;
+  font-weight: 800;
+  margin: 6px 0 1rem 0;
+  color: #ffffff;
+  line-height: 1.3;
+}
+
+.cardFooter {
+  padding: 0 1.8rem 1.8rem 1.8rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  padding-top: 1rem;
+}
+
+.priceVal {
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.priceNotice {
+  display: block;
+  font-size: 0.72rem;
+  color: #a0aec0;
+}
+
+.enquireBtn {
+  padding: 0.65rem 1.25rem;
+  background-color: #233BFF;
+  border: none;
+  border-radius: 8px;
+  color: #ffffff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.enquireBtn:hover {
+  background-color: #1e35e0;
+}
+
+/* Modal Overlay */
+.dialogOverlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(10px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+.dialogBox {
+  background-color: #0f121a;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 16px;
+  max-width: 520px;
+  width: 100%;
+  padding: 2rem;
+  color: #ffffff;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+}
+
+.dialogHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.dialogBadge {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #5865f2;
+  text-transform: uppercase;
+}
+
+.dialogCloseBtn {
+  background: none;
+  border: none;
+  color: #a0aec0;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.dialogTitle {
+  font-size: 1.35rem;
+  font-weight: 800;
+  margin-bottom: 0.5rem;
+  color: #ffffff;
+}
+
+.dialogSub {
+  color: #a0aec0;
+  font-size: 0.9rem;
+  margin-bottom: 1.25rem;
+}
+
+.dialogWarning {
+  background-color: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  border-radius: 10px;
+  padding: 1rem;
+  color: #f59e0b;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  margin-bottom: 1.5rem;
+}
+
+.dialogWarningTitle {
+  display: block;
+  color: #fbbf24;
+  margin-bottom: 0.25rem;
+  font-weight: 700;
+}
+
+.dialogActionBtn {
+  width: 100%;
+  padding: 0.85rem;
+  background-color: #233BFF;
+  border: none;
+  border-radius: 8px;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.dialogActionBtn:hover {
+  background-color: #1e35e0;
+}

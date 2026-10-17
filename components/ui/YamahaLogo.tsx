@@ -1,6 +1,8 @@
 'use client';
 
 import React from 'react';
+import styles from './YamahaLogo.module.css';
+import clsx from 'clsx';
 
 interface YamahaLogoProps {
   size?: number;
@@ -16,15 +18,7 @@ export const YamahaLogo: React.FC<YamahaLogoProps> = ({
   className,
 }) => {
   return (
-    <div
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: '12px',
-        cursor: 'pointer',
-      }}
-      className={className}
-    >
+    <div className={clsx(styles.logoContainer, className)}>
       {/* Authentic Yamaha Tuning Fork Circle Emblem */}
       <svg
         width={size}
@@ -70,28 +64,11 @@ export const YamahaLogo: React.FC<YamahaLogoProps> = ({
 
       {/* YAMAHA Bold Wordmark */}
       {showWordmark && (
-        <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1 }}>
-          <span
-            style={{
-              fontFamily: 'var(--font-heading)',
-              fontSize: `${size * 0.55}px`,
-              fontWeight: 900,
-              letterSpacing: '0.04em',
-              color: color === 'currentColor' ? 'inherit' : color,
-            }}
-          >
+        <div className={styles.wordmarkCol}>
+          <span className={styles.brandName}>
             YAMAHA
           </span>
-          <span
-            style={{
-              fontSize: `${size * 0.22}px`,
-              fontWeight: 800,
-              letterSpacing: '0.2em',
-              color: 'var(--color-royal-blue)',
-              textTransform: 'uppercase',
-              marginTop: '2px',
-            }}
-          >
+          <span className={styles.brandSub}>
             MOTORCYCLES
           </span>
         </div>
@@ -99,4 +76,3 @@ export const YamahaLogo: React.FC<YamahaLogoProps> = ({
     </div>
   );
 };
-

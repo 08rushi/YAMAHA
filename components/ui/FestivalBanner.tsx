@@ -33,7 +33,7 @@ export const FestivalBanner: React.FC = () => {
       <div className={styles.container}>
         <div className={styles.content}>
           <span className={styles.sparkleBadge}>
-            <FiGift size={12} style={{ marginRight: '4px' }} /> FESTIVE SPECIAL
+            <FiGift size={12} className={styles.sparkleIcon} /> FESTIVE SPECIAL
           </span>
           <div className={styles.textGroup}>
             <h4 className={styles.title}>{activeOffer.title}</h4>
@@ -43,7 +43,7 @@ export const FestivalBanner: React.FC = () => {
 
         <div className={styles.actionGroup}>
           {claimed ? (
-            <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#00E676', display: 'flex', alignItems: 'center', gap: '4px' }}>
+            <span className={styles.claimedText}>
               <FiCheck size={16} /> Coupon Code Applied to Account!
             </span>
           ) : (

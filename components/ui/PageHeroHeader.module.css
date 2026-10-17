@@ -1,0 +1,42 @@
+.headerSection {
+  padding: 120px 2rem 40px 2rem;
+  background-color: #0f121a;
+  color: #ffffff;
+  text-align: center;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.innerContainer {
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.badge {
+  display: inline-block;
+  padding: 6px 16px;
+  background-color: rgba(35, 59, 255, 0.15);
+  color: #5865f2;
+  border: 1px solid rgba(35, 59, 255, 0.35);
+  border-radius: 9999px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.title {
+  font-size: clamp(2rem, 5vw, 3.2rem);
+  font-weight: 900;
+  color: #ffffff !important;
+  margin: 1rem 0 0.85rem 0;
+  line-height: 1.2;
+  font-family: var(--font-heading);
+}
+
+.subtitle {
+  font-size: 1.15rem;
+  color: rgba(255, 255, 255, 0.7);
+  max-width: 700px;
+  margin: 0 auto;
+  line-height: 1.6;
+}

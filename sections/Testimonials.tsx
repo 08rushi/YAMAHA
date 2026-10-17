@@ -49,13 +49,13 @@ export const Testimonials: React.FC = () => {
         </div>
 
         <div className={styles.noticeBanner}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <FiInfo size={20} style={{ flexShrink: 0 }} />
+          <div className={styles.noticeContent}>
+            <FiInfo size={20} className={styles.noticeIcon} />
             <span>
               <strong>Review Publishing Notice:</strong> [Notice: Verified customer reviews will be published following showroom deliveries.]
             </span>
           </div>
-          <span style={{ fontSize: '0.8rem', opacity: 0.8 }}>
+          <span className={styles.noticeSubtitle}>
             Zero unverified reviews or synthetic ratings displayed.
           </span>
         </div>

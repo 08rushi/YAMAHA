@@ -104,6 +104,19 @@
   opacity: 1;
 }
 
+.sparkleIcon {
+  margin-right: 4px;
+}
+
+.claimedText {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #00E676;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 @media (max-width: 900px) {
   .desc {
     display: none;

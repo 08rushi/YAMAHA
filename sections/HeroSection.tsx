@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import styles from './HeroSection.module.css';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/Button';
-import { FiArrowRight, FiZap, FiCheckCircle } from 'react-icons/fi';
+import { FiArrowRight, FiZap } from 'react-icons/fi';
 import Link from 'next/link';
 import clsx from 'clsx';
 import { BIKES } from '@/utils/bikeData';
@@ -30,7 +30,7 @@ const HERO_SLIDES = [
   },
   {
     id: 'yamaha-mt15-v2',
-    bike: BIKES[2],
+    bike: BIKES[2] || BIKES[0],
     bgImage: 'https://images.unsplash.com/photo-1547549662-7741206132e6?auto=format&fit=crop&w=1920&q=80',
     heroImage: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/MT_Series/Thumbnail/MT15.webp',
     tag: 'RAW INITIAL TORQUE • HYPER NAKED',
@@ -45,7 +45,7 @@ const HERO_SLIDES = [
     id: 'yamaha-aerox155',
     bike: BIKES.find(b => b.id === 'yamaha-aerox155-s') || BIKES[1],
     bgImage: 'https://images.unsplash.com/photo-1547549662-7741206132e6?auto=format&fit=crop&w=1920&q=80',
-    heroImage: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/Scooter/Thumbnail/aerox-version-s.webp',
+    heroImage: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/Maxi/Thumbnail/aerox155versions.webp',
     tag: 'AEROX 155 VERSION S • SMART KEY',
     title: 'Maxi Performance',
     subtitle: 'Aerox 155 Maxi Scooter',
@@ -56,7 +56,7 @@ const HERO_SLIDES = [
   },
   {
     id: 'yamaha-r15v4',
-    bike: BIKES[1],
+    bike: BIKES[1] || BIKES[0],
     bgImage: 'https://images.unsplash.com/photo-1547549662-7741206132e6?auto=format&fit=crop&w=1920&q=80',
     heroImage: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/R_Series/Thumbnail/r15v4-blue.webp',
     tag: 'SUPERSPORT LEGEND • RACING BLUE',
@@ -75,7 +75,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onExploreClick, onBook
   useEffect(() => {
     const timer = setInterval(() => {
       setCurrentSlide((prev) => (prev + 1) % HERO_SLIDES.length);
-    }, 5000);
+    }, 6000);
     return () => clearInterval(timer);
   }, []);
 
@@ -103,13 +103,13 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onExploreClick, onBook
           <AnimatePresence mode="wait">
             <motion.div
               key={`slide-text-${currentSlide}`}
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 25 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.5 }}
+              transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
             >
               <div className={styles.badge}>
-                <FiZap color="#5865f2" size={14} />
+                <FiZap color="#00e5ff" size={14} />
                 <span>{slide.tag}</span>
               </div>
 
@@ -121,17 +121,30 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onExploreClick, onBook
               <p className={styles.subheading}>{slide.desc}</p>
 
               <div className={styles.buttonGroup}>
-                <Button variant="primary" icon={<FiArrowRight size={18} />} onClick={onExploreClick}>
+                <Button
+                  variant="racing"
+                  icon={<FiArrowRight size={18} />}
+                  onClick={onExploreClick}
+                >
                   Explore Models
                 </Button>
                 <Link href={`/bike/${slide.bike.id}`}>
-                  <Button variant="whiteOutline">View Model Specs</Button>
+                  <Button variant="whiteOutline">Model Specs</Button>
                 </Link>
+                {onBookRideClick && (
+                  <Button
+                    variant="outline"
+                    onClick={onBookRideClick}
+                    className={styles.testRideHeroBtn}
+                  >
+                    Book Test Ride
+                  </Button>
+                )}
               </div>
             </motion.div>
           </AnimatePresence>
 
-          {/* Carousel Control Dots */}
+          {/* Carousel Control Dash Indicators */}
           <div className={styles.carouselIndicators}>
             {HERO_SLIDES.map((_, idx) => (
               <button
@@ -144,16 +157,17 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onExploreClick, onBook
           </div>
         </div>
 
-        {/* Right Column: Hero Bike Image Card Showcase */}
+        {/* Right Column: Uncropped Hero Vehicle Stage */}
         <div className={styles.imgCol}>
+          <div className={styles.stageGlow} />
           <AnimatePresence mode="wait">
             <motion.div
               key={`slide-img-${currentSlide}`}
-              initial={{ opacity: 0, scale: 0.9, rotate: -2 }}
-              animate={{ opacity: 1, scale: 1, rotate: 0 }}
-              exit={{ opacity: 0, scale: 0.9, rotate: 2 }}
-              transition={{ duration: 0.5 }}
-              className={styles.bikeCard}
+              initial={{ opacity: 0, scale: 0.94, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: -15 }}
+              transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+              className={styles.stageContainer}
             >
               <div className={styles.bikeImgWrapper}>
                 <img
@@ -161,18 +175,22 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onExploreClick, onBook
                   alt={slide.subtitle}
                   className={styles.bikeShowcaseImg}
                 />
+                <div className={styles.floorShadow} />
               </div>
 
-              <div className={styles.statsBar}>
-                <div className={styles.statBox}>
+              {/* Floating Low-Profile Telemetry Capsule */}
+              <div className={styles.telemetryCapsule}>
+                <div className={styles.telemetryItem}>
                   <span className={styles.statVal}>{slide.power}</span>
                   <span className={styles.statLbl}>Power</span>
                 </div>
-                <div className={styles.statBox}>
+                <div className={styles.telemetryDivider} />
+                <div className={styles.telemetryItem}>
                   <span className={styles.statVal}>{slide.topSpeed}</span>
                   <span className={styles.statLbl}>Top Speed (Est.)</span>
                 </div>
-                <div className={styles.statBox}>
+                <div className={styles.telemetryDivider} />
+                <div className={styles.telemetryItem}>
                   <span className={styles.statVal}>{slide.engine}</span>
                   <span className={styles.statLbl}>Engine</span>
                 </div>

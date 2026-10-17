@@ -56,7 +56,7 @@ export const WhatsAppSticky: React.FC = () => {
             {!SHOWROOM_DETAILS.isVerified ? (
               <>
                 <div className={styles.unverifiedNotice}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px', fontWeight: 600, color: '#f59e0b' }}>
+                  <div className={styles.noticeHeading}>
                     <FiInfo size={14} /> Showroom Notice
                   </div>
                   Direct WhatsApp messaging will be activated once the showroom business line is confirmed. You can browse motorcycles, submit a financing enquiry, or check visiting hours below.

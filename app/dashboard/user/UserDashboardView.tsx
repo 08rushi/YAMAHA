@@ -84,7 +84,7 @@ export default function UserDashboardView() {
   const currentStageIndex = STAGES.indexOf(activeJob?.currentStage || 'Work In Progress');
 
   return (
-    <main style={{ minHeight: '100vh', background: '#080a0f' }}>
+    <main className={styles.userMain}>
       <Navbar />
 
       <div className={styles.container}>
@@ -110,34 +110,17 @@ export default function UserDashboardView() {
 
         {/* Festival Alert Banner */}
         {activeOffer && (
-          <div style={{
-            background: 'linear-gradient(135deg, #1C2E60 0%, #233BFF 100%)',
-            borderRadius: '16px',
-            padding: '1.25rem 1.75rem',
-            marginBottom: '2rem',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            boxShadow: '0 10px 25px rgba(35,59,255,0.3)'
-          }}>
+          <div className={styles.festivalAlert}>
             <div>
-              <span style={{ fontSize: '0.75rem', fontWeight: 800, background: 'rgba(255,255,255,0.2)', padding: '0.2rem 0.6rem', borderRadius: '100px' }}>
+              <span className={styles.festivalAlertTag}>
                 🎉 FESTIVAL ALERT FOR YOU
               </span>
-              <h3 style={{ margin: '0.4rem 0 0.2rem 0', fontSize: '1.2rem', fontWeight: 800 }}>{activeOffer.title}</h3>
-              <p style={{ margin: 0, fontSize: '0.85rem', opacity: 0.9 }}>{activeOffer.tagline}</p>
+              <h3 className={styles.festivalAlertTitle}>{activeOffer.title}</h3>
+              <p className={styles.festivalAlertDesc}>{activeOffer.tagline}</p>
             </div>
             <Link
               href="/services#slot-checker"
-              style={{
-                background: '#ffffff',
-                color: '#0b0e14',
-                padding: '0.6rem 1.25rem',
-                borderRadius: '100px',
-                fontWeight: 800,
-                fontSize: '0.85rem',
-                textDecoration: 'none'
-              }}
+              className={styles.festivalAlertBtn}
             >
               Book Service & Claim
             </Link>
@@ -151,7 +134,7 @@ export default function UserDashboardView() {
             <div className={styles.cardBlock}>
               <div className={styles.blockTitle}>
                 <span>🏍️ Live Job Card: {activeJob?.ticketNo || 'YAM-2026-8891'}</span>
-                <span style={{ fontSize: '0.82rem', color: '#00E676', fontWeight: 700 }}>
+                <span className={styles.estReadyBadge}>
                   Est. Ready: {activeJob?.estimatedCompletion}
                 </span>
               </div>
@@ -160,8 +143,7 @@ export default function UserDashboardView() {
               <div className={styles.timeline}>
                 <div className={styles.timelineLine}>
                   <div
-                    className={styles.timelineProgress}
-                    style={{ width: `${((currentStageIndex + 1) / STAGES.length) * 100}%` }}
+                    className={`${styles.timelineProgress} ${styles[`progress${Math.max(0, Math.min(4, currentStageIndex))}`]}`}
                   ></div>
                 </div>
 
@@ -213,20 +195,19 @@ export default function UserDashboardView() {
               <div className={styles.blockTitle}>
                 <span>📅 Next Periodic Servicing Schedule</span>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
+              <div className={styles.scheduleRow}>
                 <div>
-                  <h4 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800 }}>Recommended Due Date</h4>
-                  <p style={{ margin: '0.2rem 0 0 0', color: '#5865f2', fontWeight: 700, fontSize: '1rem' }}>
+                  <h4 className={styles.scheduleTitle}>Recommended Due Date</h4>
+                  <p className={styles.scheduleDate}>
                     {activeJob?.nextServiceDueDate || '15 Dec 2026'} ({activeJob?.nextServiceKilometers || '10,000 km'})
                   </p>
-                  <p style={{ margin: '0.2rem 0 0 0', color: '#a0aec0', fontSize: '0.82rem' }}>
+                  <p className={styles.scheduleNote}>
                     Includes complimentary VVA throttle recalibration & synthetic engine oil change.
                   </p>
                 </div>
                 <Link
                   href="/services#slot-checker"
-                  className={styles.submitBtn}
-                  style={{ width: 'auto', padding: '0.75rem 1.5rem', textDecoration: 'none' }}
+                  className={styles.scheduleBtn}
                 >
                   Schedule Next Service Now
                 </Link>
@@ -240,12 +221,12 @@ export default function UserDashboardView() {
               </div>
 
               {reviewSuccess && (
-                <div style={{ padding: '0.75rem', background: 'rgba(0,230,118,0.15)', color: '#00E676', borderRadius: '8px', fontWeight: 700, marginBottom: '1rem' }}>
-                  <FiCheckCircle size={16} style={{ marginRight: '4px' }} /> Review saved & posted!
+                <div className={styles.successAlert}>
+                  <FiCheckCircle size={16} className={styles.alertIcon} /> Review saved & posted!
                 </div>
               )}
 
-              <form onSubmit={handleReviewSubmit} style={{ marginBottom: '2rem' }}>
+              <form onSubmit={handleReviewSubmit} className={styles.reviewForm}>
                 <div className={styles.formGroup}>
                   <label className={styles.label}>Select Rating (1 to 5 Stars)</label>
                   <select
@@ -289,14 +270,14 @@ export default function UserDashboardView() {
               </form>
 
               {/* Share Rider Story Blog */}
-              <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '1.5rem' }}>
-                <h4 style={{ margin: '0 0 1rem 0', fontSize: '1rem', fontWeight: 800 }}>
+              <div className={styles.storySection}>
+                <h4 className={styles.storyHeader}>
                   ✍️ Write Community Rider Story / Tour Blog
                 </h4>
 
                 {storySuccess && (
-                  <div style={{ padding: '0.75rem', background: 'rgba(0,230,118,0.15)', color: '#00E676', borderRadius: '8px', fontWeight: 700, marginBottom: '1rem' }}>
-                    <FiCheckCircle size={16} style={{ marginRight: '4px' }} /> Rider story published to Yamaha Community Blogs!
+                  <div className={styles.successAlert}>
+                    <FiCheckCircle size={16} className={styles.alertIcon} /> Rider story published to Yamaha Community Blogs!
                   </div>
                 )}
 
@@ -324,7 +305,7 @@ export default function UserDashboardView() {
                     />
                   </div>
 
-                  <button type="submit" className={styles.submitBtn} style={{ background: '#00E676', color: '#0b0e14' }}>
+                  <button type="submit" className={styles.storySubmitBtn}>
                     Publish Story to Community Blogs
                   </button>
                 </form>
@@ -340,7 +321,7 @@ export default function UserDashboardView() {
               </div>
 
               <div className={styles.invoiceCard}>
-                <div style={{ fontSize: '0.8rem', color: '#718096', fontWeight: 700, marginBottom: '0.5rem' }}>
+                <div className={styles.invoiceIdText}>
                   INVOICE #: {activeJob?.invoiceId || 'INV-YAM-9921'}
                 </div>
 
@@ -367,7 +348,7 @@ export default function UserDashboardView() {
                 className={styles.printBtn}
                 onClick={() => window.print()}
               >
-                <FiPrinter size={16} style={{ marginRight: '6px' }} /> Print / Save Tax Invoice PDF
+                <FiPrinter size={16} className={styles.printIcon} /> Print / Save Tax Invoice PDF
               </button>
             </div>
           </div>

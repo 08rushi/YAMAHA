@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from './Button';
 import { BIKES, Bike } from '@/utils/bikeData';
 import { SHOWROOM_DETAILS } from '@/utils/showroomData';
-import { FiX, FiInfo, FiCheckCircle } from 'react-icons/fi';
+import { FiX, FiCheckCircle } from 'react-icons/fi';
 
 interface ModalProps {
   isOpen: boolean;
@@ -21,6 +21,12 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, initialBike }) =>
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [submitted, setSubmitted] = useState(false);
+
+  React.useEffect(() => {
+    if (initialBike) {
+      setSelectedBikeId(initialBike.id);
+    }
+  }, [initialBike, isOpen]);
 
   const selectedBike = BIKES.find((b) => b.id === selectedBikeId) || BIKES[0];
 
@@ -45,16 +51,20 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, initialBike }) =>
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={handleReset}
+          role="presentation"
         >
           <motion.div
             className={styles.modal}
-            initial={{ scale: 0.9, opacity: 0, y: 20 }}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Request a Test Ride"
+            initial={{ scale: 0.94, opacity: 0, y: 15 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
-            exit={{ scale: 0.9, opacity: 0, y: 20 }}
+            exit={{ scale: 0.94, opacity: 0, y: 15 }}
             onClick={(e) => e.stopPropagation()}
           >
             <button className={styles.closeBtn} onClick={handleReset} aria-label="Close modal">
-              <FiX size={18} />
+              <FiX size={16} />
             </button>
 
             {!submitted ? (
@@ -63,6 +73,11 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, initialBike }) =>
                 <p className={styles.subtitle}>
                   Experience Yamaha motorcycles at our showroom facility.
                 </p>
+
+                <div className={styles.demoNotice}>
+                  <strong>Front-End Demonstration Mode</strong>
+                  Showroom preview mode. Submissions display an on-screen confirmation only; no data is transmitted or stored.
+                </div>
 
                 <form className={styles.form} onSubmit={handleSubmit}>
                   <div className={styles.fieldGroup}>
@@ -97,7 +112,7 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, initialBike }) =>
                     <input
                       type="tel"
                       className={styles.input}
-                      placeholder="Enter 10-digit mobile number"
+                      placeholder="10-digit mobile number"
                       pattern="[6-9][0-9]{9}"
                       title="Please enter a valid 10-digit Indian mobile number"
                       required
@@ -110,14 +125,13 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, initialBike }) =>
                     <label className={styles.label}>Test Ride Location</label>
                     <input
                       type="text"
-                      className={styles.input}
+                      className={`${styles.input} ${styles.disabledInput}`}
                       value={`${SHOWROOM_DETAILS.name} (On-Site)`}
                       disabled
-                      style={{ backgroundColor: 'var(--color-light-gray)', color: 'var(--color-gray-600)' }}
                     />
                   </div>
 
-                  <Button variant="primary" style={{ marginTop: '0.5rem' }}>
+                  <Button variant="primary" className={styles.submitBtn}>
                     Preview Test Ride Request
                   </Button>
                 </form>
@@ -125,7 +139,7 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, initialBike }) =>
             ) : (
               <div className={styles.successState}>
                 <div className={styles.successIcon}>
-                  <FiCheckCircle size={36} />
+                  <FiCheckCircle size={32} />
                 </div>
                 <h3 className={styles.title}>Test Ride Preview</h3>
                 <p className={styles.subtitle}>
@@ -156,7 +170,7 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, initialBike }) =>
                   </div>
                 </div>
 
-                <Button variant="primary" onClick={handleReset}>
+                <Button variant="primary" onClick={handleReset} className={styles.submitBtn}>
                   Close Preview
                 </Button>
               </div>
