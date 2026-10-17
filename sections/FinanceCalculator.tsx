@@ -5,7 +5,6 @@ import styles from './FinanceCalculator.module.css';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { Button } from '@/components/ui/Button';
 import { BIKES } from '@/utils/bikeData';
-import { SHOWROOM_DETAILS } from '@/utils/showroomData';
 import { FiSend, FiFileText, FiShield, FiHelpCircle, FiCheckCircle } from 'react-icons/fi';
 
 interface FinanceCalculatorProps {
@@ -20,6 +19,7 @@ export const FinanceCalculator: React.FC<FinanceCalculatorProps> = ({ initialBik
       setSelectedBikeId(initialBikeId);
     }
   }, [initialBikeId]);
+
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [employmentType, setEmploymentType] = useState('Salaried');
@@ -44,11 +44,15 @@ export const FinanceCalculator: React.FC<FinanceCalculatorProps> = ({ initialBik
 
   return (
     <section id="finance" className={styles.section}>
+      <div className={styles.bgGlow} />
+
       <div className={styles.container}>
         <SectionHeading
           badge="Finance Assistance"
           title="Two-Wheeler Financing Enquiry"
           subtitle="Submit your financing requirements to receive indicative loan options and documentation guidance from showroom finance advisors."
+          light
+          align="center"
         />
 
         <div className={styles.card}>
@@ -56,9 +60,13 @@ export const FinanceCalculator: React.FC<FinanceCalculatorProps> = ({ initialBik
           <div className={styles.formCol}>
             {!submitted ? (
               <>
+                <div className={styles.demoBox} role="note">
+                  <strong>Front-End Demonstration Mode</strong>
+                  This financing preview does not transmit or store your personal details, submit a loan application, or confirm eligibility, interest rates, or loan approval.
+                </div>
                 <h3 className={styles.formTitle}>Financing Consultation Request</h3>
                 <p className={styles.formSubtitle}>
-                  Fill in your preferred vehicle model and contact details. Our showroom finance representative will guide you through documentation and available retail lender options.
+                  Fill in your vehicle model and contact details. Our showroom finance representative will guide you through documentation and available retail lender options.
                 </p>
 
                 <form className={styles.enquiryForm} onSubmit={handleSubmit}>
@@ -96,7 +104,7 @@ export const FinanceCalculator: React.FC<FinanceCalculatorProps> = ({ initialBik
                         type="tel"
                         required
                         className={styles.input}
-                        placeholder="Enter 10-digit mobile number"
+                        placeholder="10-digit mobile number"
                         pattern="[6-9][0-9]{9}"
                         title="Please enter a valid 10-digit Indian mobile number"
                         value={phone}
@@ -154,21 +162,21 @@ export const FinanceCalculator: React.FC<FinanceCalculatorProps> = ({ initialBik
                     <label className={styles.label}>Additional Requirements / Questions (Optional)</label>
                     <textarea
                       className={styles.textarea}
-                      placeholder="e.g. Inquiring about vehicle exchange, specific bank tie-ups, or festival finance schemes."
+                      placeholder="e.g. Inquiring about vehicle exchange, bank tie-ups, or festival finance schemes."
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
                     />
                   </div>
 
-                  <Button variant="primary" icon={<FiSend size={16} />} style={{ marginTop: '0.5rem' }}>
+                  <Button variant="primary" icon={<FiSend size={16} />} className={styles.submitBtn}>
                     Preview Financing Enquiry
                   </Button>
                 </form>
               </>
             ) : (
               <div>
-                <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
-                  <FiCheckCircle size={44} color="#233BFF" style={{ marginBottom: '0.5rem' }} />
+                <div className={styles.submittedHeader}>
+                  <FiCheckCircle size={40} className={styles.checkIcon} />
                   <h3 className={styles.formTitle}>Enquiry Form Preview</h3>
                   <p className={styles.formSubtitle}>Form validation preview completed.</p>
                 </div>
@@ -205,7 +213,7 @@ export const FinanceCalculator: React.FC<FinanceCalculatorProps> = ({ initialBik
                   </div>
                 </div>
 
-                <Button variant="primary" onClick={handleReset} style={{ width: '100%' }}>
+                <Button variant="primary" onClick={handleReset} className={styles.resetBtn}>
                   Submit Another Enquiry / Reset
                 </Button>
               </div>
@@ -219,7 +227,7 @@ export const FinanceCalculator: React.FC<FinanceCalculatorProps> = ({ initialBik
 
               <div className={styles.infoList}>
                 <div className={styles.infoItem}>
-                  <FiFileText size={20} style={{ color: '#233BFF', flexShrink: 0, marginTop: '2px' }} />
+                  <FiFileText size={18} className={styles.infoIcon} />
                   <div>
                     <strong>Required Documentation</strong>
                     Identity proof (Aadhaar / PAN), address proof, and recent bank statements or salary slips for salaried applicants.
@@ -227,7 +235,7 @@ export const FinanceCalculator: React.FC<FinanceCalculatorProps> = ({ initialBik
                 </div>
 
                 <div className={styles.infoItem}>
-                  <FiShield size={20} style={{ color: '#233BFF', flexShrink: 0, marginTop: '2px' }} />
+                  <FiShield size={18} className={styles.infoIcon} />
                   <div>
                     <strong>Retail Finance Partners</strong>
                     Showroom finance desk works with leading retail two-wheeler financing institutions and retail banks.
@@ -235,7 +243,7 @@ export const FinanceCalculator: React.FC<FinanceCalculatorProps> = ({ initialBik
                 </div>
 
                 <div className={styles.infoItem}>
-                  <FiHelpCircle size={20} style={{ color: '#233BFF', flexShrink: 0, marginTop: '2px' }} />
+                  <FiHelpCircle size={18} className={styles.infoIcon} />
                   <div>
                     <strong>Showroom Consultation</strong>
                     Detailed EMI schedules, down payment structures, and scheme terms are discussed on-site with finance representatives.

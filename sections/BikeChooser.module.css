@@ -94,6 +94,12 @@
   color: var(--color-royal-blue);
 }
 
+.cardFooter {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
 @media (max-width: 768px) {
   .categoryNav {
     flex-wrap: wrap;

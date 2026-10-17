@@ -1,6 +1,7 @@
 'use client';
 
 import React, { Suspense, useState } from 'react';
+import styles from './page.module.css';
 import { Navbar } from '@/layouts/Navbar';
 import { Footer } from '@/layouts/Footer';
 import { CustomCursor } from '@/components/ui/CustomCursor';
@@ -14,12 +15,12 @@ export default function CompareView() {
   const [navModalOpen, setNavModalOpen] = useState(false);
 
   return (
-    <main style={{ minHeight: '100vh', background: '#080a0f', color: '#ffffff' }}>
+    <main className={styles.main}>
       <CustomCursor />
       <Navbar onOpenTestRide={() => setNavModalOpen(true)} />
 
       <PageHeroHeader
-        badgeText="Official Spec Matcher"
+        badgeText="Showroom Spec Matcher"
         title="Side-by-Side Model Comparison"
         subtitle="Evaluate engineering specifications, power-to-weight, fuel economy, and ex-showroom pricing side-by-side across Yamaha models."
         badgeColor="#233BFF"
@@ -27,16 +28,7 @@ export default function CompareView() {
 
       <Suspense
         fallback={
-          <div
-            style={{
-              minHeight: '400px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#a0aec0',
-              fontSize: '0.95rem'
-            }}
-          >
+          <div className={styles.fallbackContainer}>
             Loading Yamaha Comparison Matrix...
           </div>
         }

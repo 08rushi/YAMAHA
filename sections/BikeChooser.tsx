@@ -81,7 +81,7 @@ export const BikeChooser: React.FC<BikeChooserProps> = ({ onSelectBike }) => {
                   <p className={styles.tagline}>{bike.tagline}</p>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div className={styles.cardFooter}>
                   <span className={styles.price}>{bike.formattedPrice}</span>
                   <Link href={`/bike/${bike.id}`}>
                     <Button

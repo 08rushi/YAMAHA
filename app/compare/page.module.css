@@ -1,0 +1,14 @@
+.main {
+  min-height: 100vh;
+  background-color: var(--color-obsidian-950, #05070c);
+  color: #ffffff;
+}
+
+.fallbackContainer {
+  min-height: 400px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #94a3b8;
+  font-size: 0.95rem;
+}

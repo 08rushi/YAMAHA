@@ -63,6 +63,20 @@
   transform: translateY(-2px);
 }
 
+.racing {
+  background: linear-gradient(135deg, #0020c2 0%, #1e3fff 100%);
+  color: var(--color-white);
+  box-shadow: 0 8px 24px rgba(0, 32, 194, 0.35);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.racing:hover {
+  background: linear-gradient(135deg, #00168f 0%, #0020c2 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 32px rgba(0, 32, 194, 0.5);
+}
+
 .icon {
   display: flex;
   align-items: center;

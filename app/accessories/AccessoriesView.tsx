@@ -7,10 +7,10 @@ import { CustomCursor } from '@/components/ui/CustomCursor';
 import { PageHeroHeader } from '@/components/ui/PageHeroHeader';
 import { AccessoriesCarousel } from '@/sections/AccessoriesCarousel';
 import { ACCESSORIES, Accessory } from '@/utils/accessoriesData';
-import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { useLenis } from '@/hooks/useLenis';
-import { FiInfo, FiX, FiCheck } from 'react-icons/fi';
+import { FiInfo, FiX } from 'react-icons/fi';
+import styles from './page.module.css';
 
 // Swiper imports
 import { Swiper, SwiperSlide } from 'swiper/react';
@@ -25,7 +25,7 @@ export default function AccessoriesView() {
   const [activeAccessory, setActiveAccessory] = useState<Accessory | null>(null);
 
   return (
-    <main style={{ backgroundColor: '#080a0f', minHeight: '100vh', color: '#ffffff' }}>
+    <main className={styles.accessoriesMain}>
       <CustomCursor />
       <Navbar onOpenTestRide={() => setModalOpen(true)} />
 
@@ -38,26 +38,11 @@ export default function AccessoriesView() {
       />
 
       {/* Demonstration Notice Banner */}
-      <div style={{ maxWidth: '1400px', margin: '2rem auto 0 auto', padding: '0 2rem' }}>
-        <div
-          style={{
-            backgroundColor: 'rgba(35, 59, 255, 0.08)',
-            border: '1px solid rgba(35, 59, 255, 0.25)',
-            borderRadius: '12px',
-            padding: '1.25rem 1.5rem',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.75rem',
-            color: 'rgba(255, 255, 255, 0.85)',
-            fontSize: '0.88rem',
-            lineHeight: 1.5
-          }}
-          role="region"
-          aria-label="Demonstration Notice"
-        >
-          <FiInfo size={22} style={{ color: '#5865f2', flexShrink: 0 }} />
+      <div className={styles.noticeContainer}>
+        <div className={styles.noticeBox} role="region" aria-label="Demonstration Notice">
+          <FiInfo size={22} className={styles.noticeIcon} />
           <div>
-            <strong style={{ display: 'block', color: '#8da4ff', marginBottom: '0.2rem' }}>
+            <strong className={styles.noticeTitle}>
               Front-End Demonstration Mode
             </strong>
             Accessory items, images, and prices are displayed as illustrative front-end previews. Pictured items are illustrative representations and do not represent verified official Yamaha merchandise. E-commerce checkout, shopping cart storage, and online ordering are not available. Physical stock, official merchandise lines, and verified pricing must be confirmed directly at the dealership counter once credentials and operations are confirmed.
@@ -69,8 +54,8 @@ export default function AccessoriesView() {
       <AccessoriesCarousel />
 
       {/* Full Catalog Section */}
-      <section style={{ padding: '2rem 2rem 6rem 2rem', maxWidth: '1400px', margin: '0 auto' }}>
-        <h2 style={{ fontSize: '2rem', fontWeight: 800, marginBottom: '2.5rem', textAlign: 'center' }}>
+      <section className={styles.catalogSection}>
+        <h2 className={styles.catalogTitle}>
           Complete Accessories & Gear Catalogue
         </h2>
 
@@ -86,92 +71,46 @@ export default function AccessoriesView() {
             768: { slidesPerView: 2 },
             1200: { slidesPerView: 3 },
           }}
-          style={{ paddingBottom: '3.5rem' }}
+          className={styles.swiperCustom}
         >
           {ACCESSORIES.map((acc) => (
-            <SwiperSlide key={acc.id} style={{ height: 'auto', display: 'flex' }}>
-              <div
-                style={{
-                  backgroundColor: '#0f121a',
-                  borderRadius: '16px',
-                  border: '1px solid rgba(255, 255, 255, 0.08)',
-                  overflow: 'hidden',
-                  boxShadow: '0 10px 25px rgba(0,0,0,0.5)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  width: '100%'
-                }}
-              >
+            <SwiperSlide key={acc.id} className={styles.slideCustom}>
+              <div className={styles.accessoryCard}>
                 <div>
-                  <div style={{ position: 'relative', height: '220px', backgroundColor: '#1a202c', overflow: 'hidden' }}>
-                    <span
-                      style={{
-                        position: 'absolute',
-                        top: '10px',
-                        left: '10px',
-                        backgroundColor: 'rgba(0, 0, 0, 0.75)',
-                        color: '#cbd5e0',
-                        fontSize: '0.68rem',
-                        fontWeight: 700,
-                        padding: '3px 8px',
-                        borderRadius: '4px',
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.5px',
-                        zIndex: 2
-                      }}
-                    >
+                  <div className={styles.imageContainer}>
+                    <span className={styles.sampleBadge}>
                       Illustrative Sample
                     </span>
                     <img
                       src={acc.image}
                       alt={acc.name}
-                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      className={styles.accessoryImage}
                       loading="lazy"
                     />
                   </div>
-                  <div style={{ padding: '1.8rem' }}>
-                    <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#5865f2', textTransform: 'uppercase' }}>
+                  <div className={styles.cardBody}>
+                    <span className={styles.categoryTag}>
                       {acc.category} {acc.badge ? `• ${acc.badge}` : ''}
                     </span>
-                    <h3 style={{ fontSize: '1.25rem', fontWeight: 800, margin: '6px 0 1rem 0', color: '#ffffff', lineHeight: 1.3 }}>
+                    <h3 className={styles.accessoryName}>
                       {acc.name}
                     </h3>
                   </div>
                 </div>
 
-                <div
-                  style={{
-                    padding: '0 1.8rem 1.8rem 1.8rem',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    borderTop: '1px solid rgba(255,255,255,0.06)',
-                    paddingTop: '1rem'
-                  }}
-                >
+                <div className={styles.cardFooter}>
                   <div>
-                    <span style={{ fontFamily: 'var(--font-heading)', fontSize: '1.25rem', fontWeight: 800, color: '#ffffff' }}>
+                    <span className={styles.priceVal}>
                       {acc.formattedPrice}*
                     </span>
-                    <span style={{ display: 'block', fontSize: '0.72rem', color: '#a0aec0' }}>
+                    <span className={styles.priceNotice}>
                       Indicative / Unverified
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setActiveAccessory(acc)}
-                    style={{
-                      padding: '0.65rem 1.25rem',
-                      backgroundColor: '#233BFF',
-                      border: 'none',
-                      borderRadius: '8px',
-                      color: '#ffffff',
-                      fontSize: '0.85rem',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      transition: 'background 0.2s'
-                    }}
+                    className={styles.enquireBtn}
                     aria-label={`Enquire about ${acc.name}`}
                   >
                     Enquire Item
@@ -186,72 +125,36 @@ export default function AccessoriesView() {
       {/* Accessory Enquiry Demo Dialog */}
       {activeAccessory && (
         <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.8)',
-            backdropFilter: 'blur(10px)',
-            zIndex: 1000,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '1.5rem'
-          }}
+          className={styles.dialogOverlay}
           onClick={() => setActiveAccessory(null)}
         >
           <div
-            style={{
-              backgroundColor: '#0f121a',
-              border: '1px solid rgba(255, 255, 255, 0.15)',
-              borderRadius: '16px',
-              maxWidth: '520px',
-              width: '100%',
-              padding: '2rem',
-              color: '#ffffff',
-              boxShadow: '0 20px 50px rgba(0, 0, 0, 0.6)'
-            }}
+            className={styles.dialogBox}
             onClick={(e) => e.stopPropagation()}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-              <span style={{ fontSize: '0.8rem', fontWeight: 800, color: '#5865f2', textTransform: 'uppercase' }}>
+            <div className={styles.dialogHeader}>
+              <span className={styles.dialogBadge}>
                 Accessory Enquiry Preview (Illustrative)
               </span>
               <button
                 type="button"
                 onClick={() => setActiveAccessory(null)}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#a0aec0',
-                  cursor: 'pointer',
-                  padding: '4px'
-                }}
+                className={styles.dialogCloseBtn}
                 aria-label="Close dialog"
               >
                 <FiX size={20} />
               </button>
             </div>
 
-            <h3 style={{ fontSize: '1.35rem', fontWeight: 800, marginBottom: '0.5rem', color: '#ffffff' }}>
+            <h3 className={styles.dialogTitle}>
               {activeAccessory.name}
             </h3>
-            <p style={{ color: '#a0aec0', fontSize: '0.9rem', marginBottom: '1.25rem' }}>
+            <p className={styles.dialogSub}>
               Category: <strong>{activeAccessory.category}</strong> | Indicative Price: <strong>{activeAccessory.formattedPrice} (Unverified)</strong>
             </p>
 
-            <div
-              style={{
-                backgroundColor: 'rgba(245, 158, 11, 0.1)',
-                border: '1px solid rgba(245, 158, 11, 0.3)',
-                borderRadius: '10px',
-                padding: '1rem',
-                color: '#f59e0b',
-                fontSize: '0.85rem',
-                lineHeight: 1.5,
-                marginBottom: '1.5rem'
-              }}
-            >
-              <strong style={{ display: 'block', color: '#fbbf24', marginBottom: '0.25rem' }}>
+            <div className={styles.dialogWarning}>
+              <strong className={styles.dialogWarningTitle}>
                 Front-End Demonstration Mode
               </strong>
               [Demonstration Mode: This is an enquiry preview for "{activeAccessory.name}". Pictured items and pricing are illustrative representations and are not verified official Yamaha products. Online checkout, cart persistence, and online ordering are not active. Physical stock, official gear lines, and verified pricing must be confirmed directly at the dealership counter once credentials and operations are confirmed.]
@@ -260,17 +163,7 @@ export default function AccessoriesView() {
             <button
               type="button"
               onClick={() => setActiveAccessory(null)}
-              style={{
-                width: '100%',
-                padding: '0.85rem',
-                backgroundColor: '#233BFF',
-                border: 'none',
-                borderRadius: '8px',
-                color: '#ffffff',
-                fontWeight: 700,
-                fontSize: '0.9rem',
-                cursor: 'pointer'
-              }}
+              className={styles.dialogActionBtn}
             >
               Close Preview
             </button>

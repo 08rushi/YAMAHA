@@ -1,0 +1,26 @@
+.loginMain { min-height:100vh; display:flex; align-items:center; justify-content:center; background:#080a0f; color:#fff; padding:2rem 1rem; font-family:var(--font-body); }
+.loginCard { width:min(100%,500px); padding:clamp(1.25rem,4vw,2.5rem); background:#121824; border:1px solid rgba(255,255,255,.12); border-radius:18px; box-shadow:0 20px 50px rgba(0,0,0,.5); }
+.eyebrow { color:#aab7ff; font-size:.75rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; text-align:center; }
+.title { margin:.5rem 0; color:#fff; font-size:clamp(1.6rem,5vw,2rem); font-weight:800; text-align:center; }
+.subtitle { margin:0 auto 1.5rem; max-width:38ch; color:rgba(255,255,255,.72); font-size:.9rem; line-height:1.6; text-align:center; }
+.noticeBox { margin:1rem 0; padding:1rem; border:1px solid rgba(245,158,11,.4); border-radius:10px; background:rgba(245,158,11,.1); color:#ffe2a3; font-size:.85rem; line-height:1.55; }
+.noticeTitle { display:block; margin-bottom:.35rem; color:#ffd27b; }
+.tabs { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; margin:1.25rem 0; }
+.tab,.activeTab { min-height:44px; border:1px solid rgba(255,255,255,.2); border-radius:9px; padding:.65rem .75rem; color:#fff; background:#1a2231; font:inherit; cursor:pointer; }
+.activeTab { border-color:#aab7ff; background:#29345b; }
+.tab:focus-visible,.activeTab:focus-visible,.returnBtn:focus-visible,.textButton:focus-visible,.formField input:focus-visible,.formField select:focus-visible { outline:3px solid #aab7ff; outline-offset:3px; }
+.formTitle { margin:1.25rem 0 .5rem; font-size:1.15rem; }
+.formHint { color:rgba(255,255,255,.72); font-size:.82rem; line-height:1.5; }
+.formField { display:grid; gap:.4rem; margin:1rem 0; text-align:left; }
+.formField label { color:#f2f4f8; font-size:.85rem; font-weight:700; }
+.formField input,.formField select { width:100%; min-height:46px; padding:.75rem .85rem; color:#fff; background:#0b1019; border:1px solid #465166; border-radius:8px; font:inherit; }
+.formField small { color:rgba(255,255,255,.65); font-size:.75rem; }
+.returnBtn { display:inline-flex; justify-content:center; align-items:center; width:100%; min-height:46px; margin-top:.5rem; padding:.8rem 1rem; border:0; border-radius:9px; background:#3049ff; color:#fff; text-decoration:none; font-weight:800; cursor:pointer; }
+.returnBtn:disabled { opacity:.65; cursor:wait; }
+.feedback { margin-top:.75rem; font-size:.85rem; line-height:1.5; }
+.error { color:#ffb4b4; }
+.success { color:#b4f4cf; }
+.formLinks { display:flex; flex-wrap:wrap; gap:1rem; justify-content:space-between; margin-top:1rem; }
+.textButton { border:0; background:transparent; color:#c5ceff; text-decoration:underline; text-underline-offset:3px; cursor:pointer; font:inherit; font-size:.82rem; }
+.publicLink { margin:1.5rem 0 0; text-align:center; font-size:.85rem; }
+.publicLink a { color:#c5ceff; }

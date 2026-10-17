@@ -38,7 +38,7 @@ export const Footer: React.FC = () => {
                 Offline
               </Button>
             </form>
-            <span style={{ fontSize: '0.72rem', color: 'rgba(255, 255, 255, 0.4)', display: 'block', marginTop: '0.4rem' }}>
+            <span className={styles.newsletterNotice}>
               Newsletter subscription preview only. Submissions are offline.
             </span>
           </div>
@@ -98,10 +98,10 @@ export const Footer: React.FC = () => {
 
           <div className={styles.legalLinks}>
             <Link href="/about">Dealership Info</Link>
-            <span title="Privacy policy documentation pending showroom owner verification" style={{ cursor: 'default', color: 'rgba(255, 255, 255, 0.4)' }}>
+            <span title="Privacy policy documentation pending showroom owner verification" className={styles.pendingLink}>
               Privacy Policy (Pending)
             </span>
-            <span title="Terms of service documentation pending showroom owner verification" style={{ cursor: 'default', color: 'rgba(255, 255, 255, 0.4)' }}>
+            <span title="Terms of service documentation pending showroom owner verification" className={styles.pendingLink}>
               Terms of Service (Pending)
             </span>
           </div>

@@ -1,0 +1,352 @@
+.card {
+  background: linear-gradient(180deg, #0d121f 0%, #060910 100%);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  width: 100%;
+  position: relative;
+}
+
+.card:hover {
+  transform: translateY(-5px);
+  border-color: rgba(0, 32, 194, 0.45);
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.75), 0 0 30px rgba(0, 32, 194, 0.2);
+}
+
+/* Vehicle Stage */
+.stage {
+  position: relative;
+  width: 100%;
+  height: 240px;
+  background: radial-gradient(
+    ellipse at 50% 55%,
+    rgba(26, 38, 64, 0.45) 0%,
+    rgba(8, 12, 20, 0.9) 75%
+  );
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem 1.5rem 0.5rem 1.5rem;
+  overflow: hidden;
+}
+
+.stageGlow {
+  position: absolute;
+  width: 65%;
+  height: 65%;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(0, 32, 194, 0.2) 0%,
+    transparent 70%
+  );
+  filter: blur(28px);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.vehicleImg {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.8));
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  z-index: 3;
+}
+
+.card:hover .vehicleImg {
+  transform: scale(1.05) translateY(-3px);
+}
+
+.floorShadow {
+  position: absolute;
+  bottom: 10px;
+  width: 80%;
+  height: 16px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(0, 0, 0, 0.85) 0%,
+    transparent 75%
+  );
+  filter: blur(6px);
+  z-index: 2;
+}
+
+.badge {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  background: rgba(0, 32, 194, 0.85);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  z-index: 4;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.badgeEV {
+  background: rgba(0, 229, 255, 0.85) !important;
+  color: #05070c !important;
+  font-weight: 900 !important;
+}
+
+/* Card Body */
+.body {
+  padding: 1.35rem 1.5rem 0.85rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.seriesRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.35rem;
+}
+
+.seriesTag {
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--color-racing-blue-hover, #1e3fff);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.seriesTagEV {
+  color: var(--color-hyper-cyan, #00e5ff) !important;
+}
+
+.bikeName {
+  font-family: var(--font-heading);
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #ffffff;
+  margin-bottom: 0.35rem;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.tagline {
+  font-size: 0.84rem;
+  color: #94a3b8;
+  line-height: 1.45;
+  margin-bottom: 0.95rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.45em;
+}
+
+/* Interactive Color Swatches */
+.swatchRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 1.15rem;
+}
+
+.swatchLabel {
+  font-size: 0.7rem;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+}
+
+.activeVariantName {
+  font-size: 0.72rem;
+  color: #cbd5e1;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 150px;
+}
+
+.swatches {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.swatchDot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  padding: 0;
+  outline: none;
+  background-color: #233BFF;
+}
+
+.swatchDot[data-color="#1C2E60"], .swatchDot[data-color="#1c2e60"] { background-color: #1C2E60; }
+.swatchDot[data-color="#8A959E"], .swatchDot[data-color="#8a959e"] { background-color: #8A959E; }
+.swatchDot[data-color="#233BFF"], .swatchDot[data-color="#233bff"] { background-color: #233BFF; }
+.swatchDot[data-color="#111111"] { background-color: #111111; }
+.swatchDot[data-color="#C41E3A"], .swatchDot[data-color="#c41e3a"] { background-color: #C41E3A; }
+.swatchDot[data-color="#F5F5F5"], .swatchDot[data-color="#f5f5f5"] { background-color: #F5F5F5; }
+.swatchDot[data-color="#A3FF00"], .swatchDot[data-color="#a3ff00"] { background-color: #A3FF00; }
+.swatchDot[data-color="#FF4500"], .swatchDot[data-color="#ff4500"] { background-color: #FF4500; }
+.swatchDot[data-color="#00E5FF"], .swatchDot[data-color="#00e5ff"] { background-color: #00E5FF; }
+.swatchDot[data-color="#B87333"], .swatchDot[data-color="#b87333"] { background-color: #B87333; }
+.swatchDot[data-color="#CCCCCC"], .swatchDot[data-color="#cccccc"] { background-color: #CCCCCC; }
+.swatchDot[data-color="#FFD700"], .swatchDot[data-color="#ffd700"] { background-color: #FFD700; }
+.swatchDot[data-color="#E50914"], .swatchDot[data-color="#e50914"] { background-color: #E50914; }
+.swatchDot[data-color="#FFFFFF"], .swatchDot[data-color="#ffffff"] { background-color: #FFFFFF; }
+
+.swatchDot:hover {
+  transform: scale(1.15);
+  border-color: #ffffff;
+}
+
+.activeSwatch {
+  border-color: transparent !important;
+  transform: scale(1.18);
+  box-shadow: 0 0 0 2px #0d121f, 0 0 0 4px #ffffff;
+}
+
+/* Open Editorial Telemetry Band (No Box In A Box) */
+.telemetryGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.65rem;
+  padding: 0.85rem 0;
+  margin-bottom: 0.85rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.telemetryItem {
+  display: flex;
+  flex-direction: column;
+}
+
+.telemetryItem:not(:last-child) {
+  border-right: 1px solid rgba(255, 255, 255, 0.07);
+  padding-right: 0.5rem;
+}
+
+.telemetryLabel {
+  font-size: 0.65rem;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.telemetryValue {
+  font-family: var(--font-heading);
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+/* Allocation Note */
+.allocationNote {
+  font-size: 0.72rem;
+  color: #94a3b8;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 0.25rem;
+}
+
+.statusIndicator {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #f59e0b;
+  flex-shrink: 0;
+}
+
+/* Card Footer */
+.footer {
+  padding: 1rem 1.5rem 1.25rem 1.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  background: rgba(5, 7, 12, 0.5);
+}
+
+.priceCol {
+  display: flex;
+  flex-direction: column;
+}
+
+.priceVal {
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  font-weight: 900;
+  color: #ffffff;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.priceLabel {
+  font-size: 0.65rem;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+.actionButtons {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.actionBtn {
+  padding: 0.45rem 0.85rem !important;
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+}
+
+@media (max-width: 640px) {
+  .stage {
+    height: 200px;
+    padding: 1rem;
+  }
+  .body {
+    padding: 1.15rem 1.15rem 0.75rem 1.15rem;
+  }
+  .footer {
+    padding: 0.85rem 1.15rem 1rem 1.15rem;
+  }
+  .bikeName {
+    font-size: 1.2rem;
+  }
+  .priceVal {
+    font-size: 1.1rem;
+  }
+  .actionBtn {
+    padding: 0.38rem 0.65rem !important;
+    font-size: 0.74rem !important;
+  }
+}

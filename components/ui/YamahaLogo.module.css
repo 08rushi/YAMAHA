@@ -1,0 +1,29 @@
+.logoContainer {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.wordmarkCol {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+}
+
+.brandName {
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: inherit;
+}
+
+.brandSub {
+  font-size: 0.45rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  color: var(--color-royal-blue);
+  text-transform: uppercase;
+  margin-top: 4px;
+}

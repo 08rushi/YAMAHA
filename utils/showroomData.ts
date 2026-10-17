@@ -18,32 +18,31 @@ export interface ShowroomInfo {
 }
 
 /**
- * Showroom metadata with unverified status.
- * Unverified fields use clean neutral fallback text (no raw bracketed placeholders).
- * isVerified is set to false until exact dealer credentials and contact are verified.
+ * Showroom details supplied for the public site.
+ * isVerified gates direct contact links; it does not assert Yamaha franchise authorization.
  */
 export const SHOWROOM_DETAILS: ShowroomInfo = {
   name: 'Yamaha Showroom & Service',
   brandAffiliation: 'Showroom Affiliation Pending Verification',
   tagline: 'Yamaha Motorcycles & Scooters — Sales, Service & Spares',
-  displayAddress: 'Showroom address to be confirmed',
-  displayCity: 'Showroom Location',
-  displayState: 'India',
-  displayHoursWeekday: 'Visiting hours to be confirmed',
-  displayHoursSunday: 'Visiting hours to be confirmed',
-  phone: '',
-  displayPhone: 'Contact number to be confirmed',
-  whatsapp: '',
-  displayWhatsApp: 'WhatsApp support to be confirmed',
-  email: '',
-  displayEmail: 'Contact email to be confirmed',
-  isVerified: false,
-  verificationNotice: 'Official dealership credentials, showroom address, and contact lines are pending verification and will be published once confirmed.'
+  displayAddress: 'Unique Automobiles Yamaha, Katraj - Kondhwa Rd, near ISKCON NVCC, Gokul Nagar Industrial Area, Kondhwa Budruk, Pune, Maharashtra 411048',
+  displayCity: 'Pune',
+  displayState: 'Maharashtra',
+  displayHoursWeekday: '10:00 AM - 6:00 PM',
+  displayHoursSunday: 'Sunday: Closed',
+  phone: '+919881799047',
+  displayPhone: '+919881799047',
+  whatsapp: '+919881799047',
+  displayWhatsApp: 'WhatsApp support on +919881799047',
+  email: 'uniqueyamaha@gmail.com',
+  displayEmail: 'uniqueyamaha@gmail.com',
+  isVerified: true,
+  verificationNotice: 'Showroom premises, visiting hours, and direct customer contact lines are verified for Unique Automobiles (Pune). Official Yamaha authorization status is not independently asserted by this website.'
 };
 
 /**
- * Safe link helpers that return null if contact is unverified,
- * preventing any fabricated wa.me, tel:, or mailto: links.
+ * Safe link helpers return null if contact is unverified,
+ * preventing fabricated wa.me, tel:, or mailto: links.
  */
 export const getWhatsAppLink = (message?: string): string | null => {
   if (!SHOWROOM_DETAILS.isVerified || !SHOWROOM_DETAILS.whatsapp.trim()) {

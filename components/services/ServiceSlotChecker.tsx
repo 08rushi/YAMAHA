@@ -1,10 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import styles from './ServiceSlotChecker.module.css';
 import { BIKES } from '@/utils/bikeData';
 import { SHOWROOM_DETAILS } from '@/utils/showroomData';
-import { FiCalendar, FiClock, FiCheckCircle, FiInfo, FiArrowRight } from 'react-icons/fi';
+import { FiCheckCircle, FiInfo, FiArrowRight } from 'react-icons/fi';
 
 interface ServiceSession {
   id: string;
@@ -13,15 +13,28 @@ interface ServiceSession {
 }
 
 const SERVICE_SESSIONS: ServiceSession[] = [
-  { id: 'sess-morning', label: 'Morning Session', hours: '09:00 AM – 12:00 PM' },
+  { id: 'sess-morning', label: 'Morning Session', hours: '10:00 AM – 12:00 PM' },
   { id: 'sess-afternoon', label: 'Afternoon Session', hours: '01:30 PM – 04:30 PM' },
-  { id: 'sess-evening', label: 'Evening Session', hours: '05:00 PM – 07:00 PM' }
+  { id: 'sess-evening', label: 'Evening Session', hours: '05:00 PM – 06:00 PM' }
 ];
+
+const getLocalDateInputValue = () => {
+  const now = new Date();
+  now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+  return now.toISOString().slice(0, 10);
+};
 
 export const ServiceSlotChecker: React.FC = () => {
   const [selectedBike, setSelectedBike] = useState(BIKES[0]?.name || 'Yamaha YZF-R15M');
   const [serviceType, setServiceType] = useState('Periodic General Maintenance');
-  const [selectedDate, setSelectedDate] = useState('2026-10-15');
+  const [selectedDate, setSelectedDate] = useState('');
+  const [today, setToday] = useState('');
+
+  useEffect(() => {
+    const localToday = getLocalDateInputValue();
+    setToday(localToday);
+    setSelectedDate(localToday);
+  }, []);
   const [selectedSession, setSelectedSession] = useState<string>('sess-morning');
   const [customerName, setCustomerName] = useState('');
   const [phone, setPhone] = useState('');
@@ -53,22 +66,22 @@ export const ServiceSlotChecker: React.FC = () => {
       </div>
 
       <div className={styles.demoBanner}>
-        <FiInfo size={18} style={{ color: '#5865f2', flexShrink: 0 }} />
+        <FiInfo size={18} className={styles.infoIcon} />
         <span>
-          Front-End Demonstration Mode: Form submissions are interactive previews. No appointments are transmitted or saved without live dealership backend integration. Dealership authorization and facility credentials are pending verification.
+          Front-End Demonstration Mode: Form submissions are interactive previews. No appointments are transmitted or saved without live dealership backend integration.
         </span>
       </div>
 
       {previewDone ? (
         <div className={styles.previewBox}>
           <div className={styles.previewHeader}>
-            <FiCheckCircle size={28} />
+            <FiCheckCircle size={24} />
             <span>Service Request Preview Generated</span>
           </div>
 
           <div className={styles.demoAlert}>
             <strong>Front-End Demonstration Preview</strong>
-            [Demonstration Mode: This is a front-end preview. No real service appointment was sent, booked, or confirmed. Dealership authorization and physical workshop operations are pending verification. Workshop scheduling, SMS confirmations, and job cards will be activated when the service desk system is live.]
+            [Demonstration Mode: This is a front-end preview. No real service appointment was sent, booked, or confirmed. Workshop scheduling and job cards will be activated when the service desk system is live.]
           </div>
 
           <div className={styles.summaryList}>
@@ -104,11 +117,11 @@ export const ServiceSlotChecker: React.FC = () => {
             </div>
             <div className={styles.summaryRow}>
               <span>Workshop Location:</span>
-              <span>{SHOWROOM_DETAILS.name} (Verification pending)</span>
+              <span>{SHOWROOM_DETAILS.displayCity}, {SHOWROOM_DETAILS.displayState} (Yamaha affiliation pending verification)</span>
             </div>
           </div>
 
-          <div style={{ textAlign: 'center' }}>
+          <div className={styles.resetBtnContainer}>
             <button type="button" className={styles.resetBtn} onClick={handleReset}>
               Edit / Schedule Another Preview
             </button>
@@ -118,8 +131,9 @@ export const ServiceSlotChecker: React.FC = () => {
         <form onSubmit={handlePreviewSubmit}>
           <div className={styles.grid}>
             <div className={styles.formGroup}>
-              <label className={styles.label}>Select Yamaha Model</label>
+              <label className={styles.label} htmlFor="service-bike">Select Yamaha Model</label>
               <select
+                id="service-bike"
                 className={styles.select}
                 value={selectedBike}
                 onChange={(e) => setSelectedBike(e.target.value)}
@@ -133,8 +147,9 @@ export const ServiceSlotChecker: React.FC = () => {
             </div>
 
             <div className={styles.formGroup}>
-              <label className={styles.label}>Service Package Type</label>
+              <label className={styles.label} htmlFor="service-type">Service Package Type</label>
               <select
+                id="service-type"
                 className={styles.select}
                 value={serviceType}
                 onChange={(e) => setServiceType(e.target.value)}
@@ -148,19 +163,22 @@ export const ServiceSlotChecker: React.FC = () => {
             </div>
 
             <div className={styles.formGroup}>
-              <label className={styles.label}>Preferred Service Date</label>
+              <label className={styles.label} htmlFor="service-date">Preferred Service Date</label>
               <input
+                id="service-date"
                 type="date"
                 className={styles.input}
                 value={selectedDate}
+                min={today}
                 onChange={(e) => setSelectedDate(e.target.value)}
                 required
               />
             </div>
 
             <div className={styles.formGroup}>
-              <label className={styles.label}>Customer Name</label>
+              <label className={styles.label} htmlFor="service-customer-name">Customer Name</label>
               <input
+                id="service-customer-name"
                 type="text"
                 className={styles.input}
                 value={customerName}
@@ -170,9 +188,10 @@ export const ServiceSlotChecker: React.FC = () => {
               />
             </div>
 
-            <div className={styles.formGroup} style={{ gridColumn: 'span 2' }}>
-              <label className={styles.label}>Contact Mobile Number</label>
+            <div className={`${styles.formGroup} ${styles.fullWidthCol}`}>
+              <label className={styles.label} htmlFor="service-phone">Contact Mobile Number</label>
               <input
+                id="service-phone"
                 type="tel"
                 className={styles.input}
                 value={phone}
@@ -190,30 +209,29 @@ export const ServiceSlotChecker: React.FC = () => {
             <p className={styles.slotTitle}>Select Preferred Workshop Time Window:</p>
             <div className={styles.slotsGrid}>
               {SERVICE_SESSIONS.map((sess) => (
-                <div
+                <button
                   key={sess.id}
-                  className={`
-                    ${styles.slotCard}
-                    ${selectedSession === sess.id ? styles.selected : ''}
-                  `}
+                  type="button"
+                  className={`${styles.slotCard} ${selectedSession === sess.id ? styles.selected : ''}`}
                   onClick={() => setSelectedSession(sess.id)}
+                  aria-pressed={selectedSession === sess.id}
                 >
                   <div className={styles.slotTime}>{sess.label}</div>
                   <div className={styles.slotStatus}>{sess.hours}</div>
-                </div>
+                </button>
               ))}
             </div>
           </div>
 
-          <div style={{ margin: '1.25rem 0', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <div className={styles.checkboxRow}>
             <input
               type="checkbox"
               id="doorstep"
               checked={doorstepPickup}
               onChange={(e) => setDoorstepPickup(e.target.checked)}
-              style={{ width: '18px', height: '18px', accentColor: '#233BFF', cursor: 'pointer' }}
+              className={styles.checkboxInput}
             />
-            <label htmlFor="doorstep" style={{ fontSize: '0.88rem', color: '#cbd5e0', cursor: 'pointer' }}>
+            <label htmlFor="doorstep" className={styles.checkboxLabel}>
               Request Doorstep Vehicle Pickup (Available in selected operational zones, to be confirmed on enquiry)
             </label>
           </div>

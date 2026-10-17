@@ -1,0 +1,49 @@
+.notFoundMain {
+  background-color: #080a0f;
+  min-height: 100vh;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.contentSection {
+  padding: 160px 2rem 100px 2rem;
+  text-align: center;
+  maxWidth: 700px;
+  margin: 0 auto;
+}
+
+.searchIconWrapper {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background-color: rgba(88, 101, 242, 0.15);
+  color: #5865f2;
+  margin-bottom: 1.5rem;
+}
+
+.title {
+  font-size: 2.5rem;
+  font-weight: 900;
+  margin-bottom: 1rem;
+  color: #ffffff !important;
+  font-family: var(--font-heading);
+}
+
+.description {
+  color: #a0aec0;
+  font-size: 1.05rem;
+  line-height: 1.6;
+  margin-bottom: 2.5rem;
+}
+
+.btnGroup {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}

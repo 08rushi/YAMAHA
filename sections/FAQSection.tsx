@@ -35,11 +35,15 @@ export const FAQSection: React.FC = () => {
 
   return (
     <section id="faq" className={styles.section}>
+      <div className={styles.bgGlow} />
+
       <div className={styles.container}>
         <SectionHeading
           badge="Customer Help & Insights"
           title="Frequently Asked Questions"
           subtitle="Everything you need to know about test rides, financing, vehicle delivery, and maintenance."
+          light
+          align="center"
         />
 
         <div className={styles.accordionList}>
@@ -53,11 +57,20 @@ export const FAQSection: React.FC = () => {
                 <div
                   className={styles.header}
                   onClick={() => setOpenIndex(isOpen ? null : index)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      setOpenIndex(isOpen ? null : index);
+                    }
+                  }}
+                  aria-expanded={isOpen}
                 >
                   <span>{faq.question}</span>
                   <motion.div
                     animate={{ rotate: isOpen ? 180 : 0 }}
                     transition={{ duration: 0.3 }}
+                    className={styles.chevronIcon}
                   >
                     <FiChevronDown size={20} />
                   </motion.div>

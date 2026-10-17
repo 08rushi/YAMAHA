@@ -5,7 +5,7 @@ import styles from './Button.module.css';
 import clsx from 'clsx';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'outline' | 'whiteOutline';
+  variant?: 'primary' | 'secondary' | 'outline' | 'whiteOutline' | 'racing';
   children: React.ReactNode;
   icon?: React.ReactNode;
   className?: string;

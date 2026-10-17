@@ -55,9 +55,8 @@ export const BIKES: Bike[] = [
     badge: 'R-Series Flagship',
     description: 'The YZF-R15M features M1-inspired aerodynamic bodywork, Traction Control System (TCS), Quickshifter (up-shift), Assist & Slipper Clutch, upside down front forks, and Bluetooth Y-Connect instrumentation.',
     colors: [
-      { name: 'Carbon Edition', hex: '#1C2E60', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/R_Series/Thumbnail/r15m-carbon.webp' },
-      { name: 'Icon Performance Blue', hex: '#233BFF', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/R_Series/Thumbnail/r15v4-blue.webp' },
-      { name: 'Dark Knight Matte', hex: '#111111', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/R_Series/Thumbnail/r15s-black.webp' }
+      { name: 'Carbon Edition', hex: '#1C2E60', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/r_series_all/r15m/color/carbon.webp' },
+      { name: 'Metallic Grey', hex: '#8A959E', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/r_series_all/r15m/color/metallic-grey.webp' }
     ],
     specs: {
       displacement: '155 cc',
@@ -91,9 +90,10 @@ export const BIKES: Bike[] = [
     badge: 'Supersport',
     description: 'Equipped with Variable Valve Actuation (VVA), upside down front forks, dual channel ABS, aluminum swingarm, and bi-functional LED headlight.',
     colors: [
-      { name: 'Racing Blue', hex: '#233BFF', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/R_Series/Thumbnail/r15v4-blue.webp' },
-      { name: 'Intensity White', hex: '#FFFFFF', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/R_Series/Thumbnail/r15m-carbon.webp' },
-      { name: 'Dark Knight', hex: '#111111', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/R_Series/Thumbnail/r15s-black.webp' }
+      { name: 'Racing Blue', hex: '#233BFF', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/r_series_all/r15v4/color/racing_blue.webp' },
+      { name: 'Dark Knight', hex: '#111111', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/r_series_all/r15v4/color/dark_knight.webp' },
+      { name: 'Metallic Red', hex: '#C41E3A', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/r_series_all/r15v4/color/metallic_red.webp' },
+      { name: 'Intensity White', hex: '#F5F5F5', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/r_series_all/r15v4/color/white.webp' }
     ],
     specs: {
       displacement: '155 cc',
@@ -127,8 +127,9 @@ export const BIKES: Bike[] = [
     badge: 'Hyper Naked',
     description: 'Agile streetfighter equipped with Traction Control System (TCS), 37mm Gold USD Front Forks, aluminum swingarm, and bi-functional LED headlight.',
     colors: [
-      { name: 'Cyber Green', hex: '#A3FF00', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/MT_Series/Thumbnail/MT15.webp' },
-      { name: 'Ice Fluo-Vermillion', hex: '#FF4500', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/MT_Series/Thumbnail/MT15.webp' }
+      { name: 'Cyber Green', hex: '#A3FF00', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/mt_series/mt15v2/color/color_06.webp' },
+      { name: 'Ice Fluo-Vermillion', hex: '#FF4500', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/mt_series/mt15v2/color/ice_fluo_vermillion.webp' },
+      { name: 'Metallic Black Cyan', hex: '#00E5FF', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/mt_series/mt15v2/color/silverCyan.webp' }
     ],
     specs: {
       displacement: '155 cc',
@@ -197,8 +198,8 @@ export const BIKES: Bike[] = [
     badge: 'Street Fighter',
     description: 'Features Traction Control System (TCS), LED flasher indicators, colored alloy wheels, Bluetooth Y-Connect features, and efficient 149cc Blue Core engine.',
     colors: [
-      { name: 'Majesty Red', hex: '#C41E3A', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/FZ_Series/Thumbnail/Fzs-fi-v4-dlx-vermillion.webp' },
-      { name: 'Metallic Black', hex: '#111111', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/FZ_Series/Thumbnail/Fzs-fi-v4-dlx-vermillion.webp' }
+      { name: 'Majesty Red Vermillion', hex: '#C41E3A', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/FZ_Series/Thumbnail/Fzs-fi-v4-dlx-vermillion.webp' },
+      { name: 'Matte Black', hex: '#111111', image: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/FZ_Series/Thumbnail/fzs-fi-v4.webp' }
     ],
     specs: {
       displacement: '149 cc',

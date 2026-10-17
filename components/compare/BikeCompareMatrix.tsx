@@ -297,7 +297,8 @@ export const BikeCompareMatrix: React.FC = () => {
           <span>Front-End Demonstration Mode</span>
         </div>
         <p className={styles.demoNoticeText}>
-          Specifications, power ratings, and dimensions are sourced from official Yamaha Motor India technical data sheets.
+          Catalogue specifications and indicative prices are provided for comparison and have not all been independently verified.
+          Top speed figures for ICE models are road-test estimates; mileage varies with riding conditions.
           Test ride requests and quotes launched from this tool are front-end demonstration previews; no inquiries are transmitted or saved without live backend integration.
           Showroom vehicle allocation, waiting periods, and final on-road quotes must be confirmed directly with the dealership.
         </p>
@@ -307,9 +308,9 @@ export const BikeCompareMatrix: React.FC = () => {
       {invalidRequestedIds.length > 0 && (
         <div className={styles.invalidAlert} role="alert">
           <div className={styles.invalidAlertContent}>
-            <FiAlertCircle size={20} style={{ flexShrink: 0 }} />
+            <FiAlertCircle size={20} className={styles.alertIcon} />
             <span>
-              The following requested model ID(s) were not found in the verified catalogue and were omitted from comparison:{' '}
+              The following requested model ID(s) were not found in the current catalogue and were omitted from comparison:{' '}
               <strong>{invalidRequestedIds.join(', ')}</strong>.
             </span>
           </div>
@@ -389,7 +390,7 @@ export const BikeCompareMatrix: React.FC = () => {
           </div>
           <h2 className={styles.emptyTitle}>No Models Selected for Comparison</h2>
           <p className={styles.emptySubtitle}>
-            Select up to 3 Yamaha motorcycles or scooters to evaluate their official technical specifications, power-to-weight ratio, and pricing side-by-side.
+            Select up to 3 Yamaha motorcycles or scooters to evaluate their technical specifications, telemetry estimates, and indicative pricing side-by-side.
           </p>
 
           <div className={styles.emptySelectorBox}>
@@ -438,11 +439,21 @@ export const BikeCompareMatrix: React.FC = () => {
       ) : (
         /* Comparison Table Matrix */
         <div>
-          <div className={styles.scrollHint} aria-hidden="true">
-            <span>Swipe horizontally to compare models</span>
-            <FiArrowRight size={14} />
+          <div className={styles.scrollHint} role="status" aria-label="Horizontal scroll guidance">
+            <div className={styles.scrollHintLeft}>
+              <span className={styles.scrollHintIcon}>↔</span>
+              <span>Swipe table horizontally to compare models</span>
+            </div>
+            <div className={styles.scrollHintBadge}>
+              {selectedBikes.length} of 3 Models
+            </div>
           </div>
-          <div className={styles.tableWrapper}>
+          <div
+            className={styles.tableWrapper}
+            role="region"
+            aria-label="Scrollable motorcycle comparison table"
+            tabIndex={0}
+          >
             <table className={styles.compareTable} aria-label="Yamaha Motorcycle and Scooter Specification Matrix">
             <thead>
               <tr className={styles.headerRow}>
@@ -452,7 +463,7 @@ export const BikeCompareMatrix: React.FC = () => {
                     <span className={styles.cornerBadge}>YAMAHA MATRIX</span>
                     <h2 className={styles.cornerTitle}>Model Specs</h2>
                     <p className={styles.cornerSubtitle}>
-                      Official factory figures side-by-side.
+                      Technical specs & indicative showroom figures side-by-side.
                     </p>
                   </div>
                 </th>
@@ -593,7 +604,10 @@ export const BikeCompareMatrix: React.FC = () => {
                           key={bike.id}
                           className={`${styles.valCell} ${highlightDiff && isDiff ? styles.diffVal : ''}`}
                         >
-                          <div>{val.main}</div>
+                          <span className={styles.mobileModelTag} aria-hidden="true">
+                            {bike.name.replace('Yamaha ', '')}
+                          </span>
+                          <div className={styles.valMainText}>{val.main}</div>
                           {val.note && <span className={styles.valNote}>* {val.note}</span>}
                         </td>
                       );
@@ -633,7 +647,10 @@ export const BikeCompareMatrix: React.FC = () => {
                           key={bike.id}
                           className={`${styles.valCell} ${highlightDiff && isDiff ? styles.diffVal : ''}`}
                         >
-                          <div>{val.main}</div>
+                          <span className={styles.mobileModelTag} aria-hidden="true">
+                            {bike.name.replace('Yamaha ', '')}
+                          </span>
+                          <div className={styles.valMainText}>{val.main}</div>
                           {val.note && <span className={styles.valNote}>* {val.note}</span>}
                         </td>
                       );
@@ -673,7 +690,10 @@ export const BikeCompareMatrix: React.FC = () => {
                           key={bike.id}
                           className={`${styles.valCell} ${highlightDiff && isDiff ? styles.diffVal : ''}`}
                         >
-                          <div>{val.main}</div>
+                          <span className={styles.mobileModelTag} aria-hidden="true">
+                            {bike.name.replace('Yamaha ', '')}
+                          </span>
+                          <div className={styles.valMainText}>{val.main}</div>
                           {val.note && <span className={styles.valNote}>* {val.note}</span>}
                         </td>
                       );

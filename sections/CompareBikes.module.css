@@ -1,34 +1,90 @@
 .section {
-  padding: 6rem 2rem;
-  background-color: var(--color-white);
-  id: compare;
+  padding: 6.5rem 0;
+  background-color: var(--color-obsidian-950, #05070c);
+  position: relative;
+  overflow: hidden;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .container {
-  max-width: 1400px;
+  max-width: 1360px;
   margin: 0 auto;
+  padding: 0 2rem;
+  position: relative;
+  z-index: 2;
+}
+
+.bgGlow {
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 900px;
+  height: 500px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(0, 32, 194, 0.18) 0%,
+    transparent 70%
+  );
+  filter: blur(80px);
+  pointer-events: none;
+}
+
+.controlsBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+  flex-wrap: wrap;
+  gap: 1rem;
 }
 
 .toggleRow {
   display: flex;
-  justify-content: flex-end;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 2rem;
+  gap: 10px;
+  background: rgba(14, 18, 29, 0.7);
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-full, 9999px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .switchLabel {
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   font-weight: 600;
-  color: var(--color-black);
+  color: #cbd5e1;
+}
+
+.diffCheckbox {
+  width: 18px;
+  height: 18px;
+  accent-color: #00e5ff;
+  cursor: pointer;
+}
+
+.directCompareLink {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #00e5ff;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: color 0.2s ease;
+}
+
+.directCompareLink:hover {
+  color: #ffffff;
 }
 
 .tableWrapper {
   overflow-x: auto;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--color-gray-200);
-  box-shadow: var(--shadow-md);
-  background-color: var(--color-white);
+  border-radius: var(--radius-xl, 16px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(14, 18, 29, 0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
 }
 
 .table {
@@ -37,58 +93,183 @@
   text-align: left;
 }
 
-.table th, .table td {
-  padding: 1.2rem 1.5rem;
-  border-bottom: 1px solid var(--color-gray-100);
-}
-
 .stickyHeader {
   position: sticky;
-  top: 80px;
-  background-color: var(--color-dark);
-  color: var(--color-white);
-  z-index: 100;
+  top: 72px;
+  background: rgba(10, 14, 23, 0.95);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  z-index: 20;
+}
+
+.specHeaderCorner {
+  padding: 1.75rem 1.5rem;
+  width: 22%;
+  background: rgba(6, 9, 15, 0.95);
+  vertical-align: bottom;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.cornerHeading {
+  font-family: var(--font-heading);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #00e5ff;
+  margin-bottom: 0.35rem;
+}
+
+.cornerSubtext {
+  font-size: 0.75rem;
+  color: #94a3b8;
+  line-height: 1.4;
 }
 
 .bikeHeaderCell {
-  width: 28%;
+  width: 26%;
+  padding: 1.75rem 1.5rem;
+  text-align: center;
+  vertical-align: top;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  transition: background 0.2s ease;
+}
+
+.bikeHeaderCell:last-child {
+  border-right: none;
+}
+
+.modelSelect {
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  margin-bottom: 1.25rem;
+  border-radius: var(--radius-md, 8px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background-color: #0b101d;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.85rem;
+  outline: none;
+  cursor: pointer;
+  text-align: center;
+  transition: border-color 0.2s ease;
+}
+
+.modelSelect:hover, .modelSelect:focus {
+  border-color: #00e5ff;
+}
+
+.modelSelect option {
+  background-color: #0b101d;
+  color: #ffffff;
+}
+
+.bikeImgContainer {
+  width: 100%;
+  height: 160px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1rem;
 }
 
 .headerBikeImg {
-  width: 100px;
-  height: 60px;
-  object-fit: cover;
-  border-radius: var(--radius-sm);
-  margin-bottom: 8px;
+  max-width: 100%;
+  max-height: 150px;
+  object-fit: contain;
+  filter: drop-shadow(0 15px 25px rgba(0, 0, 0, 0.8));
+  transition: transform 0.3s ease;
+}
+
+.headerBikeImg:hover {
+  transform: scale(1.05);
 }
 
 .headerBikeName {
-  font-size: 1.1rem;
+  font-family: var(--font-heading);
+  font-size: 1.2rem;
   font-weight: 800;
+  color: #ffffff;
+  margin-bottom: 0.35rem;
+  text-align: center;
 }
 
 .headerPrice {
   font-family: var(--font-heading);
-  font-size: 0.95rem;
-  color: var(--color-royal-blue);
-  font-weight: 700;
+  font-size: 1.1rem;
+  color: #00e5ff;
+  font-weight: 800;
+  text-align: center;
+}
+
+.headerPriceNote {
+  font-size: 0.68rem;
+  color: #94a3b8;
+  margin-top: 0.2rem;
+  text-align: center;
 }
 
 .specNameCell {
+  padding: 1.1rem 1.5rem;
   font-weight: 700;
-  color: var(--color-gray-500);
-  font-size: 0.85rem;
+  color: #94a3b8;
+  font-size: 0.8rem;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  background-color: var(--color-light-gray);
-  width: 16%;
+  letter-spacing: 0.06em;
+  background: rgba(8, 12, 20, 0.85);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.specValueCell {
+  padding: 1.1rem 1.5rem;
+  font-size: 0.9rem;
+  color: #e2e8f0;
+  font-weight: 600;
+  text-align: center;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.specValueCell:last-child {
+  border-right: none;
 }
 
 .diffRow {
-  background-color: rgba(35, 59, 255, 0.05);
+  background: rgba(0, 32, 194, 0.12);
 }
 
 .diffValue {
-  color: var(--color-royal-blue);
+  color: #00e5ff;
   font-weight: 800;
+}
+
+.ctaRowCell {
+  padding: 1.5rem;
+  text-align: center;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(8, 12, 20, 0.9);
+}
+
+.ctaRowCell:last-child {
+  border-right: none;
+}
+
+.viewDetailsBtn {
+  font-size: 0.82rem !important;
+  width: 100%;
+}
+
+@media (max-width: 900px) {
+  .section {
+    padding: 4.5rem 0;
+  }
+  .bikeHeaderCell, .specValueCell {
+    min-width: 220px;
+  }
+  .specHeaderCorner, .specNameCell {
+    min-width: 160px;
+  }
 }

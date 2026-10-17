@@ -1,332 +1,49 @@
 'use client';
-
-import React, { useState } from 'react';
+import { useId,useMemo,useState,type ReactNode } from 'react';
+import { signOutAction } from '@/app/login/actions';
+import InviteStaffForm from './InviteStaffForm';
+import OwnerActionForm from './OwnerActionForm';
+import { createArticleAction,createAppointmentAction,createInventoryAction,exportOwnerReportAction,saveShowroomSettingsAction,updateAppointmentAction,updateArticleStatusAction,updateInventoryAction,updateLeadStatusAction,updateStaffAccessAction } from './actions';
 import styles from './OwnerDashboard.module.css';
-import { useApp } from '@/context/AppContext';
-import { Navbar } from '@/layouts/Navbar';
-import { Footer } from '@/layouts/Footer';
-import {
-  FiUsers,
-  FiDollarSign,
-  FiFileText,
-  FiCheckCircle,
-  FiThumbsUp
-} from 'react-icons/fi';
 
-export default function OwnerDashboardView() {
-  const {
-    currentUser,
-    inquiries,
-    updateInquiryStatus,
-    financials,
-    customerStats,
-    addBlog
-  } = useApp();
+type Section ='overview'|'leads'|'inventory'|'service'|'content'|'staff'|'reports'|'settings';
+type Lead ={id:string;customer_name:string;email:string|null;phone:string;interest:string;source:string;status:string;created_at:string};
+type Inventory={id:string;model:string;variant:string;color:string;stock_code:string;quantity:number;indicative_price:number|null;status:string;updated_at:string};
+type Appointment={id:string;customer_name:string;phone:string;model:string;service_date:string;service_slot:string;status:string;notes:string|null};
+type Article={id:string;title:string;slug:string;excerpt:string|null;content:string;category:string;status:string;author_name:string;created_at:string};
+type Staff={id:string;email:string;full_name:string|null;role:string;is_active:boolean;created_at:string};
+type Settings={display_name:string;contact_email:string|null;contact_phone:string|null;address:string|null;opening_hours:string|null};
+type Props={profile:{id:string;email:string;full_name:string|null;role:string};configured:boolean;leads:Lead[];inventory:Inventory[];appointments:Appointment[];articles:Article[];staff:Staff[];settings:Settings|null;loadError?:string};
+const nav:{id:Section;label:string;glyph:string}[]=[{id:'overview',label:'Overview',glyph:'◫'},{id:'leads',label:'Sales & leads',glyph:'◎'},{id:'inventory',label:'Vehicle inventory',glyph:'▦'},{id:'service',label:'Service operations',glyph:'◷'},{id:'content',label:'Website content',glyph:'▤'},{id:'staff',label:'Staff & access',glyph:'♙'},{id:'reports',label:'Reports & export',glyph:'▥'},{id:'settings',label:'Showroom settings',glyph:'⚙'}];
+const money=(n:number|null|undefined)=>n==null?'—':new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(n);
+const fmt=(v:string)=>{const d=new Date(v);return Number.isNaN(d.getTime())?v:d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});};
+function Field({label,name,type='text',required=false,defaultValue,placeholder,help}:{label:string;name:string;type?:string;required?:boolean;defaultValue?:string|number;placeholder?:string;help?:string}){const id=useId();return <div className={styles.field}><label htmlFor={id}>{label}{required?' *':''}</label><input id={id} name={name} type={type} required={required} defaultValue={defaultValue??''} placeholder={placeholder} maxLength={type==='number'||type==='date'?undefined:500}/>{help&&<small>{help}</small>}</div>;}
+function SelectField({label,name,options,defaultValue}:{label:string;name:string;options:{value:string;label:string}[];defaultValue?:string}){const id=useId();return <div className={styles.field}><label htmlFor={id}>{label}</label><select id={id} name={name} defaultValue={defaultValue??options[0]?.value}>{options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select></div>;}
+function Panel({title,description,children,action}:{title:string;description?:string;children:ReactNode;action?:ReactNode}){const id=useId();return <section className={styles.panel} aria-labelledby={id}><div className={styles.panelHeader}><div><h2 id={id}>{title}</h2>{description&&<p>{description}</p>}</div>{action}</div>{children}</section>;}
+function Empty({title,description}:{title:string;description:string}){return <div className={styles.emptyState}><span aria-hidden="true">◇</span><h3>{title}</h3><p>{description}</p></div>;}
+function SearchBox({value,onChange,label}:{value:string;onChange:(v:string)=>void;label:string}){const id=useId();return <div className={styles.searchBox}><label htmlFor={id}>{label}</label><input id={id} type="search" value={value} onChange={e=>onChange(e.target.value)} placeholder="Search stored records…"/></div>;}
+function Pill({value}:{value:string}){return <span className={styles.statusPill} data-status={value}>{value.replaceAll('_',' ')}</span>;}
+function Metric({label,value,detail,glyph}:{label:string;value:number;detail:string;glyph:string}){return <article className={styles.metricCard}><div className={styles.metricTop}><span>{label}</span><span className={styles.metricGlyph} aria-hidden="true">{glyph}</span></div><strong className={styles.metricValue}>{value.toLocaleString('en-IN')}</strong><small>{detail}</small></article>;}
 
-  const [blogTitle, setBlogTitle] = useState('');
-  const [blogExcerpt, setBlogExcerpt] = useState('');
-  const [blogContent, setBlogContent] = useState('');
-  const [authorType, setAuthorType] = useState<'Dealer Owner' | 'Yamaha Official'>('Dealer Owner');
-  const [blogCategory, setBlogCategory] = useState<'Official Release' | 'Maintenance Guide' | 'Showroom News'>('Showroom News');
-  const [postSuccess, setPostSuccess] = useState(false);
-
-  // Inquiries breakdowns
-  const bikeInquiriesCount = inquiries.filter(i => i.type === 'Bike Buying').length;
-  const testDriveCount = inquiries.filter(i => i.type === 'Test Drive').length;
-  const sparePartsCount = inquiries.filter(i => i.type === 'Spare Parts').length;
-
-  const handlePublishBlog = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!blogTitle || !blogContent) return;
-
-    addBlog({
-      title: blogTitle,
-      slug: blogTitle.toLowerCase().replace(/\s+/g, '-'),
-      excerpt: blogExcerpt || blogContent.slice(0, 100) + '...',
-      content: blogContent,
-      authorName: authorType === 'Dealer Owner' ? 'Rajesh Sharma (Showroom Owner)' : 'Yamaha Official Headquarters',
-      authorType: authorType,
-      category: blogCategory,
-      imageUrl: 'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=800&q=80',
-      readTime: '4 min read'
-    });
-
-    setBlogTitle('');
-    setBlogExcerpt('');
-    setBlogContent('');
-    setPostSuccess(true);
-    setTimeout(() => setPostSuccess(false), 3000);
-  };
-
-  return (
-    <main style={{ minHeight: '100vh', background: '#080a0f' }}>
-      <Navbar />
-
-      <div className={styles.container}>
-        {/* Top Header */}
-        <div className={styles.topBar}>
-          <div className={styles.headerInfo}>
-            <h1>👑 Franchise Owner Command Center</h1>
-            <p>Real-time analytics, revenue metrics, customer satisfaction & showroom inquiry management</p>
-          </div>
-
-          <div className={styles.profilePill}>
-            <img
-              src={currentUser?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80'}
-              alt="Owner"
-              className={styles.avatar}
-            />
-            <div className={styles.profileText}>
-              <h4>{currentUser?.name || 'Rajesh Sharma'}</h4>
-              <span>Yamaha Franchise Owner (Blue Square Flagship)</span>
-            </div>
-          </div>
-        </div>
-
-        {/* 4 Metric Cards */}
-        <div className={styles.metricsGrid}>
-          {/* Card 1: Total Inquiries */}
-          <div className={styles.metricCard}>
-            <div className={styles.cardHeader}>
-              <span>Monthly Inquiries</span>
-              <div className={styles.metricIcon}><FiFileText size={18} /></div>
-            </div>
-            <h2 className={styles.val}>{inquiries.length} Inquiries</h2>
-            <div className={styles.subVal}>
-              🏍️ Bikes: {bikeInquiriesCount} | 🛣️ Drives: {testDriveCount} | ⚙️ Parts: {sparePartsCount}
-            </div>
-          </div>
-
-          {/* Card 2: Financial Revenue */}
-          <div className={styles.metricCard}>
-            <div className={styles.cardHeader}>
-              <span>Revenue (Aug 2026 YTD)</span>
-              <div className={styles.metricIcon}><FiDollarSign size={18} /></div>
-            </div>
-            <h2 className={styles.val}>₹{(financials.revenue / 100000).toFixed(2)} Lakhs</h2>
-            <div className={styles.subVal}>
-              Expenses: ₹{(financials.expenses / 100000).toFixed(2)} L | Net Profit: ₹{(financials.netProfit / 100000).toFixed(2)} L
-            </div>
-          </div>
-
-          {/* Card 3: Customers Breakdown */}
-          <div className={styles.metricCard}>
-            <div className={styles.cardHeader}>
-              <span>Customer Segmentation</span>
-              <div className={styles.metricIcon}><FiUsers size={18} /></div>
-            </div>
-            <h2 className={styles.val}>{customerStats.totalCustomers} Riders</h2>
-            <div className={styles.subVal}>
-              Regular: {customerStats.regularCustomersCount} (73%) | Occasional: {customerStats.sometimeCustomersCount} (27%)
-            </div>
-          </div>
-
-          {/* Card 4: Customer Ratings & Satisfaction */}
-          <div className={styles.metricCard}>
-            <div className={styles.cardHeader}>
-              <span>Customer Satisfaction</span>
-              <div className={styles.metricIcon}><FiThumbsUp size={18} /></div>
-            </div>
-            <h2 className={styles.val} style={{ color: '#00E676' }}>
-              {customerStats.satisfactionRate}% Happy
-            </h2>
-            <div className={styles.subVal}>
-              😊 Happy: {customerStats.happyCustomersCount} | 🙁 Dissatisfied: {customerStats.dissatisfiedCustomersCount}
-            </div>
-          </div>
-        </div>
-
-        {/* Section Grid: Table of Inquiries + Analytics Bar */}
-        <div className={styles.sectionGrid}>
-          {/* Inquiry Management Table */}
-          <div className={styles.cardBlock}>
-            <div className={styles.blockTitle}>
-              <span>📋 Live Customer Inquiries (Bikes, Test Rides & Spare Parts)</span>
-              <span style={{ fontSize: '0.8rem', color: '#5865f2', fontWeight: 600 }}>
-                {inquiries.length} Active Leads
-              </span>
-            </div>
-
-            <div style={{ overflowX: 'auto' }}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th>Customer Name</th>
-                    <th>Type</th>
-                    <th>Requested Model / Part</th>
-                    <th>Phone</th>
-                    <th>Date</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {inquiries.map((inq) => (
-                    <tr key={inq.id}>
-                      <td style={{ fontWeight: 700 }}>{inq.customerName}</td>
-                      <td>
-                        <span style={{
-                          fontSize: '0.75rem',
-                          fontWeight: 700,
-                          padding: '0.2rem 0.5rem',
-                          borderRadius: '4px',
-                          background: inq.type === 'Bike Buying' ? 'rgba(35,59,255,0.2)' : inq.type === 'Test Drive' ? 'rgba(0,230,118,0.2)' : 'rgba(255,171,0,0.2)',
-                          color: inq.type === 'Bike Buying' ? '#5865f2' : inq.type === 'Test Drive' ? '#00E676' : '#FFAB00'
-                        }}>
-                          {inq.type}
-                        </span>
-                      </td>
-                      <td style={{ maxWidth: '200px' }}>{inq.itemRequested}</td>
-                      <td>{inq.customerPhone}</td>
-                      <td style={{ fontSize: '0.8rem', color: '#a0aec0' }}>{inq.date}</td>
-                      <td>
-                        <select
-                          className={styles.statusSelect}
-                          value={inq.status}
-                          onChange={(e) => updateInquiryStatus(inq.id, e.target.value as any)}
-                        >
-                          <option value="New">🟡 New</option>
-                          <option value="In Progress">🔵 In Progress</option>
-                          <option value="Contacted">🟣 Contacted</option>
-                          <option value="Completed">🟢 Completed</option>
-                        </select>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Customer Satisfaction & Financial Split */}
-          <div className={styles.cardBlock}>
-            <div className={styles.blockTitle}>
-              <span>📊 Customer Feedback & Sentiment</span>
-            </div>
-
-            <div className={styles.barChartRow}>
-              <div className={styles.barLabel}>
-                <span>😊 Happy & Satisfied Customers</span>
-                <span style={{ color: '#00E676' }}>{customerStats.happyCustomersCount} (96%)</span>
-              </div>
-              <div className={styles.barTrack}>
-                <div className={styles.barFill} style={{ width: '96%', background: '#00E676' }}></div>
-              </div>
-            </div>
-
-            <div className={styles.barChartRow}>
-              <div className={styles.barLabel}>
-                <span>🙁 Dissatisfied Feedback</span>
-                <span style={{ color: '#FF5252' }}>{customerStats.dissatisfiedCustomersCount} (4%)</span>
-              </div>
-              <div className={styles.barTrack}>
-                <div className={styles.barFill} style={{ width: '4%', background: '#FF5252' }}></div>
-              </div>
-            </div>
-
-            <div className={styles.barChartRow} style={{ marginTop: '1.5rem' }}>
-              <div className={styles.barLabel}>
-                <span>⭐ Regular Repeat Customers</span>
-                <span style={{ color: '#5865f2' }}>73%</span>
-              </div>
-              <div className={styles.barTrack}>
-                <div className={styles.barFill} style={{ width: '73%', background: '#233BFF' }}></div>
-              </div>
-            </div>
-
-            <div className={styles.barChartRow}>
-              <div className={styles.barLabel}>
-                <span>🔄 Occasional / Sometime Visitors</span>
-                <span style={{ color: '#FFAB00' }}>27%</span>
-              </div>
-              <div className={styles.barTrack}>
-                <div className={styles.barFill} style={{ width: '27%', background: '#FFAB00' }}></div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Content Management System (CMS) for Adding Blogs */}
-        <div className={styles.cardBlock}>
-          <div className={styles.blockTitle}>
-            <span>✍️ Showroom Content & Blog Publisher (Owner & Yamaha Official)</span>
-          </div>
-
-          {postSuccess && (
-            <div style={{ padding: '0.85rem', background: 'rgba(0,230,118,0.15)', border: '1px solid #00E676', borderRadius: '10px', color: '#00E676', fontWeight: 700, marginBottom: '1rem' }}>
-              <FiCheckCircle size={16} style={{ marginRight: '6px' }} /> Article published successfully to Yamaha Blogs Hub!
-            </div>
-          )}
-
-          <form onSubmit={handlePublishBlog} className={styles.cmsForm}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-              <div>
-                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#cbd5e0' }}>Publish Author Persona</label>
-                <select
-                  className={styles.formSelect}
-                  value={authorType}
-                  onChange={(e) => setAuthorType(e.target.value as any)}
-                >
-                  <option value="Dealer Owner">👑 Showroom Owner Post (Rajesh Sharma)</option>
-                  <option value="Yamaha Official">🏢 Yamaha Official Corporate Release</option>
-                </select>
-              </div>
-
-              <div>
-                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#cbd5e0' }}>Blog Category</label>
-                <select
-                  className={styles.formSelect}
-                  value={blogCategory}
-                  onChange={(e) => setBlogCategory(e.target.value as any)}
-                >
-                  <option value="Showroom News">Showroom News & Events</option>
-                  <option value="Maintenance Guide">Dealer Maintenance Guide</option>
-                  <option value="Official Release">Yamaha Official Release</option>
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#cbd5e0' }}>Article Headline / Title</label>
-              <input
-                type="text"
-                className={styles.formInput}
-                placeholder="e.g. Complimentary Monsoon Maintenance Camp Announced at Blue Square"
-                value={blogTitle}
-                onChange={(e) => setBlogTitle(e.target.value)}
-                required
-              />
-            </div>
-
-            <div>
-              <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#cbd5e0' }}>Short Excerpt</label>
-              <input
-                type="text"
-                className={styles.formInput}
-                placeholder="Brief 1-line summary for article card preview..."
-                value={blogExcerpt}
-                onChange={(e) => setBlogExcerpt(e.target.value)}
-              />
-            </div>
-
-            <div>
-              <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#cbd5e0' }}>Full Article Body</label>
-              <textarea
-                className={styles.formTextarea}
-                placeholder="Write full article details, maintenance instructions, or official announcement..."
-                value={blogContent}
-                onChange={(e) => setBlogContent(e.target.value)}
-                required
-              />
-            </div>
-
-            <button type="submit" className={styles.publishBtn}>
-              Publish Article to Showroom Blog Feed
-            </button>
-          </form>
-        </div>
-      </div>
-
-      <Footer />
-    </main>
-  );
+export default function OwnerDashboardView(p:Props){
+ const [section,setSection]=useState<Section>('overview'),[query,setQuery]=useState(''),[report,setReport]=useState(''),[reportError,setReportError]=useState(''),[pending,setPending]=useState(false);
+ const today=new Date().toISOString().slice(0,10),newLeads=p.leads.filter(x=>x.status==='new').length,available=p.inventory.filter(x=>x.status==='available').reduce((n,x)=>n+x.quantity,0),upcoming=p.appointments.filter(x=>x.service_date>=today&&!['completed','cancelled'].includes(x.status)).length,published=p.articles.filter(x=>x.status==='published').length;
+ const filteredLeads=useMemo(()=>p.leads.filter(x=>[x.customer_name,x.email,x.phone,x.interest,x.status].some(v=>(v??'').toLowerCase().includes(query.toLowerCase()))),[p.leads,query]);
+ const filteredInventory=useMemo(()=>p.inventory.filter(x=>[x.model,x.variant,x.color,x.stock_code,x.status].some(v=>(v??'').toLowerCase().includes(query.toLowerCase()))),[p.inventory,query]);
+ async function exportReport(){setPending(true);setReport('');setReportError('');try{const r=await exportOwnerReportAction();if(r.error){setReportError(r.error);return;}const blob=new Blob([r.csv??''],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='yamaha-dms-owner-report-'+today+'.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);setReport('CSV report downloaded.');}catch{setReportError('Export could not be completed.');}finally{setPending(false);}}
+ const goto=(id:Section)=>{setSection(id);setQuery('');};
+ return <main className={styles.ownerMain}><a className={styles.skipLink} href="#owner-main-content">Skip to dashboard content</a><div className={styles.appShell}>
+ <aside className={styles.sidebar} aria-label="Owner dashboard"><a className={styles.brand} href="/"><span className={styles.brandMark} aria-hidden="true">Y</span><span><strong>YAMAHA DMS</strong><small>Owner workspace</small></span></a><nav className={styles.sideNav} aria-label="Owner sections"><p className={styles.navCaption}>MANAGEMENT</p>{nav.map(n=><button key={n.id} type="button" className={section===n.id?styles.navActive:styles.navButton} onClick={()=>goto(n.id)} aria-current={section===n.id?'page':undefined}><span className={styles.navGlyph} aria-hidden="true">{n.glyph}</span>{n.label}</button>)}</nav><div className={styles.sidebarBottom}><span className={styles.secureDot}/>Protected owner access<form action={signOutAction}><button type="submit" className={styles.signOutButton}>Sign out</button></form><a href="/">← Public showroom</a></div></aside>
+ <div className={styles.workspace}><header className={styles.topbar}><div><span className={styles.breadcrumb}>YAMAHA DMS / OWNER</span><p>Operations & business oversight</p></div><div className={styles.identity}><span className={styles.avatar} aria-hidden="true">{(p.profile.full_name||p.profile.email).slice(0,1).toUpperCase()}</span><span><strong>{p.profile.full_name||'Showroom Owner'}</strong><small>{p.profile.email}</small></span><span className={styles.rolePill}>OWNER</span></div></header>
+ <div className={styles.mainContent} id="owner-main-content" tabIndex={-1}><div className={styles.pageHeading}><div><p className={styles.eyebrow}>OWNER COMMAND CENTER</p><h1>{nav.find(x=>x.id===section)?.label}</h1><p>Manage showroom operations with server-verified owner permissions.</p></div>{section==='reports'&&<button type="button" className={styles.primaryButton} onClick={exportReport} disabled={pending}>{pending?'Preparing…':'Export CSV report'}</button>}</div>
+ {!p.configured&&<div className={styles.warning} role="status"><strong>Owner data services need configuration</strong><p>Management records require the server-only <code>SUPABASE_SERVICE_ROLE_KEY</code>. Set it in the trusted server environment. Never use a dummy login or expose this key to the browser.</p></div>}{p.loadError&&<div className={styles.warning} role="alert"><strong>Some records could not be loaded</strong><p>{p.loadError}</p></div>}
+ {section==='overview'&&<><div className={styles.welcomeStrip}><div><strong><span className={styles.liveMark}/>Owner access verified</strong><p>Metrics reflect stored records only. Empty data is never replaced with demo figures.</p></div><span className={styles.dateChip}>{fmt(today)}</span></div><div className={styles.metricsGrid}><Metric label="New sales leads" value={newLeads} detail={p.leads.length+' stored leads'} glyph="◎"/><Metric label="Available vehicle units" value={available} detail={p.inventory.length+' stock records'} glyph="▦"/><Metric label="Upcoming service bookings" value={upcoming} detail={p.appointments.length+' appointments'} glyph="◷"/><Metric label="Published articles" value={published} detail={p.articles.length+' content records'} glyph="▤"/></div><div className={styles.twoColumns}><Panel title="Recent sales leads" description="Newest stored leads" action={<button className={styles.subtleButton} onClick={()=>goto('leads')}>View all →</button>}>{p.leads.length===0?<Empty title="No sales leads yet" description="Website enquiries appear after the public enquiry workflow is connected."/>:<div className={styles.listStack}>{[...p.leads].sort((a,b)=>b.created_at.localeCompare(a.created_at)).slice(0,5).map(x=><div key={x.id} className={styles.listRow}><span className={styles.listAvatar}>{x.customer_name.slice(0,1).toUpperCase()}</span><div className={styles.rowGrow}><strong>{x.customer_name}</strong><small>{x.interest} · {fmt(x.created_at)}</small></div><Pill value={x.status}/></div>)}</div>}</Panel><Panel title="Readiness checklist" description="Owner workspace setup"><ul className={styles.checkList}><li><span>✓</span><div><strong>Server-verified owner role</strong><small>Active profile checked on server</small></div></li><li><span>{p.configured?'✓':'!'}</span><div><strong>Management data service</strong><small>{p.configured?'Configured':'Server key required'}</small></div></li><li><span>•</span><div><strong>Public workflow integration</strong><small>Connect public enquiry and service forms</small></div></li><li><span>•</span><div><strong>Data quality</strong><small>Only verified operational records are counted</small></div></li></ul></Panel></div></>}
+ {section==='leads'&&<Panel title="Sales leads" description="Review incoming interest and update lead status"><SearchBox value={query} onChange={setQuery} label="Search leads"/>{filteredLeads.length===0?<Empty title="No matching leads" description="Leads appear after the enquiry workflow is connected."/>:<div className={styles.tableWrap}><table className={styles.dataTable}><caption>Sales lead records</caption><thead><tr><th>Customer</th><th>Interest</th><th>Contact</th><th>Created</th><th>Status</th></tr></thead><tbody>{filteredLeads.map(x=><tr key={x.id}><td><strong>{x.customer_name}</strong><small>{x.email||'No email'}</small></td><td>{x.interest}</td><td>{x.phone}</td><td>{fmt(x.created_at)}</td><td><OwnerActionForm action={updateLeadStatusAction} submitLabel="Update" className={styles.inlineForm}><input type="hidden" name="id" value={x.id}/><SelectField label={'Status for '+x.customer_name} name="status" defaultValue={x.status} options={[{value:'new',label:'New'},{value:'contacted',label:'Contacted'},{value:'qualified',label:'Qualified'},{value:'converted',label:'Converted'},{value:'closed',label:'Closed'}]}/></OwnerActionForm></td></tr>)}</tbody></table></div>}</Panel>}
+ {section==='inventory'&&<div className={styles.twoColumns}><Panel title="Add vehicle stock" description="Store a verified unit or stock line"><OwnerActionForm action={createInventoryAction} submitLabel="Add inventory"><Field label="Model" name="model" required placeholder="e.g. R15M"/><Field label="Variant / trim" name="variant" placeholder="Verified variant"/><Field label="Colour" name="color" placeholder="OEM colour label"/><Field label="Unique stock code" name="stock_code" required/><Field label="Quantity" name="quantity" type="number" required defaultValue={0}/><Field label="Indicative ex-showroom price (₹)" name="indicative_price" type="number" help="Optional; not a final on-road price."/></OwnerActionForm></Panel><Panel title="Vehicle inventory" description="Search stock and update status"><SearchBox value={query} onChange={setQuery} label="Search inventory"/>{filteredInventory.length===0?<Empty title="No stock records" description="Add verified stock. This is not live Yamaha dealership stock."/>:<div className={styles.tableWrap}><table className={styles.dataTable}><caption>Vehicle inventory records</caption><thead><tr><th>Vehicle</th><th>Qty</th><th>Price</th><th>Status / quantity</th></tr></thead><tbody>{filteredInventory.map(x=><tr key={x.id}><td><strong>{x.model}</strong><small>{[x.variant,x.color].filter(Boolean).join(' · ')}</small><small>{x.stock_code}</small></td><td>{x.quantity}</td><td>{money(x.indicative_price)}</td><td><OwnerActionForm action={updateInventoryAction} submitLabel="Save" className={styles.inlineForm}><input type="hidden" name="id" value={x.id}/><Field label={'Quantity for '+x.stock_code} name="quantity" type="number" required defaultValue={x.quantity}/><SelectField label={'Status for '+x.stock_code} name="status" defaultValue={x.status} options={[{value:'available',label:'Available'},{value:'reserved',label:'Reserved'},{value:'sold',label:'Sold'},{value:'inactive',label:'Inactive'}]}/></OwnerActionForm></td></tr>)}</tbody></table></div>}</Panel></div>}
+ {section==='service'&&<div className={styles.twoColumns}><Panel title="Create service appointment" description="Owner-entered appointment; not a customer booking confirmation"><OwnerActionForm action={createAppointmentAction} submitLabel="Create appointment"><Field label="Customer name" name="customer_name" required/><Field label="Phone" name="phone" required/><Field label="Vehicle model" name="model" required/><Field label="Service date" name="service_date" type="date" required/><SelectField label="Service slot" name="service_slot" options={['10:00-11:00','11:00-12:00','12:00-13:00','13:00-14:00','14:00-15:00','15:00-16:00','16:00-17:00','17:00-18:00'].map(x=>({value:x,label:x.replace('-',' – ')}))}/><Field label="Notes" name="notes"/></OwnerActionForm></Panel><Panel title="Service schedule" description="Track service workflow">{p.appointments.length===0?<Empty title="No service appointments" description="Appointments appear when entered by an authorized owner or connected booking workflow."/>:<div className={styles.tableWrap}><table className={styles.dataTable}><caption>Service appointment records</caption><thead><tr><th>Customer / vehicle</th><th>Date / slot</th><th>Status</th></tr></thead><tbody>{p.appointments.map(x=><tr key={x.id}><td><strong>{x.customer_name}</strong><small>{x.model} · {x.phone}</small></td><td>{fmt(x.service_date)}<small>{x.service_slot}</small></td><td><OwnerActionForm action={updateAppointmentAction} submitLabel="Update" className={styles.inlineForm}><input type="hidden" name="id" value={x.id}/><SelectField label={'Appointment status for '+x.customer_name} name="status" defaultValue={x.status} options={[{value:'requested',label:'Requested'},{value:'confirmed',label:'Confirmed'},{value:'in_progress',label:'In progress'},{value:'completed',label:'Completed'},{value:'cancelled',label:'Cancelled'}]}/></OwnerActionForm></td></tr>)}</tbody></table></div>}</Panel></div>}
+ {section==='content'&&<div className={styles.twoColumns}><Panel title="Create website article" description="Save a draft or publish owner-authored content"><OwnerActionForm action={createArticleAction} submitLabel="Save article"><Field label="Headline" name="title" required/><Field label="Short excerpt" name="excerpt"/><SelectField label="Category" name="category" options={[{value:'Showroom News',label:'Showroom news'},{value:'Maintenance Guide',label:'Maintenance guide'},{value:'Official Release',label:'Official release (verify source)'}]}/><SelectField label="Publication" name="status" options={[{value:'draft',label:'Save as draft'},{value:'published',label:'Publish now'}]}/><div className={styles.field}><label htmlFor="owner-article-content">Article body *</label><textarea id="owner-article-content" name="content" rows={8} required maxLength={20000}/></div><p className={styles.mutedNote}>Do not claim Yamaha corporate authorship or publish unverified official releases. The public blog still requires integration with this content store.</p></OwnerActionForm></Panel><Panel title="Article library" description="Manage saved articles">{p.articles.length===0?<Empty title="No articles saved" description="Articles will be stored here for later public-site integration."/>:<div className={styles.listStack}>{p.articles.map(x=><div className={styles.articleRow} key={x.id}><div className={styles.rowGrow}><strong>{x.title}</strong><small>{x.category} · {fmt(x.created_at)} · {x.author_name}</small></div><OwnerActionForm action={updateArticleStatusAction} submitLabel="Save status" className={styles.inlineForm}><input type="hidden" name="id" value={x.id}/><SelectField label={'Publication status for '+x.title} name="status" defaultValue={x.status} options={[{value:'draft',label:'Draft'},{value:'published',label:'Published'},{value:'archived',label:'Archived'}]}/></OwnerActionForm></div>)}</div>}</Panel></div>}
+ {section==='staff'&&<div className={styles.twoColumns}><Panel title="Invite owner-managed staff" description="Only owners can provision staff"><InviteStaffForm/></Panel><Panel title="Staff access" description="Manage active staff profiles and roles">{p.staff.filter(x=>x.role!=='owner').length===0?<Empty title="No staff accounts" description="Invited Sales Consultants and Service Advisors will appear here."/>:<div className={styles.listStack}>{p.staff.filter(x=>x.role!=='owner').map(x=><div className={styles.articleRow} key={x.id}><div className={styles.rowGrow}><strong>{x.full_name||x.email}</strong><small>{x.email} · {x.role.replaceAll('_',' ')}</small></div><OwnerActionForm action={updateStaffAccessAction} submitLabel="Save access" className={styles.inlineForm}><input type="hidden" name="id" value={x.id}/><SelectField label={'Access for '+x.email} name="status" defaultValue={x.is_active?'active':'inactive'} options={[{value:'active',label:'Active'},{value:'inactive',label:'Inactive'}]}/></OwnerActionForm></div>)}</div>}<p className={styles.mutedNote}>Deactivation blocks subsequent server-verified actions. Revoke sessions separately for urgent access termination.</p></Panel></div>}
+ {section==='reports'&&<Panel title="Owner reports" description="Export stored leads, stock, appointments, articles and staff"><div className={styles.reportIntro}><div><strong>Operational CSV export</strong><p>Includes customer contact fields. Store downloaded reports securely.</p></div><button type="button" className={styles.primaryButton} onClick={exportReport} disabled={pending}>{pending?'Preparing…':'Download CSV'}</button></div>{report&&<p role="status" className={styles.successText}>{report}</p>}{reportError&&<p role="alert" className={styles.errorText}>{reportError}</p>}</Panel>}
+ {section==='settings'&&<div className={styles.twoColumns}><Panel title="Showroom profile" description="Edit showroom display details"><OwnerActionForm action={saveShowroomSettingsAction} submitLabel="Save settings"><Field label="Display name" name="display_name" required defaultValue={p.settings?.display_name||'Yamaha Showroom'}/><Field label="Contact email" name="contact_email" type="email" defaultValue={p.settings?.contact_email||''}/><Field label="Contact phone" name="contact_phone" defaultValue={p.settings?.contact_phone||''}/><Field label="Address" name="address" defaultValue={p.settings?.address||''}/><Field label="Opening hours" name="opening_hours" defaultValue={p.settings?.opening_hours||''}/><p className={styles.mutedNote}>Verify owner-provided details before publishing them. Settings do not assert Yamaha franchise authorization.</p></OwnerActionForm></Panel><Panel title="Access & audit" description="Account security"><div className={styles.securityCard}><strong>Server-verified owner</strong><p>{p.profile.email}</p><p>Role: <code>{p.profile.role}</code>. Role is read from the protected profile table.</p><p>Supported management actions record audit events when the data service is configured.</p></div></Panel></div>}
+ </div><footer className={styles.footer}><span>Yamaha DMS · Owner workspace</span><span>Management records only · verify data before external use</span></footer></div></div></main>;
 }

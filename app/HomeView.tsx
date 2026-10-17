@@ -3,12 +3,10 @@
 import React, { useState } from 'react';
 import { Navbar } from '@/layouts/Navbar';
 import { HeroSection } from '@/sections/HeroSection';
-import { BikeCategories } from '@/sections/BikeCategories';
-import { FeaturedBikes } from '@/sections/FeaturedBikes';
-import { BikeDetailPreview } from '@/sections/BikeDetailPreview';
-import { BikeChooser } from '@/sections/BikeChooser';
+import styles from './HomeView.module.css';
+import { FlagshipShowcase } from '@/sections/FlagshipShowcase';
+import { BuyersGuideSection } from '@/sections/BuyersGuideSection';
 import { FinanceCalculator } from '@/sections/FinanceCalculator';
-import { ServicesSection } from '@/sections/ServicesSection';
 import { AccessoriesCarousel } from '@/sections/AccessoriesCarousel';
 import { CompareBikes } from '@/sections/CompareBikes';
 import { Testimonials } from '@/sections/Testimonials';
@@ -33,68 +31,56 @@ export default function HomeView() {
   };
 
   return (
-    <main style={{ minHeight: '100vh', position: 'relative' }}>
+    <main className={styles.mainWrapper}>
       {/* Custom Cursor */}
       <CustomCursor />
 
       {/* Header Navigation */}
       <Navbar onOpenTestRide={() => handleOpenTestRide()} />
 
-      {/* Hero Section */}
+      {/* Cinematic Hero Stage */}
       <HeroSection
         onExploreClick={() => {
-          const el = document.getElementById('categories');
+          const el = document.getElementById('showcase');
           el?.scrollIntoView({ behavior: 'smooth' });
         }}
         onBookRideClick={() => handleOpenTestRide()}
       />
 
-      {/* Bike Categories */}
-      <BikeCategories onSelectBike={(b) => setSelectedBike(b)} />
-
-      {/* Featured Bikes */}
-      <FeaturedBikes
+      {/* Flagship Model Showcase (Consolidated Digital Showroom Pedestal) */}
+      <FlagshipShowcase
         onSelectBike={(b) => setSelectedBike(b)}
         onBookNow={(b) => handleOpenTestRide(b)}
       />
 
-      {/* Bike Detail Preview */}
-      <BikeDetailPreview
-        selectedBike={selectedBike}
-        onBookRide={(b) => handleOpenTestRide(b)}
-      />
+      {/* Buyer's Guide & Ownership Advantage Section */}
+      <BuyersGuideSection />
 
-      {/* Choose Your Bike Stagger Slider */}
-      <BikeChooser onSelectBike={(b) => setSelectedBike(b)} />
-
-      {/* Finance EMI Calculator */}
-      <FinanceCalculator />
-
-      {/* Ownership Services */}
-      <ServicesSection />
-
-      {/* Official Accessories */}
-      <AccessoriesCarousel />
-
-      {/* Side by Side Specs Comparison */}
+      {/* Side by Side Performance Comparison Matrix */}
       <CompareBikes />
 
-      {/* Customer Testimonials */}
-      <Testimonials />
+      {/* Finance EMI Estimation Suite */}
+      <FinanceCalculator />
 
-      {/* Pinterest Lightbox Gallery */}
+      {/* Official Apparel & Accessories */}
+      <AccessoriesCarousel />
+
+      {/* Showroom Moments & Photography Gallery */}
       <GallerySection />
 
-      {/* Showroom Location & Facility */}
+      {/* Customer Feedback & Delivery Moments (Verified Disclosures) */}
+      <Testimonials />
+
+      {/* Showroom Location, Facilities & Directions */}
       <DealerLocator />
 
-      {/* FAQ Accordion */}
+      {/* Ownership & Model FAQs */}
       <FAQSection />
 
-      {/* Luxury Footer */}
+      {/* Luxury Showroom Footer */}
       <Footer />
 
-      {/* Interactive Reservation Modal */}
+      {/* Test Ride Reservation Modal */}
       <Modal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}

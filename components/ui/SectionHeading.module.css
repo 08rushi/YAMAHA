@@ -4,6 +4,33 @@
   margin: 0 auto 3.5rem auto;
 }
 
+.alignLeft {
+  text-align: left;
+  margin: 0 0 3.5rem 0;
+  max-width: 780px;
+}
+
+.alignSplit {
+  text-align: left;
+  margin: 0 0 3.5rem 0;
+  max-width: 1400px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 2rem;
+  flex-wrap: wrap;
+}
+
+.textGroup {
+  flex: 1;
+}
+
+.actionGroup {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
 .badge {
   display: inline-block;
   padding: 6px 16px;
@@ -11,10 +38,16 @@
   font-weight: 700;
   letter-spacing: 0.15em;
   text-transform: uppercase;
-  color: var(--color-royal-blue);
-  background-color: rgba(35, 59, 255, 0.08);
+  color: var(--color-royal-blue, #0020c2);
+  background-color: rgba(0, 32, 194, 0.08);
   border-radius: var(--radius-full);
   margin-bottom: 12px;
+}
+
+.badgeLight {
+  color: var(--color-racing-blue-hover, #1e3fff);
+  background-color: rgba(30, 63, 255, 0.12);
+  border: 1px solid rgba(30, 63, 255, 0.25);
 }
 
 .title {
@@ -23,12 +56,22 @@
   line-height: 1.15;
   color: var(--color-black);
   margin-bottom: 12px;
+  letter-spacing: -0.03em;
+}
+
+.titleLight {
+  color: var(--color-white, #ffffff) !important;
 }
 
 .subtitle {
-  font-size: 1.1rem;
+  font-size: 1.05rem;
   color: var(--color-gray-500);
   font-weight: 400;
+  line-height: 1.6;
+}
+
+.subtitleLight {
+  color: rgba(255, 255, 255, 0.72) !important;
 }
 
 @media (max-width: 768px) {
@@ -37,5 +80,10 @@
   }
   .subtitle {
     font-size: 0.95rem;
+  }
+  .alignSplit {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.5rem;
   }
 }

@@ -1,7 +1,6 @@
 .section {
-  padding: 6rem 2rem;
-  background-color: var(--color-white);
-  id: services;
+  padding: 5rem 2rem;
+  background-color: #080a0f;
 }
 
 .container {
@@ -16,10 +15,10 @@
 }
 
 .serviceCard {
-  background-color: var(--color-light-gray);
+  background-color: #121622;
   border-radius: var(--radius-lg);
   padding: 2.5rem;
-  border: 1px solid var(--color-gray-100);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   transition: all var(--transition-normal);
   display: flex;
   flex-direction: column;
@@ -27,18 +26,19 @@
 }
 
 .serviceCard:hover {
-  background-color: var(--color-black);
-  color: var(--color-white);
+  background-color: #182030;
+  border-color: rgba(35, 59, 255, 0.4);
   transform: translateY(-8px);
-  box-shadow: var(--shadow-lg);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
 }
 
 .iconBox {
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background-color: var(--color-royal-blue);
-  color: var(--color-white);
+  background-color: rgba(35, 59, 255, 0.2);
+  border: 1px solid rgba(35, 59, 255, 0.4);
+  color: #5865f2;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -48,24 +48,27 @@
 
 .serviceCard:hover .iconBox {
   transform: scale(1.1);
+  background-color: #233bff;
+  color: #ffffff;
 }
 
 .title {
   font-size: 1.35rem;
   font-weight: 800;
   margin-bottom: 0.8rem;
+  color: #ffffff !important;
 }
 
 .desc {
   font-size: 0.95rem;
-  color: var(--color-gray-500);
+  color: #94a3b8;
   line-height: 1.6;
   margin-bottom: 2rem;
   transition: color 0.3s ease;
 }
 
 .serviceCard:hover .desc {
-  color: rgba(255, 255, 255, 0.7);
+  color: #cbd5e1;
 }
 
 .actionLink {
@@ -74,12 +77,13 @@
   gap: 8px;
   font-size: 0.9rem;
   font-weight: 700;
-  color: var(--color-royal-blue);
-  transition: gap 0.3s ease;
+  color: #5865f2;
+  transition: all 0.3s ease;
+  text-decoration: none;
 }
 
 .serviceCard:hover .actionLink {
-  color: var(--color-white);
+  color: #8da4ff;
 }
 
 .serviceCard:hover .actionLink:hover {
@@ -93,7 +97,14 @@
 }
 
 @media (max-width: 640px) {
+  .section {
+    padding: 3rem 1rem;
+  }
+  .serviceCard {
+    padding: 1.5rem 1.25rem;
+  }
   .grid {
     grid-template-columns: 1fr;
+    gap: 1.25rem;
   }
 }
