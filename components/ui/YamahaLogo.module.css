@@ -20,10 +20,10 @@
 }
 
 .brandSub {
-  font-size: 0.55rem;
+  font-size: 0.45rem;
   font-weight: 800;
   letter-spacing: 0.2em;
   color: var(--color-royal-blue);
   text-transform: uppercase;
-  margin-top: 2px;
+  margin-top: 4px;
 }

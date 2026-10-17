@@ -2,6 +2,7 @@
   background-color: var(--color-obsidian-950, #05070c);
   min-height: 100vh;
   color: #ffffff;
+  overflow-x: hidden;
 }
 
 .noticeContainer {
@@ -37,4 +38,13 @@
 
 .slotCheckerWrapper {
   padding: 2rem 1.5rem;
+}
+
+@media (max-width: 480px) {
+  .noticeContainer {
+    padding: 0 1rem;
+  }
+  .slotCheckerWrapper {
+    padding: 1.5rem 1rem;
+  }
 }

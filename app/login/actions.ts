@@ -4,7 +4,6 @@ import { createClient } from '@supabase/supabase-js';
 import { redirect } from 'next/navigation';
 import { createSupabaseServerClient, isSupabaseConfigured } from '@/lib/supabase/server';
 import { dashboardPathForRole, getAuthenticatedProfile, type AccountRole } from '@/lib/auth/authorization';
-import { clearDemoSession, demoModeEnabled, setDemoSession } from '@/lib/auth/demo-session';
 
 export interface AuthActionState { error?: string; message?: string; }
 const genericSignInError = 'Unable to sign in with those details. Check your email and password, and ensure your account is active.';
@@ -88,19 +87,7 @@ export async function updatePasswordAction(_previous: AuthActionState, formData:
   redirect(dashboardPathForRole(profile.role));
 }
 
-export async function startDemoSessionAction(formData: FormData): Promise<void> {
-  if (!demoModeEnabled()) redirect('/login');
-  const role = String(formData.get('demo_role') ?? 'customer') as AccountRole;
-  const allowed: AccountRole[] = ['owner', 'sales_consultant', 'service_advisor', 'customer'];
-  const name = String(formData.get('demo_name') ?? '').trim().slice(0, 120) || 'Demo User';
-  const email = String(formData.get('demo_email') ?? '').trim().toLowerCase().slice(0, 254) || `demo-${role}@example.test`;
-  if (!allowed.includes(role) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) redirect('/login?demoError=details');
-  await setDemoSession({ role, name, email });
-  redirect(dashboardPathForRole(role));
-}
-
 export async function signOutAction(): Promise<void> {
-  await clearDemoSession();
   if (isSupabaseConfigured()) {
     const supabase = await createSupabaseServerClient();
     await supabase.auth.signOut();
@@ -110,7 +97,7 @@ export async function signOutAction(): Promise<void> {
 
 export async function inviteStaffAction(_previous: AuthActionState, formData: FormData): Promise<AuthActionState> {
   const caller = await getAuthenticatedProfile();
-  if (!caller || caller.role !== 'owner' || !caller.is_active || caller.id.startsWith('demo-')) return { error: 'Only a live, authenticated showroom owner can invite staff. Demo sessions cannot access staff administration.' };
+  if (!caller || caller.role !== 'owner' || !caller.is_active) return { error: 'Only an active showroom owner can invite staff.' };
   const email = String(formData.get('email') ?? '').trim().toLowerCase();
   const fullName = String(formData.get('full_name') ?? '').trim();
   const roleValue = String(formData.get('role') ?? '');

@@ -127,6 +127,9 @@
 }
 
 .slotCard {
+  width: 100%;
+  font: inherit;
+  color: inherit;
   padding: 0.65rem 0.85rem;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.08);

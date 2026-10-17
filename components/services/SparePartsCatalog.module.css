@@ -369,3 +369,13 @@
     right: 4px;
   }
 }
+
+@media (max-width: 640px) {
+  .container {
+    padding: 0 1rem;
+    margin: 2.5rem auto;
+  }
+  .searchBox {
+    min-width: 100%;
+  }
+}

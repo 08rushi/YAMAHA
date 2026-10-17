@@ -97,7 +97,14 @@
 }
 
 @media (max-width: 640px) {
+  .section {
+    padding: 3rem 1rem;
+  }
+  .serviceCard {
+    padding: 1.5rem 1.25rem;
+  }
   .grid {
     grid-template-columns: 1fr;
+    gap: 1.25rem;
   }
 }

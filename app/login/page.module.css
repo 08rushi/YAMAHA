@@ -24,5 +24,3 @@
 .textButton { border:0; background:transparent; color:#c5ceff; text-decoration:underline; text-underline-offset:3px; cursor:pointer; font:inherit; font-size:.82rem; }
 .publicLink { margin:1.5rem 0 0; text-align:center; font-size:.85rem; }
 .publicLink a { color:#c5ceff; }
-
-.demoAccess{margin-top:26px;padding:18px;border:1px solid #ead6d7;border-radius:12px;background:#fffafa}.demoEyebrow{font-size:10px!important;letter-spacing:.14em;font-weight:800;color:#c71920;margin:0 0 8px}.demoAccess h3{font-size:17px;margin:0 0 8px;color:#202832}.demoAccess>p:not(.demoEyebrow){font-size:12px;line-height:1.5;color:#69737d;margin:0 0 15px}.demoForm{display:grid;gap:11px}.demoForm label{display:grid;gap:6px;font-size:12px;font-weight:700;color:#39434d}.demoForm input,.demoForm select{width:100%;padding:10px 11px;border:1px solid #d9dfe5;border-radius:7px;background:#fff;color:#202832;font:inherit;font-weight:400}

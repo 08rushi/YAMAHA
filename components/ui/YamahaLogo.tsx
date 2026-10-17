@@ -69,7 +69,7 @@ export const YamahaLogo: React.FC<YamahaLogoProps> = ({
             YAMAHA
           </span>
           <span className={styles.brandSub}>
-            MOTORCYCLES
+            UNIQUE AUTOMOTIVE
           </span>
         </div>
       )}

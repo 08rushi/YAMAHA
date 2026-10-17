@@ -18,9 +18,8 @@ export interface ShowroomInfo {
 }
 
 /**
- * Showroom metadata with unverified status.
- * Unverified fields use clean neutral fallback text (no raw bracketed placeholders).
- * isVerified is set to false until exact dealer credentials and contact are verified.
+ * Showroom details supplied for the public site.
+ * isVerified gates direct contact links; it does not assert Yamaha franchise authorization.
  */
 export const SHOWROOM_DETAILS: ShowroomInfo = {
   name: 'Yamaha Showroom & Service',
@@ -42,8 +41,8 @@ export const SHOWROOM_DETAILS: ShowroomInfo = {
 };
 
 /**
- * Safe link helpers that return null if contact is unverified,
- * preventing any fabricated wa.me, tel:, or mailto: links.
+ * Safe link helpers return null if contact is unverified,
+ * preventing fabricated wa.me, tel:, or mailto: links.
  */
 export const getWhatsAppLink = (message?: string): string | null => {
   if (!SHOWROOM_DETAILS.isVerified || !SHOWROOM_DETAILS.whatsapp.trim()) {

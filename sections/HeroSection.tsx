@@ -18,7 +18,7 @@ const HERO_SLIDES = [
   {
     id: 'yamaha-r15m',
     bike: BIKES[0],
-    bgImage: 'https://images.unsplash.com/photo-1547549662-7741206132e6?auto=format&fit=crop&w=1920&q=80',
+    bgImage: 'https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=1920&q=80',
     heroImage: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/R_Series/Thumbnail/r15m-carbon.webp',
     tag: 'THE CALL OF THE BLUE • YAMAHA MOTOR INDIA',
     title: 'MotoGP Track Victory',
@@ -31,7 +31,7 @@ const HERO_SLIDES = [
   {
     id: 'yamaha-mt15-v2',
     bike: BIKES[2] || BIKES[0],
-    bgImage: 'https://images.unsplash.com/photo-1547549662-7741206132e6?auto=format&fit=crop&w=1920&q=80',
+    bgImage: 'https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=1920&q=80',
     heroImage: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/MT_Series/Thumbnail/MT15.webp',
     tag: 'RAW INITIAL TORQUE • HYPER NAKED',
     title: 'Dark Side of Japan',
@@ -44,7 +44,7 @@ const HERO_SLIDES = [
   {
     id: 'yamaha-aerox155',
     bike: BIKES.find(b => b.id === 'yamaha-aerox155-s') || BIKES[1],
-    bgImage: 'https://images.unsplash.com/photo-1547549662-7741206132e6?auto=format&fit=crop&w=1920&q=80',
+    bgImage: 'https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=1920&q=80',
     heroImage: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/Maxi/Thumbnail/aerox155versions.webp',
     tag: 'AEROX 155 VERSION S • SMART KEY',
     title: 'Maxi Performance',
@@ -57,7 +57,7 @@ const HERO_SLIDES = [
   {
     id: 'yamaha-r15v4',
     bike: BIKES[1] || BIKES[0],
-    bgImage: 'https://images.unsplash.com/photo-1547549662-7741206132e6?auto=format&fit=crop&w=1920&q=80',
+    bgImage: 'https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=1920&q=80',
     heroImage: 'https://www.yamaha-motor-india.com/theme/v4/images/webp_images/home/select_your_bike/R_Series/Thumbnail/r15v4-blue.webp',
     tag: 'SUPERSPORT LEGEND • RACING BLUE',
     title: 'Aerodynamic Surge',

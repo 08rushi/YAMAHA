@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import styles from './ServiceSlotChecker.module.css';
 import { BIKES } from '@/utils/bikeData';
 import { SHOWROOM_DETAILS } from '@/utils/showroomData';
@@ -13,15 +13,28 @@ interface ServiceSession {
 }
 
 const SERVICE_SESSIONS: ServiceSession[] = [
-  { id: 'sess-morning', label: 'Morning Session', hours: '09:00 AM – 12:00 PM' },
+  { id: 'sess-morning', label: 'Morning Session', hours: '10:00 AM – 12:00 PM' },
   { id: 'sess-afternoon', label: 'Afternoon Session', hours: '01:30 PM – 04:30 PM' },
-  { id: 'sess-evening', label: 'Evening Session', hours: '05:00 PM – 07:00 PM' }
+  { id: 'sess-evening', label: 'Evening Session', hours: '05:00 PM – 06:00 PM' }
 ];
+
+const getLocalDateInputValue = () => {
+  const now = new Date();
+  now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+  return now.toISOString().slice(0, 10);
+};
 
 export const ServiceSlotChecker: React.FC = () => {
   const [selectedBike, setSelectedBike] = useState(BIKES[0]?.name || 'Yamaha YZF-R15M');
   const [serviceType, setServiceType] = useState('Periodic General Maintenance');
-  const [selectedDate, setSelectedDate] = useState('2026-10-15');
+  const [selectedDate, setSelectedDate] = useState('');
+  const [today, setToday] = useState('');
+
+  useEffect(() => {
+    const localToday = getLocalDateInputValue();
+    setToday(localToday);
+    setSelectedDate(localToday);
+  }, []);
   const [selectedSession, setSelectedSession] = useState<string>('sess-morning');
   const [customerName, setCustomerName] = useState('');
   const [phone, setPhone] = useState('');
@@ -104,7 +117,7 @@ export const ServiceSlotChecker: React.FC = () => {
             </div>
             <div className={styles.summaryRow}>
               <span>Workshop Location:</span>
-              <span>{SHOWROOM_DETAILS.name} (Verification pending)</span>
+              <span>{SHOWROOM_DETAILS.displayCity}, {SHOWROOM_DETAILS.displayState} (Yamaha affiliation pending verification)</span>
             </div>
           </div>
 
@@ -118,8 +131,9 @@ export const ServiceSlotChecker: React.FC = () => {
         <form onSubmit={handlePreviewSubmit}>
           <div className={styles.grid}>
             <div className={styles.formGroup}>
-              <label className={styles.label}>Select Yamaha Model</label>
+              <label className={styles.label} htmlFor="service-bike">Select Yamaha Model</label>
               <select
+                id="service-bike"
                 className={styles.select}
                 value={selectedBike}
                 onChange={(e) => setSelectedBike(e.target.value)}
@@ -133,8 +147,9 @@ export const ServiceSlotChecker: React.FC = () => {
             </div>
 
             <div className={styles.formGroup}>
-              <label className={styles.label}>Service Package Type</label>
+              <label className={styles.label} htmlFor="service-type">Service Package Type</label>
               <select
+                id="service-type"
                 className={styles.select}
                 value={serviceType}
                 onChange={(e) => setServiceType(e.target.value)}
@@ -148,19 +163,22 @@ export const ServiceSlotChecker: React.FC = () => {
             </div>
 
             <div className={styles.formGroup}>
-              <label className={styles.label}>Preferred Service Date</label>
+              <label className={styles.label} htmlFor="service-date">Preferred Service Date</label>
               <input
+                id="service-date"
                 type="date"
                 className={styles.input}
                 value={selectedDate}
+                min={today}
                 onChange={(e) => setSelectedDate(e.target.value)}
                 required
               />
             </div>
 
             <div className={styles.formGroup}>
-              <label className={styles.label}>Customer Name</label>
+              <label className={styles.label} htmlFor="service-customer-name">Customer Name</label>
               <input
+                id="service-customer-name"
                 type="text"
                 className={styles.input}
                 value={customerName}
@@ -171,8 +189,9 @@ export const ServiceSlotChecker: React.FC = () => {
             </div>
 
             <div className={`${styles.formGroup} ${styles.fullWidthCol}`}>
-              <label className={styles.label}>Contact Mobile Number</label>
+              <label className={styles.label} htmlFor="service-phone">Contact Mobile Number</label>
               <input
+                id="service-phone"
                 type="tel"
                 className={styles.input}
                 value={phone}
@@ -190,17 +209,16 @@ export const ServiceSlotChecker: React.FC = () => {
             <p className={styles.slotTitle}>Select Preferred Workshop Time Window:</p>
             <div className={styles.slotsGrid}>
               {SERVICE_SESSIONS.map((sess) => (
-                <div
+                <button
                   key={sess.id}
-                  className={`
-                    ${styles.slotCard}
-                    ${selectedSession === sess.id ? styles.selected : ''}
-                  `}
+                  type="button"
+                  className={`${styles.slotCard} ${selectedSession === sess.id ? styles.selected : ''}`}
                   onClick={() => setSelectedSession(sess.id)}
+                  aria-pressed={selectedSession === sess.id}
                 >
                   <div className={styles.slotTime}>{sess.label}</div>
                   <div className={styles.slotStatus}>{sess.hours}</div>
-                </div>
+                </button>
               ))}
             </div>
           </div>

@@ -1,6 +1,5 @@
 import { redirect } from 'next/navigation';
 import { createSupabaseServerClient, isSupabaseConfigured } from '@/lib/supabase/server';
-import { getDemoProfile } from '@/lib/auth/demo-session';
 
 export type AccountRole = 'owner' | 'sales_consultant' | 'service_advisor' | 'customer';
 export interface AuthenticatedProfile {
@@ -15,8 +14,6 @@ export function dashboardPathForRole(role: AccountRole): string {
 }
 
 export async function getAuthenticatedProfile(): Promise<AuthenticatedProfile | null> {
-  const demoProfile = await getDemoProfile();
-  if (demoProfile) return demoProfile;
   if (!isSupabaseConfigured()) return null;
   const supabase = await createSupabaseServerClient();
   const { data: { user }, error: userError } = await supabase.auth.getUser();

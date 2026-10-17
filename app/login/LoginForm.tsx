@@ -2,11 +2,11 @@
 
 import { useActionState, useState } from 'react';
 import styles from './page.module.css';
-import { signInAction, signUpCustomerAction, requestPasswordResetAction, startDemoSessionAction, type AuthActionState } from './actions';
+import { signInAction, signUpCustomerAction, requestPasswordResetAction, type AuthActionState } from './actions';
 
 const initialState: AuthActionState = {};
 
-export default function LoginForm({ initialPortal = 'staff', initialDemoEmail, initialDemoName }: { initialPortal?: 'staff' | 'customer'; initialDemoEmail?: string; initialDemoName?: string }) {
+export default function LoginForm({ initialPortal = 'staff' }: { initialPortal?: 'staff' | 'customer' }) {
   const [portal, setPortal] = useState<'staff' | 'customer'>(initialPortal);
   const [mode, setMode] = useState<'signin' | 'signup' | 'reset'>('signin');
   const [signInState, signInFormAction, signInPending] = useActionState(signInAction, initialState);
@@ -46,17 +46,6 @@ export default function LoginForm({ initialPortal = 'staff', initialDemoEmail, i
         {mode === 'signin' && <button type="button" className={styles.textButton} onClick={() => setMode('reset')}>Forgot password?</button>}
         {mode !== 'signin' && <button type="button" className={styles.textButton} onClick={() => setMode('signin')}>Back to sign-in</button>}
       </div>
-      {process.env.NODE_ENV !== 'production' && <section className={styles.demoAccess}>
-        <p className={styles.demoEyebrow}>LOCAL UI TESTING</p>
-        <h3>Continue without Supabase Auth</h3>
-        <p>Use a temporary demo session to test role-specific screens and customer request handling. Nothing is sent to Supabase.</p>
-        <form action={startDemoSessionAction} className={styles.demoForm}>
-          <label>Test as<select name="demo_role" defaultValue={portal === 'customer' ? 'customer' : 'owner'}><option value="customer">Customer</option><option value="owner">Showroom Owner</option><option value="sales_consultant">Sales Consultant</option><option value="service_advisor">Service Advisor</option></select></label>
-          <label>Display name<input name="demo_name" defaultValue={initialDemoName || (portal === 'customer' ? 'Demo Customer' : 'Demo Owner')} maxLength={120} /></label>
-          <label>Email<input name="demo_email" type="email" defaultValue={initialDemoEmail || (portal === 'customer' ? 'customer@example.test' : 'owner@example.test')} required maxLength={254} /></label>
-          <button type="submit" className={styles.returnBtn}>Open demo dashboard</button>
-        </form>
-      </section>}
     </div>
   );
 }

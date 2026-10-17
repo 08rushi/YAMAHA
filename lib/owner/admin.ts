@@ -4,7 +4,7 @@ import { getAuthenticatedProfile } from '@/lib/auth/authorization';
 
 export async function requireOwnerAdminClient() {
   const profile = await getAuthenticatedProfile();
-  if (!profile || profile.role !== 'owner' || !profile.is_active || profile.id.startsWith('demo-')) throw new Error('A live, authenticated owner account is required for database operations. Demo sessions cannot access owner data services.');
+  if (!profile || profile.role !== 'owner' || !profile.is_active) throw new Error('Owner authorization required.');
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !secret) throw new Error('Owner data services are not configured. Add SUPABASE_SERVICE_ROLE_KEY to the server environment.');

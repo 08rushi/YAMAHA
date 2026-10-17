@@ -60,6 +60,10 @@ export const FinanceCalculator: React.FC<FinanceCalculatorProps> = ({ initialBik
           <div className={styles.formCol}>
             {!submitted ? (
               <>
+                <div className={styles.demoBox} role="note">
+                  <strong>Front-End Demonstration Mode</strong>
+                  This financing preview does not transmit or store your personal details, submit a loan application, or confirm eligibility, interest rates, or loan approval.
+                </div>
                 <h3 className={styles.formTitle}>Financing Consultation Request</h3>
                 <p className={styles.formSubtitle}>
                   Fill in your vehicle model and contact details. Our showroom finance representative will guide you through documentation and available retail lender options.
