@@ -101,14 +101,16 @@ export async function inviteStaffAction(_previous: AuthActionState, formData: Fo
   const email = String(formData.get('email') ?? '').trim().toLowerCase();
   const fullName = String(formData.get('full_name') ?? '').trim();
   const roleValue = String(formData.get('role') ?? '');
-  if (!email || !fullName || !['sales_consultant', 'service_advisor'].includes(roleValue)) {
-    return { error: 'Enter a name, valid email, and supported staff role.' };
+  if (!email || !fullName || !roleValue || roleValue === 'owner' || roleValue === 'customer') {
+    return { error: 'Enter a name, valid email, and an assignable staff role.' };
   }
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !secret) return { error: 'Staff invitations are disabled until SUPABASE_SERVICE_ROLE_KEY is configured server-side. Never expose this key to the browser.' };
 
   const admin = createClient(url, secret, { auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false } });
+  const { data: roleDefinition, error: roleLookupError } = await admin.from('app_roles').select('role_key,label').eq('role_key', roleValue).maybeSingle();
+  if (roleLookupError || !roleDefinition || ['owner','customer'].includes(roleValue)) return { error: 'Choose a valid role from the role catalogue. Apply the role-catalog migration if it is not available.' };
   const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
     redirectTo: `${siteUrl()}/auth/callback`, data: { full_name: fullName },
   });
@@ -124,10 +126,10 @@ if (error || !data.user) {
     };
 }
 
-  const role = roleValue as Extract<AccountRole, 'sales_consultant' | 'service_advisor'>;
+  const role = roleValue as AccountRole;
   const { error: profileError } = await admin.from('user_profiles').upsert({
     id: data.user.id, email: data.user.email ?? email, full_name: fullName, role, is_active: true,
   }, { onConflict: 'id' });
   if (profileError) return { error: 'The invite was created, but staff role provisioning did not complete. Keep access closed and reconcile this account before use.' };
-  return { message: `Invitation sent to ${email} with the ${role === 'sales_consultant' ? 'Sales Consultant' : 'Service Advisor'} role.` };
+  return { message: `Invitation sent to ${email} with the ${roleDefinition.label} role.` };
 }

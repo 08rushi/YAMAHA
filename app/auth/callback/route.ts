@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { dashboardPathForRole } from '@/lib/auth/authorization';
+import { dashboardPathForRole, type AccountRole } from '@/lib/auth/authorization';
 
 export async function GET(request: NextRequest) {
   const url = new URL(request.url);
@@ -21,10 +21,16 @@ export async function GET(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.redirect(loginUrl);
   const { data: profile } = await supabase.from('user_profiles').select('role,is_active').eq('id', user.id).maybeSingle();
-  if (!profile || !profile.is_active || !['owner', 'sales_consultant', 'service_advisor', 'customer'].includes(profile.role)) {
+  const builtInRoles = ['owner', 'sales_consultant', 'service_advisor', 'store_inventory_manager', 'mechanic', 'finance_manager', 'accounting_manager', 'customer'];
+  let validRole = Boolean(profile && builtInRoles.includes(profile.role));
+  if (profile && !validRole) {
+    const { data: roleDefinition, error: roleError } = await supabase.from('app_roles').select('role_key').eq('role_key', profile.role).maybeSingle();
+    validRole = Boolean(roleDefinition && !roleError);
+  }
+  if (!profile || !profile.is_active || !validRole) {
     await supabase.auth.signOut();
     loginUrl.searchParams.set('error', 'account');
     return NextResponse.redirect(loginUrl);
   }
-  return NextResponse.redirect(new URL(dashboardPathForRole(profile.role as 'owner' | 'sales_consultant' | 'service_advisor' | 'customer'), url.origin));
+  return NextResponse.redirect(new URL(dashboardPathForRole(profile.role as AccountRole), url.origin));
 }

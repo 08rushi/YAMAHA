@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import { createSupabaseServerClient, isSupabaseConfigured } from '@/lib/supabase/server';
 
-export type AccountRole = 'owner' | 'sales_consultant' | 'service_advisor' | 'customer';
+export type AccountRole = 'owner' | 'sales_consultant' | 'service_advisor' | 'store_inventory_manager' | 'mechanic' | 'finance_manager' | 'accounting_manager' | 'customer' | (string & {});
 export interface AuthenticatedProfile {
   id: string; email: string; full_name: string | null; phone: string | null;
   role: AccountRole; is_active: boolean;
@@ -21,7 +21,11 @@ export async function getAuthenticatedProfile(): Promise<AuthenticatedProfile | 
   const { data: profile, error } = await supabase.from('user_profiles')
     .select('id,email,full_name,phone,role,is_active').eq('id', user.id).maybeSingle();
   if (error || !profile || !profile.is_active) return null;
-  if (!['owner', 'sales_consultant', 'service_advisor', 'customer'].includes(profile.role)) return null;
+  const builtInRoles = ['owner', 'sales_consultant', 'service_advisor', 'store_inventory_manager', 'mechanic', 'finance_manager', 'accounting_manager', 'customer'];
+  if (!builtInRoles.includes(profile.role)) {
+    const { data: roleDefinition, error: roleError } = await supabase.from('app_roles').select('role_key').eq('role_key', profile.role).maybeSingle();
+    if (roleError || !roleDefinition) return null;
+  }
   return { ...profile, email: profile.email ?? user.email ?? '', role: profile.role as AccountRole };
 }
 

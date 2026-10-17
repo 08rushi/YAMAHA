@@ -2,12 +2,14 @@ import { requireRole } from '@/lib/auth/authorization';
 import { requireStaffAdminClient, staffAdminConfigured } from '@/lib/staff/admin';
 import SalesConsultantView from './SalesConsultantView';
 import ServiceAdvisorView from './ServiceAdvisorView';
+import RoleWorkspace from './RoleWorkspace';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 export default async function StaffDashboardPage() {
-  const profile = await requireRole(['sales_consultant', 'service_advisor']);
+  const profile = await requireRole(['sales_consultant', 'service_advisor', 'store_inventory_manager', 'mechanic', 'finance_manager', 'accounting_manager']);
+  if (!['sales_consultant', 'service_advisor'].includes(profile.role)) return <RoleWorkspace />;
   const configured = staffAdminConfigured();
 
   if (profile.role === 'sales_consultant') {
