@@ -76,7 +76,9 @@ export default function UserDashboardView({ profile, records, loadError }: Props
 
   return (
     <main className={styles.userMain}>
-      <Navbar />
+      <a className={styles.skipLink} href="#customer-main-content">
+        Skip to customer portal content
+      </a>
 
       <div className={styles.container}>
         {/* Top bar */}
@@ -114,44 +116,6 @@ export default function UserDashboardView({ profile, records, loadError }: Props
             </Link>
           </div>
         </header>
-        {/* Festival Alert Banner */}
-        {activeOffer && (
-          <div className={styles.festivalAlert}>
-            <div>
-              <span className={styles.festivalAlertTag}>
-                🎉 FESTIVAL ALERT FOR YOU
-              </span>
-              <h3 className={styles.festivalAlertTitle}>{activeOffer.title}</h3>
-              <p className={styles.festivalAlertDesc}>{activeOffer.tagline}</p>
-            </div>
-            <Link
-              href="/services#slot-checker"
-              className={styles.festivalAlertBtn}
-            >
-              Book Service & Claim
-            </Link>
-          </div>
-        )}
-
-        <div className={styles.grid}>
-          {/* Main Left: Servicing Status Tracker */}
-          <div>
-            {/* Live Servicing Progress Block */}
-            <div className={styles.cardBlock}>
-              <div className={styles.blockTitle}>
-                <span>🏍️ Live Job Card: {activeJob?.ticketNo || 'YAM-2026-8891'}</span>
-                <span className={styles.estReadyBadge}>
-                  Est. Ready: {activeJob?.estimatedCompletion}
-                </span>
-              </div>
-
-              {/* 5-Stage Stepper */}
-              <div className={styles.timeline}>
-                <div className={styles.timelineLine}>
-                  <div
-                    className={`${styles.timelineProgress} ${styles[`progress${Math.max(0, Math.min(4, currentStageIndex))}`]}`}
-                  ></div>
-                </div>
 
         {loadError && (
           <div className={styles.noticeBox} role="alert">
@@ -225,24 +189,6 @@ export default function UserDashboardView({ profile, records, loadError }: Props
                   type="button"
                   className={styles.secondaryButton}
                   onClick={() => setEditingProfile(!editingProfile)}
-            {/* Next Service Due Reminder */}
-            <div className={styles.cardBlock}>
-              <div className={styles.blockTitle}>
-                <span>📅 Next Periodic Servicing Schedule</span>
-              </div>
-              <div className={styles.scheduleRow}>
-                <div>
-                  <h4 className={styles.scheduleTitle}>Recommended Due Date</h4>
-                  <p className={styles.scheduleDate}>
-                    {activeJob?.nextServiceDueDate || '15 Dec 2026'} ({activeJob?.nextServiceKilometers || '10,000 km'})
-                  </p>
-                  <p className={styles.scheduleNote}>
-                    Includes complimentary VVA throttle recalibration & synthetic engine oil change.
-                  </p>
-                </div>
-                <Link
-                  href="/services#slot-checker"
-                  className={styles.scheduleBtn}
                 >
                   {editingProfile ? 'Cancel' : 'Edit Profile'}
                 </button>
@@ -295,9 +241,6 @@ export default function UserDashboardView({ profile, records, loadError }: Props
                       <strong>Active Customer</strong>
                     </div>
                   </div>
-              {reviewSuccess && (
-                <div className={styles.successAlert}>
-                  <FiCheckCircle size={16} className={styles.alertIcon} /> Review saved & posted!
                 </div>
               )}
             </section>
@@ -308,42 +251,6 @@ export default function UserDashboardView({ profile, records, loadError }: Props
                 <div>
                   <h2>Book Workshop Service</h2>
                   <p>Schedule scheduled maintenance or repairs for your vehicle</p>
-              <form onSubmit={handleReviewSubmit} className={styles.reviewForm}>
-                <div className={styles.formGroup}>
-                  <label className={styles.label}>Select Rating (1 to 5 Stars)</label>
-                  <select
-                    className={styles.select}
-                    value={reviewRating}
-                    onChange={(e) => setReviewRating(Number(e.target.value))}
-                  >
-                    <option value={5}>⭐⭐⭐⭐⭐ 5 Stars - Exceptional World-Class</option>
-                    <option value={4}>⭐⭐⭐⭐ 4 Stars - Very Good</option>
-                    <option value={3}>⭐⭐⭐ 3 Stars - Average</option>
-                    <option value={2}>⭐⭐ 2 Stars - Needs Improvement</option>
-                    <option value={1}>⭐ 1 Star - Poor</option>
-                  </select>
-                </div>
-
-                <div className={styles.formGroup}>
-                  <label className={styles.label}>Review For</label>
-                  <input
-                    type="text"
-                    className={styles.input}
-                    value={reviewModel}
-                    onChange={(e) => setReviewModel(e.target.value)}
-                    placeholder="e.g. Yamaha R15M or Showroom Servicing"
-                  />
-                </div>
-
-                <div className={styles.formGroup}>
-                  <label className={styles.label}>Your Review & Detailed Feedback</label>
-                  <textarea
-                    className={styles.textarea}
-                    placeholder="Share your ownership experience, track performance, or aftersales feedback..."
-                    value={reviewComment}
-                    onChange={(e) => setReviewComment(e.target.value)}
-                    required
-                  />
                 </div>
                 {!showBookingForm && (
                   <button
@@ -383,20 +290,6 @@ export default function UserDashboardView({ profile, records, loadError }: Props
                       required
                       maxLength={30}
                     />
-                <button type="submit" className={styles.submitBtn}>
-                  Post Showroom & Bike Review
-                </button>
-              </form>
-
-              {/* Share Rider Story Blog */}
-              <div className={styles.storySection}>
-                <h4 className={styles.storyHeader}>
-                  ✍️ Write Community Rider Story / Tour Blog
-                </h4>
-
-                {storySuccess && (
-                  <div className={styles.successAlert}>
-                    <FiCheckCircle size={16} className={styles.alertIcon} /> Rider story published to Yamaha Community Blogs!
                   </div>
 
                   <div className={styles.field}>
@@ -454,10 +347,6 @@ export default function UserDashboardView({ profile, records, loadError }: Props
               <div>
                 <h2>Verified Service History ({serviceHistory.length})</h2>
                 <p>Past workshop services, periodic maintenance, and job card logs</p>
-                  <button type="submit" className={styles.storySubmitBtn}>
-                    Publish Story to Community Blogs
-                  </button>
-                </form>
               </div>
             </div>
 
@@ -500,23 +389,6 @@ export default function UserDashboardView({ profile, records, loadError }: Props
                 <p>Tax invoices for vehicle purchases, workshop services, and genuine spare parts</p>
               </div>
             </div>
-              <div className={styles.invoiceCard}>
-                <div className={styles.invoiceIdText}>
-                  INVOICE #: {activeJob?.invoiceId || 'INV-YAM-9921'}
-                </div>
-
-                <div className={styles.invoiceRow}>
-                  <span>Service Labor Charges</span>
-                  <span>₹{activeJob?.costBreakdown.serviceCharge || 1200}</span>
-                </div>
-                <div className={styles.invoiceRow}>
-                  <span>Genuine OEM Parts & Oil</span>
-                  <span>₹{activeJob?.costBreakdown.partsCost || 3450}</span>
-                </div>
-                <div className={styles.invoiceRow}>
-                  <span>GST Tax (18%)</span>
-                  <span>₹{activeJob?.costBreakdown.tax || 837}</span>
-                </div>
 
             {invoices.length === 0 ? (
               <div className={styles.emptyState}>
@@ -562,7 +434,6 @@ export default function UserDashboardView({ profile, records, loadError }: Props
                 }}
               >
                 + New Request
-                <FiPrinter size={16} className={styles.printIcon} /> Print / Save Tax Invoice PDF
               </button>
             </div>
 
