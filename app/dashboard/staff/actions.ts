@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireStaffAdminClient } from '@/lib/staff/admin';
+import { recordAuditEvent } from '@/lib/audit/auditLogger';
 import { isStaffServiceSlot, isValidServiceDate, isAppointmentStatus, isValidStatusTransition, type AppointmentStatus } from '@/utils/appointmentSlots';
 import { failureResult, createReferenceId, type ActionResult } from '@/lib/actions/action-result';
 
@@ -15,14 +16,7 @@ function err(error: unknown, action: string): StaffActionState {
   return failureResult({ action, error });
 }
 
-async function audit(db: any, actor: string, action: string, type: string, id?: string, details: Record<string, unknown> = {}) {
-  try {
-    const { error } = await db.from('owner_audit_events').insert({ actor_id: actor, action, entity_type: type, entity_id: id ?? null, details });
-    if (error) console.error('AUDIT_WRITE_FAILED', { referenceId: createReferenceId('AUD'), action, entityType: type, actorId: actor, dbCode: error.code });
-  } catch (e) {
-    console.error('AUDIT_WRITE_FAILED', { referenceId: createReferenceId('AUD'), action, entityType: type, actorId: actor, dbCode: typeof e === 'object' && e && 'code' in e ? String(e.code) : 'UNKNOWN' });
-  }
-}
+async function audit(db:any,actor:string,action:string,type:string,id?:string,details:Record<string,unknown>={}){await recordAuditEvent(db,{actorId:actor,action,entityType:type,entityId:id,details});}
 
 /**
  * Sales Consultant: Update lead status, notes, follow-up, and contact history.

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireOwnerAdminClient } from '@/lib/owner/admin';
+import { recordAuditEvent } from '@/lib/audit/auditLogger';
 import { isPermissionId, PERMISSION_CATALOGUE, canEditRolePermissions, mergeRolePermissions } from '@/lib/auth/permissions';
 import { classifyOptimisticUpdate } from '@/lib/actions/optimistic-update';
 import { isBuiltInStaffRole } from '@/lib/auth/authorization';
@@ -34,22 +35,7 @@ function roleKeyFromLabel(label: string): string {
   return key;
 }
 
-async function writeAudit(admin: any, actorId: string, action: string, roleKey: string, details: Record<string, unknown> = {}): Promise<void> {
-  try {
-    const { error } = await admin.from('owner_audit_events').insert({
-      actor_id: actorId, action, entity_type: 'app_role', entity_id: roleKey, details,
-    });
-    if (error) console.error('AUDIT_WRITE_FAILED', {
-      referenceId: createReferenceId('AUD'), action, entityType: 'app_role', actorId,
-      dbCode: typeof error.code === 'string' ? error.code : 'UNKNOWN',
-    });
-  } catch (error) {
-    console.error('AUDIT_WRITE_FAILED', {
-      referenceId: createReferenceId('AUD'), action, entityType: 'app_role', actorId,
-      dbCode: error && typeof error === 'object' && 'code' in error ? String(error.code) : 'UNKNOWN',
-    });
-  }
-}
+async function writeAudit(admin:any,actorId:string,action:string,roleKey:string,details:Record<string,unknown>={}){await recordAuditEvent(admin,{actorId,action,entityType:'app_role',entityId:roleKey,details});}
 
 export async function createRoleAction(_previous: RoleActionState, formData: FormData): Promise<RoleActionState> {
   const label = value(formData, 'label', 80);
