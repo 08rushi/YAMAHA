@@ -717,3 +717,231 @@
 @media (max-width: 480px) {
   .container { padding: 20px 14px 48px 14px; }
 }
+
+
+/* ==========================================================================
+   Service Progress Tracker & Stepper (Task INT-02)
+   ========================================================================== */
+
+.trackerCard {
+  background: #080c16;
+  border: 1px solid #1a233a;
+  border-radius: 12px;
+  padding: 24px;
+  margin-top: 12px;
+}
+
+.compactTracker {
+  background: #080c16;
+  border: 1px solid #1a233a;
+  border-radius: 10px;
+  padding: 20px;
+  margin-top: 12px;
+}
+
+.trackerHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #141b2d;
+}
+
+.trackerEyebrow {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #3b82f6;
+  margin-bottom: 4px;
+}
+
+.trackerHeaderTitle {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #f8fafc;
+  margin: 0 0 4px 0;
+}
+
+.trackerHeaderSubtitle {
+  font-size: 0.82rem;
+  color: #94a3b8;
+  margin: 0;
+}
+
+.stepperContainer {
+  position: relative;
+  margin: 24px 0 20px 0;
+  padding: 0 8px;
+}
+
+.stepperTrack {
+  position: absolute;
+  top: 18px;
+  left: 28px;
+  right: 28px;
+  height: 4px;
+  background: #1e293b;
+  border-radius: 4px;
+  z-index: 1;
+}
+
+.stepperProgress {
+  height: 100%;
+  background: linear-gradient(90deg, #3b82f6 0%, #10b981 100%);
+  border-radius: 4px;
+  transition: width 0.4s ease;
+}
+
+.stepperNodes {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.stepNode {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  flex: 1;
+  max-width: 130px;
+}
+
+.stepDot {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #0f172a;
+  border: 2px solid #334155;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+  transition: all 0.3s ease;
+  margin-bottom: 8px;
+}
+
+.stepNode.stepActive .stepDot {
+  background: #1e3a8a;
+  border-color: #3b82f6;
+  color: #60a5fa;
+  box-shadow: 0 0 16px rgba(59, 130, 246, 0.4);
+}
+
+.stepNode.stepCompleted .stepDot {
+  background: #064e3b;
+  border-color: #10b981;
+  color: #34d399;
+}
+
+.stepLabel {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #94a3b8;
+  margin-bottom: 2px;
+}
+
+.stepNode.stepActive .stepLabel {
+  color: #f8fafc;
+  font-weight: 800;
+}
+
+.stepNode.stepCompleted .stepLabel {
+  color: #cbd5e1;
+}
+
+.stepDesc {
+  font-size: 0.7rem;
+  color: #64748b;
+  display: block;
+  line-height: 1.3;
+}
+
+.trackerMetaGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  background: #060911;
+  border: 1px solid #141b2d;
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-top: 18px;
+}
+
+.trackerMetaItem span {
+  display: block;
+  font-size: 0.7rem;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 3px;
+}
+
+.trackerMetaItem strong {
+  font-size: 0.88rem;
+  color: #f1f5f9;
+}
+
+.trackerNotesBox {
+  margin-top: 14px;
+  padding: 10px 14px;
+  background: rgba(30, 41, 59, 0.4);
+  border-left: 3px solid #3b82f6;
+  border-radius: 0 6px 6px 0;
+}
+
+.trackerNotesBox small {
+  display: block;
+  font-size: 0.7rem;
+  color: #94a3b8;
+  text-transform: uppercase;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+
+.trackerNotesBox p {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #cbd5e1;
+}
+
+.cancelledBanner {
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin: 14px 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #fca5a5;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 640px) {
+  .stepperNodes {
+    overflow-x: auto;
+    gap: 8px;
+    padding-bottom: 6px;
+  }
+  .stepNode {
+    min-width: 70px;
+  }
+  .stepDesc {
+    display: none;
+  }
+  .trackerMetaGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+}

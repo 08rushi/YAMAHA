@@ -10,6 +10,7 @@ import {
 } from './actions';
 import styles from './UserDashboard.module.css';
 import { CUSTOMER_SLOT_OPTIONS } from '@/utils/appointmentSlots';
+import { FiCheck, FiAlertCircle } from 'react-icons/fi';
 import { todayInIST } from '../istDate';
 import { statusLabel } from '../statusLabels';
 
@@ -69,6 +70,156 @@ const fmtDate = (v: string | null) => {
     ? v
     : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 };
+
+const SERVICE_STAGES = [
+  {
+    key: 'requested',
+    label: 'Requested',
+    description: 'Booking received',
+    stepNumber: 1,
+  },
+  {
+    key: 'confirmed',
+    label: 'Confirmed',
+    description: 'Slot & bay assigned',
+    stepNumber: 2,
+  },
+  {
+    key: 'in_progress',
+    label: 'In Workshop',
+    description: 'Service active',
+    stepNumber: 3,
+  },
+  {
+    key: 'completed',
+    label: 'Completed',
+    description: 'Ready for pickup',
+    stepNumber: 4,
+  },
+] as const;
+
+function getStageIndex(status: CustomerAppointment['status']): number {
+  switch (status) {
+    case 'requested':
+      return 0;
+    case 'confirmed':
+      return 1;
+    case 'in_progress':
+      return 2;
+    case 'completed':
+      return 3;
+    case 'cancelled':
+    default:
+      return -1;
+  }
+}
+
+function ServiceProgressTracker({
+  appointment,
+  compact = false,
+}: {
+  appointment: CustomerAppointment;
+  compact?: boolean;
+}) {
+  const currentIndex = getStageIndex(appointment.status);
+  const isCancelled = appointment.status === 'cancelled';
+  const progressPercent =
+    isCancelled || currentIndex < 0
+      ? 0
+      : Math.round((currentIndex / (SERVICE_STAGES.length - 1)) * 100);
+
+  return (
+    <div className={compact ? styles.compactTracker : styles.trackerCard}>
+      <div className={styles.trackerHeader}>
+        <div>
+          <span className={styles.trackerEyebrow}>Live Workshop Service Tracker</span>
+          <h3 className={styles.trackerHeaderTitle}>{appointment.model}</h3>
+          <p className={styles.trackerHeaderSubtitle}>
+            Scheduled: {fmtDate(appointment.service_date)} &middot; Slot:{' '}
+            {appointment.service_slot.replace('-', ' – ')}
+          </p>
+        </div>
+        <span className={styles.statusPill} data-status={appointment.status}>
+          {formatAppointmentStatus(appointment.status)}
+        </span>
+      </div>
+
+      {isCancelled ? (
+        <div className={styles.cancelledBanner} role="status">
+          <FiAlertCircle size={20} aria-hidden="true" />
+          <div>
+            <strong>Appointment Cancelled</strong>
+            <p style={{ margin: '2px 0 0 0', fontSize: '0.8rem', opacity: 0.9 }}>
+              This workshop booking was cancelled. If you still need service, please submit a new request.
+            </p>
+          </div>
+        </div>
+      ) : (
+        <div className={styles.stepperContainer} aria-label="Service progress stages">
+          <div className={styles.stepperTrack} aria-hidden="true">
+            <div
+              className={styles.stepperProgress}
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
+
+          <ol className={styles.stepperNodes}>
+            {SERVICE_STAGES.map((stage, idx) => {
+              const isCompleted = currentIndex > idx;
+              const isActive = currentIndex === idx;
+
+              return (
+                <li
+                  key={stage.key}
+                  className={`${styles.stepNode} ${isActive ? styles.stepActive : ''} ${
+                    isCompleted ? styles.stepCompleted : ''
+                  }`}
+                  aria-current={isActive ? 'step' : undefined}
+                >
+                  <div className={styles.stepDot} aria-hidden="true">
+                    {isCompleted ? <FiCheck size={16} /> : stage.stepNumber}
+                  </div>
+                  <span className={styles.stepLabel}>{stage.label}</span>
+                  {!compact && (
+                    <span className={styles.stepDesc}>{stage.description}</span>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      )}
+
+      {!compact && (
+        <div className={styles.trackerMetaGrid}>
+          <div className={styles.trackerMetaItem}>
+            <span>Vehicle Model</span>
+            <strong>{appointment.model}</strong>
+          </div>
+          <div className={styles.trackerMetaItem}>
+            <span>Service Date</span>
+            <strong>{fmtDate(appointment.service_date)}</strong>
+          </div>
+          <div className={styles.trackerMetaItem}>
+            <span>Time Window</span>
+            <strong>{appointment.service_slot.replace('-', ' – ')}</strong>
+          </div>
+          <div className={styles.trackerMetaItem}>
+            <span>Current State</span>
+            <strong>{formatAppointmentStatus(appointment.status)}</strong>
+          </div>
+        </div>
+      )}
+
+      {appointment.notes && (
+        <div className={styles.trackerNotesBox}>
+          <small>Booking Notes:</small>
+          <p>{appointment.notes}</p>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function UserDashboardView({
   profile,
@@ -358,20 +509,7 @@ export default function UserDashboardView({
                   </div>
                 </CustomerActionForm>
               ) : appointments.length > 0 ? (
-                <div className={styles.apptSummary}>
-                  <div className={styles.apptSummaryRow}>
-                    <span className={styles.mutedSmall}>Latest Booking Status:</span>
-                    <span className={styles.statusPill} data-status={appointments[0].status}>
-                      {formatAppointmentStatus(appointments[0].status)}
-                    </span>
-                  </div>
-                  <p className={styles.apptModel}>
-                    {appointments[0].model}
-                  </p>
-                  <p className={styles.mutedSmall}>
-                    {fmtDate(appointments[0].service_date)} &middot; {appointments[0].service_slot.replace('-', ' – ')}
-                  </p>
-                </div>
+                <ServiceProgressTracker appointment={appointments[0]} />
               ) : appointmentsLoadError ? (
                 <div className={styles.apptSummary}>
                   <p className={styles.mutedSmall}>
@@ -504,26 +642,7 @@ export default function UserDashboardView({
                 <div className={styles.cardList}>
                   {appointments.map((appt) => (
                     <article key={appt.id} className={styles.recordCard}>
-                      <div>
-                        <div className={styles.recordTop}>
-                          <span className={styles.typeBadge} data-type="service_request">
-                            Workshop Booking
-                          </span>
-                          <span className={styles.statusPill} data-status={appt.status}>
-                            {formatAppointmentStatus(appt.status)}
-                          </span>
-                        </div>
-                        <strong>{appt.model}</strong>
-                        <p className={styles.scheduleLine}>
-                          Scheduled: <strong>{fmtDate(appt.service_date)}</strong> &middot; Slot: <strong>{appt.service_slot.replace('-', ' – ')}</strong>
-                        </p>
-                        {appt.notes && (
-                          <p className={styles.apptNotes}>{appt.notes}</p>
-                        )}
-                        <div className={styles.recordMeta}>
-                          <span>Booked: {fmtDate(appt.created_at)}</span>
-                        </div>
-                      </div>
+                      <ServiceProgressTracker appointment={appt} compact />
                     </article>
                   ))}
                 </div>
