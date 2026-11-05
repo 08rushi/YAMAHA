@@ -56,3 +56,34 @@ export const STAFF_SLOT_OPTIONS: readonly { value: StaffServiceSlot; label: stri
   { value: '16:00-17:00', label: '04:00 PM – 05:00 PM (Evening Session)' },
   { value: '17:00-18:00', label: '05:00 PM – 06:00 PM' },
 ];
+
+/**
+ * Returns today's date formatted as YYYY-MM-DD in India Standard Time (Asia/Kolkata).
+ * Accepts an optional referenceDate for deterministic testing around midnight boundaries.
+ */
+export function getTodayInIndia(referenceDate: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(referenceDate);
+}
+
+/**
+ * Validates whether an appointment date string:
+ * 1. Matches YYYY-MM-DD format.
+ * 2. Represents a valid calendar date (e.g. rejects 2026-02-31).
+ * 3. Is not in the past relative to today in India (Asia/Kolkata).
+ *
+ * Accepts an optional referenceDate for deterministic testing.
+ */
+export function isValidServiceDate(value: string, referenceDate?: Date): boolean {
+  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) {
+    return false;
+  }
+  const todayInIndia = getTodayInIndia(referenceDate);
+  return value >= todayInIndia;
+}

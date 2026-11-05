@@ -1,21 +1,16 @@
 import assert from 'node:assert/strict';
 import test, { describe, it } from 'node:test';
-import { CUSTOMER_SERVICE_SLOTS } from '../utils/appointmentSlots.ts';
+import {
+  CUSTOMER_SERVICE_SLOTS,
+  getTodayInIndia,
+  isValidServiceDate,
+} from '../utils/appointmentSlots.ts';
 
 // ============================================================================
 // Logic from app/dashboard/user/actions.ts & submit_customer_service_request
 // ============================================================================
 
 const ALLOWED_CUSTOMER_SLOTS = CUSTOMER_SERVICE_SLOTS;
-
-function getTodayInIndia(referenceDate = new Date()) {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Kolkata',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(referenceDate);
-}
 
 function validateCustomerServiceRequestInput({ model, phone, service_date, service_slot, notes, referenceDate }) {
   const cleanModel = String(model ?? '').trim().slice(0, 100);
@@ -24,20 +19,10 @@ function validateCustomerServiceRequestInput({ model, phone, service_date, servi
   const cleanSlot = String(service_slot ?? '').trim().slice(0, 30);
   const cleanNotes = String(notes ?? '').trim().slice(0, 1000) || null;
 
-  const parsedDate = new Date(`${cleanDate}T00:00:00.000Z`);
-  const isRealDate = Boolean(
-    parsedDate &&
-    !Number.isNaN(parsedDate.getTime()) &&
-    parsedDate.toISOString().slice(0, 10) === cleanDate
-  );
-
-  const todayInIndia = getTodayInIndia(referenceDate);
-
   if (
     !cleanModel ||
     !/^[6-9][0-9]{9}$/.test(cleanPhone) ||
-    !isRealDate ||
-    cleanDate < todayInIndia ||
+    !isValidServiceDate(cleanDate, referenceDate) ||
     !ALLOWED_CUSTOMER_SLOTS.includes(cleanSlot)
   ) {
     return {

@@ -7,6 +7,8 @@ import {
   STAFF_SLOT_OPTIONS,
   isCustomerServiceSlot,
   isStaffServiceSlot,
+  getTodayInIndia,
+  isValidServiceDate,
 } from '../utils/appointmentSlots.ts';
 
 describe('Appointment Slots Canonical Definition Suite', () => {
@@ -78,5 +80,48 @@ describe('Appointment Slots Canonical Definition Suite', () => {
 
     assert.equal(STAFF_SLOT_OPTIONS.length, 8);
     assert.deepEqual(STAFF_SLOT_OPTIONS.map(o => o.value), [...STAFF_SERVICE_SLOTS]);
+  });
+
+  it('8. Validates getTodayInIndia timezone calculations and India midnight boundary', () => {
+    // Current runtime date returns YYYY-MM-DD format
+    const today = getTodayInIndia();
+    assert.match(today, /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/);
+
+    // 1 second before India midnight: 18:29:59 UTC (+05:30 -> 23:59:59 IST)
+    const beforeMidnightUtc = new Date('2026-10-31T18:29:59.000Z');
+    assert.equal(getTodayInIndia(beforeMidnightUtc), '2026-10-31');
+
+    // Exactly at India midnight: 18:30:00 UTC (+05:30 -> 00:00:00 IST on Nov 01)
+    const atMidnightUtc = new Date('2026-10-31T18:30:00.000Z');
+    assert.equal(getTodayInIndia(atMidnightUtc), '2026-11-01');
+
+    // Late UTC evening: 23:00:00 UTC (still Oct 31 in UTC, but 04:30 AM Nov 01 in India)
+    const lateEveningUtc = new Date('2026-10-31T23:00:00.000Z');
+    assert.equal(getTodayInIndia(lateEveningUtc), '2026-11-01');
+  });
+
+  it('9. Validates isValidServiceDate against format, calendar limits, and India timezone', () => {
+    const fixedNow = new Date('2026-10-31T20:00:00.000Z'); // In IST: 2026-11-01 01:30 AM
+
+    // Malformed strings
+    assert.equal(isValidServiceDate('2026/11/01', fixedNow), false);
+    assert.equal(isValidServiceDate('01-11-2026', fixedNow), false);
+    assert.equal(isValidServiceDate('', fixedNow), false);
+    assert.equal(isValidServiceDate('not-a-date', fixedNow), false);
+
+    // Non-existent calendar dates
+    assert.equal(isValidServiceDate('2026-02-31', fixedNow), false);
+    assert.equal(isValidServiceDate('2026-04-31', fixedNow), false);
+    assert.equal(isValidServiceDate('2026-13-01', fixedNow), false);
+
+    // Date that is "today" in UTC (2026-10-31) but already in the past in India:
+    assert.equal(isValidServiceDate('2026-10-31', fixedNow), false);
+
+    // Date that is today in India (2026-11-01):
+    assert.equal(isValidServiceDate('2026-11-01', fixedNow), true);
+
+    // Future dates in India:
+    assert.equal(isValidServiceDate('2026-11-02', fixedNow), true);
+    assert.equal(isValidServiceDate('2027-01-15', fixedNow), true);
   });
 });

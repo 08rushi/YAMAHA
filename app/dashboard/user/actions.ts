@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { requireRole } from '@/lib/auth/authorization';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { createClient } from '@supabase/supabase-js';
-import { isCustomerServiceSlot } from '@/utils/appointmentSlots';
+import { isCustomerServiceSlot, isValidServiceDate } from '@/utils/appointmentSlots';
 
 export interface CustomerActionState {
   error?: string;
@@ -93,24 +93,10 @@ export async function submitServiceRequestCustomerAction(
     const preferred_slot = val(formData, 'service_slot', 30);
     const notes = val(formData, 'notes', 1000);
 
-    const parsedDate = new Date(`${preferred_date}T00:00:00.000Z`);
-    const isRealDate = Boolean(
-      parsedDate &&
-      !Number.isNaN(parsedDate.getTime()) &&
-      parsedDate.toISOString().slice(0, 10) === preferred_date
-    );
-    const todayInIndia = new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'Asia/Kolkata',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).format(new Date());
-
     if (
       !model ||
       !/^[6-9][0-9]{9}$/.test(phone) ||
-      !isRealDate ||
-      preferred_date < todayInIndia ||
+      !isValidServiceDate(preferred_date) ||
       !isCustomerServiceSlot(preferred_slot)
     ) {
       return { error: 'Enter a valid model and phone, choose today or a future date, and select an available service slot.' };

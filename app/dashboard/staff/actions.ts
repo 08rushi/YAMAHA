@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireStaffAdminClient } from '@/lib/staff/admin';
-import { isStaffServiceSlot } from '@/utils/appointmentSlots';
+import { isStaffServiceSlot, isValidServiceDate } from '@/utils/appointmentSlots';
 import { failureResult, createReferenceId, type ActionResult } from '@/lib/actions/action-result';
 
 export interface StaffActionState extends ActionResult {}
@@ -13,14 +13,6 @@ function val(d: FormData, k: string, n = 500): string {
 
 function err(error: unknown, action: string): StaffActionState {
   return failureResult({ action, error });
-}
-
-function isValidServiceDate(value: string): boolean {
-  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value)) return false;
-  const parsed = new Date(`${value}T00:00:00.000Z`);
-  return !Number.isNaN(parsed.getTime())
-    && parsed.toISOString().slice(0, 10) === value
-    && value >= new Date().toISOString().slice(0, 10);
 }
 
 async function audit(db: any, actor: string, action: string, type: string, id?: string, details: Record<string, unknown> = {}) {
