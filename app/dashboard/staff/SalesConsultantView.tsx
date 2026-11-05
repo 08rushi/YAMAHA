@@ -5,6 +5,7 @@ import { signOutAction } from '@/app/login/actions';
 import StaffActionForm from './StaffActionForm';
 import { updateSalesLeadAction, claimSalesLeadAction } from './actions';
 import styles from './StaffDashboard.module.css';
+import { statusLabel } from '../statusLabels';
 
 interface Lead {
   id: string;
@@ -361,7 +362,7 @@ export default function SalesConsultantView({ profile, configured, leads, invent
                               </td>
                               <td>
                                 <span className={styles.statusPill} data-status={x.status}>
-                                  {x.status}
+                                  {statusLabel(x.status)}
                                 </span>
                               </td>
                               <td>{fmtDate(x.created_at)}</td>
@@ -548,10 +549,10 @@ export default function SalesConsultantView({ profile, configured, leads, invent
                             <td>
                               <strong>{item.quantity}</strong>
                             </td>
-                            <td>{money(item.indicative_price)}</td>
+                            <td>{item.indicative_price == null ? 'Price on enquiry' : money(item.indicative_price)}</td>
                             <td>
                               <span className={styles.statusPill} data-status={item.status}>
-                                {item.status}
+                                {statusLabel(item.status)}
                               </span>
                             </td>
                           </tr>

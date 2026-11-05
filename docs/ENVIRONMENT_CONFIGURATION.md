@@ -1,0 +1,138 @@
+# Environment Configuration: Local, Staging, Production
+
+**Status:** Prepared 2026-11-06 by Guest. Contains no credentials. Staging keys have not been supplied.
+**Do not** put real keys in this file, in `.env.example`, or in any commit.
+
+## 1. Projects
+
+| Environment | Supabase project | Reference | URL |
+|---|---|---|---|
+| Local development | staging | `yfojteobttzdctkcetow` | `https://yfojteobttzdctkcetow.supabase.co` |
+| Deployed staging | staging | `yfojteobttzdctkcetow` | `https://yfojteobttzdctkcetow.supabase.co` |
+| Production | production (`yamaha-dealership`) | `ckbqnhgvdbakwdpveepe` | `https://ckbqnhgvdbakwdpveepe.supabase.co` |
+
+## 2. Variables the application reads
+
+Verified by searching the code. The first four are the Supabase-related variables. `NEXT_PUBLIC_APP_ENV` is the environment marker used by the startup guard (section 5).
+
+| Variable | Used by | Exposed to browser? | Per-environment? |
+|---|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | browser, server and `proxy.ts` clients, all admin clients, startup guard | Yes (public) | Yes |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | browser, server and `proxy.ts` clients | Yes (public by design) | Yes |
+| `SUPABASE_SERVICE_ROLE_KEY` | server actions and `server-only` modules | **Never** | Yes |
+| `NEXT_PUBLIC_SITE_URL` | auth redirect URLs (`app/login/actions.ts`) | Yes (public) | Yes |
+| `NEXT_PUBLIC_APP_ENV` | startup guard in `next.config.mjs` only (`local`, `staging` or `production`) | Yes (public, inlined like the others) | Yes |
+
+Rules:
+- The service-role key must never get a `NEXT_PUBLIC_` prefix and must never be imported from a client component.
+- `NEXT_PUBLIC_*` values are inlined into the browser bundle **at build time**. Changing one in a deployment needs a new build.
+- A shell environment variable overrides a value in an `.env*` file.
+
+## 3. Required values per environment
+
+### 3.1 Local development, connected to staging
+File: `.env.local` (gitignored). **Not yet edited**, because the staging keys are missing.
+
+```
+NEXT_PUBLIC_SUPABASE_URL=https://yfojteobttzdctkcetow.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<staging publishable key>
+SUPABASE_SERVICE_ROLE_KEY=<staging service-role / secret key>
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+NEXT_PUBLIC_APP_ENV=local
+```
+Today this file points at **production** and has no marker. The startup guard makes `next dev` refuse to start until it is changed.
+
+### 3.2 Deployed staging, connected to staging
+Set in the hosting provider's environment settings (not a file), scoped to the staging deployment only.
+
+```
+NEXT_PUBLIC_SUPABASE_URL=https://yfojteobttzdctkcetow.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<staging publishable key>
+SUPABASE_SERVICE_ROLE_KEY=<staging service-role / secret key>
+NEXT_PUBLIC_SITE_URL=https://<staging-origin>
+NEXT_PUBLIC_APP_ENV=staging
+```
+
+### 3.3 Production, connected to production
+Set in the hosting provider's **Production** scope only.
+
+```
+NEXT_PUBLIC_SUPABASE_URL=https://ckbqnhgvdbakwdpveepe.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<production publishable key>
+SUPABASE_SERVICE_ROLE_KEY=<production service-role / secret key>
+NEXT_PUBLIC_SITE_URL=https://<production-origin>
+NEXT_PUBLIC_APP_ENV=production
+```
+
+## 4. What `NEXT_PUBLIC_SITE_URL` must be
+
+The value is the exact public origin of **that** deployment: scheme, host and optional port, with no path. The code strips a trailing `/`.
+
+It is used to build these links in auth emails and redirects (`app/login/actions.ts`):
+- signup confirmation: `<SITE_URL>/auth/callback`
+- password reset: `<SITE_URL>/auth/callback?next=/login/reset`
+- staff invitation: `<SITE_URL>/auth/callback`
+
+| Environment | Value | Notes |
+|---|---|---|
+| Local development | `http://localhost:3000` | Must match the port you actually run (`next dev -p <port>`). If unset in development the code defaults to `http://localhost:3000`. |
+| Deployed staging | `https://<staging-origin>` | The staging deployment's real origin. **Not yet known**, so it is a placeholder here. |
+| Production | `https://<production-origin>` | The final production domain, over HTTPS. **Not yet known.** |
+
+Important behaviors:
+- A deployed staging or production build runs with `NODE_ENV=production`. If `NEXT_PUBLIC_SITE_URL` is unset there, sign-up, password reset and staff invitation **throw an error**. It must be set for every deployed environment.
+- The value must also be registered in the matching Supabase project's Auth settings: the **Site URL**, and a **Redirect URL** entry such as `<SITE_URL>/auth/callback` (a `/**` wildcard form is also accepted by Supabase). This is configured in the Supabase dashboard, not in code. **Not verified** for either project.
+- Never register the production origin in the staging project, or the reverse.
+
+## 5. Startup guard (`next.config.mjs` + `lib/config/supabase-environment.mjs`)
+
+`next.config.mjs` runs on every `next dev`, `next build` and `next start`, **after** Next.js has loaded the `.env*` files and the host's variables. It passes the Next.js phase to `enforceSupabaseEnvironment`, which applies one rule set per phase.
+
+### 5.1 Development server (`next dev`)
+| Situation | Result |
+|---|---|
+| Production project | **Refuses to start** (exit code 1) |
+| Staging project | Starts |
+| Local Supabase stack (`localhost`, `127.0.0.1`, `[::1]`) | Starts |
+| Any other hosted project | Refuses to start |
+| URL missing or malformed | Refuses to start |
+
+The marker is ignored in development. Production is blocked even if the marker says `production`.
+
+### 5.2 Production build and server (`next build`, `next start`)
+The marker `NEXT_PUBLIC_APP_ENV` must match the Supabase project in `NEXT_PUBLIC_SUPABASE_URL`.
+
+| Marker | URL must be | Otherwise |
+|---|---|---|
+| `staging` | the staging project (`yfojteobttzdctkcetow`) | build/start refused |
+| `production` | the production project (`ckbqnhgvdbakwdpveepe`) | build/start refused |
+| `local` | staging project or a local Supabase stack (same rule as `next dev`) | build/start refused |
+| (none) | URL also unset: **allowed** (unconfigured build, public pages only) | URL set but no marker: build/start refused |
+| anything else (for example `prod`) | n/a | build/start refused |
+
+Local Supabase stacks and other hosted projects are **not** accepted for `staging` or `production`.
+
+### 5.3 How it interacts with Next.js build and runtime configuration
+- `NEXT_PUBLIC_*` values, including the marker, are **inlined at build time**. The build-time check therefore validates exactly the values that ship. On serverless hosts such as Vercel the build is the gate: a mismatched deployment fails to build and never goes live.
+- `next start` (self-hosted or a local production run) checks again at startup against the real process environment.
+- The correct production configuration still builds: `NEXT_PUBLIC_APP_ENV=production` with the production URL passes (verified by a real `next build`).
+- An unconfigured build (no marker, no URL), which is what the verification build in `AGENTS.md` does, still passes.
+- **Behavior change to expect:** `npm run build` on a laptop whose `.env.local` has the production URL and no marker now fails with a message naming the missing variable. This is intended. Set `NEXT_PUBLIC_APP_ENV=local` and use the staging URL.
+- Error messages name the environment variables but never print the URL, a project reference or a key.
+
+### 5.4 Limits
+- It checks the URL only. It cannot tell whether the keys belong to the same project as the URL.
+- It cannot detect a wrong marker that happens to agree with the URL (for example, a staging marker on a staging URL that is accidentally used as "production"). Setting the right marker per host scope is a deployment responsibility (section 6).
+- It does not check `NEXT_PUBLIC_SITE_URL`.
+
+## 6. Hosting checklist (Vercel or similar)
+1. Production scope: production URL, keys, site URL and `NEXT_PUBLIC_APP_ENV=production` only.
+2. Staging or Preview scope: staging URL, keys, site URL and `NEXT_PUBLIC_APP_ENV=staging` only.
+3. Never copy the production service-role key into any other scope or into a local file.
+4. After changing any `NEXT_PUBLIC_*` value, redeploy so it is rebuilt.
+5. Register each deployed origin in the matching Supabase Auth settings.
+
+## 7. Open items
+- Staging publishable key and service-role key: **not supplied**.
+- Staging deployment origin and production origin: **not known**.
+- Supabase Auth Site URL and redirect list for both projects: **not verified**.

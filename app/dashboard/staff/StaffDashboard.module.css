@@ -730,3 +730,6 @@
     gap: 12px;
   }
 }
+
+.navButton:focus-visible,.navActive:focus-visible,.signOutButton:focus-visible,.publicLink:focus-visible,.secondaryButton:focus-visible,.primaryButton:focus-visible,.brand:focus-visible,.skipLink:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+.searchBox input:focus-visible,.field input:focus-visible,.field select:focus-visible,.field textarea:focus-visible{outline:3px solid #93c5fd;outline-offset:1px}

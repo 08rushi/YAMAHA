@@ -10,6 +10,8 @@ import {
 } from './actions';
 import styles from './UserDashboard.module.css';
 import { CUSTOMER_SLOT_OPTIONS } from '@/utils/appointmentSlots';
+import { todayInIST } from '../istDate';
+import { statusLabel } from '../statusLabels';
 
 interface CustomerRecord {
   id: string;
@@ -57,7 +59,7 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 function formatAppointmentStatus(status: string): string {
-  return STATUS_LABELS[status] || status.replace('_', ' ');
+  return STATUS_LABELS[status] || statusLabel(status);
 }
 
 const fmtDate = (v: string | null) => {
@@ -103,7 +105,7 @@ export default function UserDashboardView({
     [records]
   );
 
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = todayInIST();
 
   return (
     <main className={styles.userMain}>
@@ -330,6 +332,7 @@ export default function UserDashboardView({
                       name="service_date"
                       type="date"
                       defaultValue={todayStr}
+                      min={todayStr}
                       required
                     />
                   </div>
@@ -355,23 +358,23 @@ export default function UserDashboardView({
                   </div>
                 </CustomerActionForm>
               ) : appointments.length > 0 ? (
-                <div style={{ padding: '16px 0' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                    <span style={{ fontSize: '0.85rem', color: '#94a3b8' }}>Latest Booking Status:</span>
+                <div className={styles.apptSummary}>
+                  <div className={styles.apptSummaryRow}>
+                    <span className={styles.mutedSmall}>Latest Booking Status:</span>
                     <span className={styles.statusPill} data-status={appointments[0].status}>
                       {formatAppointmentStatus(appointments[0].status)}
                     </span>
                   </div>
-                  <p style={{ margin: '0 0 6px 0', fontWeight: 700, color: '#f8fafc' }}>
+                  <p className={styles.apptModel}>
                     {appointments[0].model}
                   </p>
-                  <p style={{ margin: 0, fontSize: '0.85rem', color: '#94a3b8' }}>
+                  <p className={styles.mutedSmall}>
                     {fmtDate(appointments[0].service_date)} &middot; {appointments[0].service_slot.replace('-', ' – ')}
                   </p>
                 </div>
               ) : appointmentsLoadError ? (
-                <div style={{ padding: '16px 0' }}>
-                  <p style={{ margin: 0, fontSize: '0.85rem', color: '#94a3b8' }}>
+                <div className={styles.apptSummary}>
+                  <p className={styles.mutedSmall}>
                     Live appointment status is temporarily unavailable. View your request history in the Service Requests tab.
                   </p>
                 </div>
@@ -487,22 +490,22 @@ export default function UserDashboardView({
             </div>
 
             {appointmentsLoadError && (
-              <div className={styles.noticeBox} role="alert" style={{ marginBottom: '1.5rem' }}>
+              <div className={`${styles.noticeBox} ${styles.noticeSpaced}`} role="alert">
                 <strong>Live appointment status temporarily unavailable</strong>
                 <p>{appointmentsLoadError}</p>
               </div>
             )}
 
             {appointments.length > 0 && (
-              <div style={{ marginBottom: '2rem' }}>
-                <h3 style={{ fontSize: '0.9rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '1rem' }}>
+              <div className={styles.subsection}>
+                <h3 className={styles.subheading}>
                   Live Workshop Appointments
                 </h3>
                 <div className={styles.cardList}>
                   {appointments.map((appt) => (
                     <article key={appt.id} className={styles.recordCard}>
                       <div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+                        <div className={styles.recordTop}>
                           <span className={styles.typeBadge} data-type="service_request">
                             Workshop Booking
                           </span>
@@ -511,11 +514,11 @@ export default function UserDashboardView({
                           </span>
                         </div>
                         <strong>{appt.model}</strong>
-                        <p style={{ margin: '0.4rem 0', color: '#cbd5e1' }}>
+                        <p className={styles.scheduleLine}>
                           Scheduled: <strong>{fmtDate(appt.service_date)}</strong> &middot; Slot: <strong>{appt.service_slot.replace('-', ' – ')}</strong>
                         </p>
                         {appt.notes && (
-                          <p style={{ fontSize: '0.85rem', color: '#94a3b8', margin: '0.25rem 0' }}>{appt.notes}</p>
+                          <p className={styles.apptNotes}>{appt.notes}</p>
                         )}
                         <div className={styles.recordMeta}>
                           <span>Booked: {fmtDate(appt.created_at)}</span>
@@ -536,7 +539,7 @@ export default function UserDashboardView({
             ) : serviceRequests.length > 0 && (
               <div>
                 {appointments.length > 0 && (
-                  <h3 style={{ fontSize: '0.9rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '1rem' }}>
+                  <h3 className={styles.subheading}>
                     Activity History
                   </h3>
                 )}

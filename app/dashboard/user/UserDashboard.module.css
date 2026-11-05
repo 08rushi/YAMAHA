@@ -677,3 +677,43 @@
   color: #f87171;
   border: 1px solid rgba(239, 68, 68, 0.3);
 }
+
+/* Appointment summary and request list (previously inline styles) */
+.apptSummary { padding: 16px 0; }
+.apptSummaryRow { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.mutedSmall { margin: 0; font-size: 0.85rem; color: #94a3b8; }
+.apptModel { margin: 0 0 6px 0; font-weight: 700; color: #f8fafc; }
+.noticeSpaced { margin-bottom: 1.5rem; }
+.subsection { margin-bottom: 2rem; }
+.subheading { font-size: 0.9rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 1rem; }
+.recordTop { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem; }
+.scheduleLine { margin: 0.4rem 0; color: #cbd5e1; }
+.apptNotes { font-size: 0.85rem; color: #94a3b8; margin: 0.25rem 0; }
+
+/* Keyboard focus */
+.skipLink:focus-visible,
+.tab:focus-visible,
+.activeTab:focus-visible,
+.secondaryButton:focus-visible,
+.primaryButton:focus-visible,
+.signOutButton:focus-visible,
+.publicLink:focus-visible,
+.brandMark:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 2px;
+}
+
+.field input:focus-visible,
+.field select:focus-visible,
+.field textarea:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skipLink { transition: none; }
+}
+
+@media (max-width: 480px) {
+  .container { padding: 20px 14px 48px 14px; }
+}

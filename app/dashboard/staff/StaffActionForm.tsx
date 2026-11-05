@@ -1,23 +1,45 @@
 'use client';
 
-import { useActionState, type ReactNode } from 'react';
-import type { StaffActionState } from './actions';
+import { startTransition, useActionState, useEffect, useRef, type FormEvent, type ReactNode } from 'react';
+import ActionFeedback from '../ActionFeedback';
+import type { ActionResultView } from '../actionResult';
 import styles from './StaffDashboard.module.css';
 
 interface Props {
-  action: (state: StaffActionState, formData: FormData) => Promise<StaffActionState>;
+  action: (state: ActionResultView, formData: FormData) => Promise<ActionResultView>;
   submitLabel: string;
   children: ReactNode;
   className?: string;
 }
 
-const initialState: StaffActionState = {};
-
+/**
+ * Accepts any action whose result fits `ActionResultView`: every existing `{ message?, error? }` action
+ * still fits, and so does the shared result type (adds `code`, `referenceId`).
+ *
+ * The form is submitted through `onSubmit` instead of the `action` prop on purpose. React resets every
+ * uncontrolled field of a `<form action>` once the action finishes, even when it returned an error, which
+ * wiped what the user had typed. Here the fields are cleared only after a successful result, so a
+ * validation error or a stock conflict (C-4) leaves the user's input in place to correct or re-apply.
+ */
 export default function StaffActionForm({ action, submitLabel, children, className }: Props) {
-  const [state, formAction, pending] = useActionState(action, initialState);
+  const [state, formAction, pending] = useActionState(action, {} as ActionResultView);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    if (state.message && !state.error) formRef.current?.reset();
+  }, [state]);
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
+    const data = new FormData(event.currentTarget);
+    startTransition(() => {
+      formAction(data);
+    });
+  }
 
   return (
-    <form action={formAction} className={className ?? styles.actionForm}>
+    <form ref={formRef} onSubmit={handleSubmit} className={className ?? styles.actionForm}>
       {children}
       <div className={styles.formFooter}>
         <button type="submit" className={styles.primaryButton} disabled={pending}>
@@ -25,8 +47,7 @@ export default function StaffActionForm({ action, submitLabel, children, classNa
         </button>
       </div>
       <div className={styles.formFeedback} role="status" aria-live="polite">
-        {state.error && <p className={styles.errorText}>{state.error}</p>}
-        {state.message && <p className={styles.successText}>{state.message}</p>}
+        <ActionFeedback state={state} classNames={{ error: styles.errorText, success: styles.successText }} />
       </div>
     </form>
   );

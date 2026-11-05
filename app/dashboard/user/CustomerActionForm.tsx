@@ -1,30 +1,46 @@
 'use client';
 
-import { useActionState, type ReactNode } from 'react';
-import type { CustomerActionState } from './actions';
+import { startTransition, useActionState, useEffect, useRef, type FormEvent, type ReactNode } from 'react';
+import ActionFeedback from '../ActionFeedback';
+import type { ActionResultView } from '../actionResult';
 import styles from './UserDashboard.module.css';
 
 interface Props {
-  action: (state: CustomerActionState, formData: FormData) => Promise<CustomerActionState>;
+  action: (state: ActionResultView, formData: FormData) => Promise<ActionResultView>;
   submitLabel: string;
   children: ReactNode;
   className?: string;
 }
 
-const initialState: CustomerActionState = {};
-
+/**
+ * Accepts the same action shapes as StaffActionForm. Submitted through `onSubmit` so that a
+ * failed request keeps what the customer typed; fields are cleared only after a successful result.
+ */
 export default function CustomerActionForm({ action, submitLabel, children, className }: Props) {
-  const [state, formAction, pending] = useActionState(action, initialState);
+  const [state, formAction, pending] = useActionState(action, {} as ActionResultView);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    if (state.message && !state.error) formRef.current?.reset();
+  }, [state]);
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
+    const data = new FormData(event.currentTarget);
+    startTransition(() => {
+      formAction(data);
+    });
+  }
 
   return (
-    <form action={formAction} className={className}>
+    <form ref={formRef} onSubmit={handleSubmit} className={className}>
       {children}
       <button type="submit" className={styles.primaryButton} disabled={pending}>
         {pending ? 'Saving…' : submitLabel}
       </button>
       <div className={styles.formFeedback} role="status" aria-live="polite">
-        {state.error && <p className={styles.errorText}>{state.error}</p>}
-        {state.message && <p className={styles.successText}>{state.message}</p>}
+        <ActionFeedback state={state} classNames={{ error: styles.errorText, success: styles.successText }} />
       </div>
     </form>
   );
