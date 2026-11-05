@@ -15,8 +15,8 @@ import 'swiper/css';
 import 'swiper/css/pagination';
 import 'swiper/css/navigation';
 
-export default function BlogsView() {
-  const [blogs, setBlogs] = useState<BlogPost[]>(INITIAL_BLOGS);
+export default function BlogsView({ articles = [] }: { articles?: BlogPost[] }) {
+  const [blogs, setBlogs] = useState<BlogPost[]>([...articles, ...INITIAL_BLOGS]);
   const likeBlog = (id: string) => {
     setBlogs((prev) => prev.map((b) => (b.id === id ? { ...b, likes: b.likes + 1 } : b)));
   };

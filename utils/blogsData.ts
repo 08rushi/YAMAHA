@@ -7,7 +7,7 @@ export interface BlogPost {
   authorName: string;
   authorType: 'Editorial Team' | 'Dealer Owner' | 'Community Rider';
   publishDate: string;
-  category: 'Maintenance Guide' | 'Riding Guide' | 'Showroom News';
+  category: 'Maintenance Guide' | 'Riding Guide' | 'Showroom News' | 'Official Release';
   imageUrl: string;
   readTime: string;
   likes: number;
