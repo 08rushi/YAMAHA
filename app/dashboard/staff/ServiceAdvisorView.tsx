@@ -10,7 +10,7 @@ import {
 import styles from './StaffDashboard.module.css';
 import { todayInIST } from '../istDate';
 import { statusLabel } from '../statusLabels';
-import { STAFF_SLOT_OPTIONS } from '@/utils/appointmentSlots';
+import { STAFF_SLOT_OPTIONS, getAllowedTargetStatuses, APPOINTMENT_STATUS_LABELS, type AppointmentStatus } from '@/utils/appointmentSlots';
 
 interface Appointment {
   id: string;
@@ -393,11 +393,11 @@ export default function ServiceAdvisorView({ profile, configured, appointments, 
                           defaultValue={selectedAppointment.status}
                           required
                         >
-                          <option value="requested">Requested — Customer requested slot</option>
-                          <option value="confirmed">Confirmed — Bay & advisor slot reserved</option>
-                          <option value="in_progress">In Progress — Work ongoing on technician lift</option>
-                          <option value="completed">Completed — Service finished, ready for delivery</option>
-                          <option value="cancelled">Cancelled — Customer or showroom cancelled</option>
+                          {getAllowedTargetStatuses(selectedAppointment.status as AppointmentStatus).map((st) => (
+                            <option key={st} value={st}>
+                              {APPOINTMENT_STATUS_LABELS[st]}
+                            </option>
+                          ))}
                         </select>
                       </div>
 

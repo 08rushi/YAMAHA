@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireStaffAdminClient } from '@/lib/staff/admin';
-import { isStaffServiceSlot, isValidServiceDate } from '@/utils/appointmentSlots';
+import { isStaffServiceSlot, isValidServiceDate, isAppointmentStatus, isValidStatusTransition, type AppointmentStatus } from '@/utils/appointmentSlots';
 import { failureResult, createReferenceId, type ActionResult } from '@/lib/actions/action-result';
 
 export interface StaffActionState extends ActionResult {}
@@ -167,22 +167,30 @@ export async function updateServiceAppointmentStatusAction(
     const status = val(formData, 'status', 30);
     const notes = val(formData, 'notes', 2000);
 
-    if (!id || !['requested', 'confirmed', 'in_progress', 'completed', 'cancelled'].includes(status)) {
-      return { error: 'Choose a valid appointment status.' };
-    }
+    if (!id || !isAppointmentStatus(status)) return { error: 'Choose a valid appointment status.' };
+    const { data: appointment, error: fetchErr } = await admin.from('service_appointments').select('id, status').eq('id', id).maybeSingle();
+    if (fetchErr) throw fetchErr;
+    if (!appointment) return { error: 'Service appointment not found.' };
+    const currentStatus = appointment.status as AppointmentStatus;
+    if (!isValidStatusTransition(currentStatus, status)) return { error: 'This appointment status transition is not permitted.' };
 
-    const { error: updateErr } = await admin
+    const { data: updated, error: updateErr } = await admin
       .from('service_appointments')
       .update({
         status,
         notes: notes || null,
         updated_at: new Date().toISOString(),
       })
-      .eq('id', id);
+      .eq('id', id)
+      .eq('status', currentStatus)
+      .select('id')
+      .maybeSingle();
 
     if (updateErr) throw updateErr;
+    if (!updated) return { error: 'Appointment status changed elsewhere. Refresh and try again.' };
 
     await audit(admin, profile.id, 'service.appointment_updated', 'service_appointment', id, {
+      previous_status: currentStatus,
       status,
     });
 

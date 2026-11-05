@@ -9,6 +9,10 @@ import {
   isStaffServiceSlot,
   getTodayInIndia,
   isValidServiceDate,
+  APPOINTMENT_STATUSES,
+  isAppointmentStatus,
+  isValidStatusTransition,
+  getAllowedTargetStatuses,
 } from '../utils/appointmentSlots.ts';
 
 describe('Appointment Slots Canonical Definition Suite', () => {
@@ -123,5 +127,63 @@ describe('Appointment Slots Canonical Definition Suite', () => {
     // Future dates in India:
     assert.equal(isValidServiceDate('2026-11-02', fixedNow), true);
     assert.equal(isValidServiceDate('2027-01-15', fixedNow), true);
+  });
+
+  it('10. Validates isAppointmentStatus guard against canonical status values', () => {
+    assert.equal(APPOINTMENT_STATUSES.length, 5);
+    for (const status of APPOINTMENT_STATUSES) {
+      assert.equal(isAppointmentStatus(status), true);
+    }
+    assert.equal(isAppointmentStatus('pending'), false);
+    assert.equal(isAppointmentStatus('done'), false);
+    assert.equal(isAppointmentStatus(''), false);
+    assert.equal(isAppointmentStatus('in-progress'), false); // Hyphenated is invalid (must be in_progress)
+  });
+
+  it('11. Validates isValidStatusTransition state machine graph (Task BE-11)', () => {
+    // Identity transitions (same status permitted for updating notes)
+    for (const status of APPOINTMENT_STATUSES) {
+      assert.equal(isValidStatusTransition(status, status), true, `${status} -> ${status} must be valid`);
+    }
+
+    // Permitted forward progressions
+    assert.equal(isValidStatusTransition('requested', 'confirmed'), true);
+    assert.equal(isValidStatusTransition('confirmed', 'in_progress'), true);
+    assert.equal(isValidStatusTransition('in_progress', 'completed'), true);
+
+    // Permitted cancellations
+    assert.equal(isValidStatusTransition('requested', 'cancelled'), true);
+    assert.equal(isValidStatusTransition('confirmed', 'cancelled'), true);
+    assert.equal(isValidStatusTransition('in_progress', 'cancelled'), true);
+
+    // Invalid backwards transitions
+    assert.equal(isValidStatusTransition('confirmed', 'requested'), false);
+    assert.equal(isValidStatusTransition('in_progress', 'confirmed'), false);
+    assert.equal(isValidStatusTransition('in_progress', 'requested'), false);
+
+    // Invalid skipped transitions
+    assert.equal(isValidStatusTransition('requested', 'in_progress'), false);
+    assert.equal(isValidStatusTransition('requested', 'completed'), false);
+    assert.equal(isValidStatusTransition('confirmed', 'completed'), false);
+
+    // Terminal state violations: completed cannot transition to anything
+    assert.equal(isValidStatusTransition('completed', 'requested'), false);
+    assert.equal(isValidStatusTransition('completed', 'confirmed'), false);
+    assert.equal(isValidStatusTransition('completed', 'in_progress'), false);
+    assert.equal(isValidStatusTransition('completed', 'cancelled'), false);
+
+    // Terminal state violations: cancelled cannot transition to anything
+    assert.equal(isValidStatusTransition('cancelled', 'requested'), false);
+    assert.equal(isValidStatusTransition('cancelled', 'confirmed'), false);
+    assert.equal(isValidStatusTransition('cancelled', 'in_progress'), false);
+    assert.equal(isValidStatusTransition('cancelled', 'completed'), false);
+  });
+
+  it('12. Validates getAllowedTargetStatuses UI option generators', () => {
+    assert.deepEqual(getAllowedTargetStatuses('requested'), ['requested', 'confirmed', 'cancelled']);
+    assert.deepEqual(getAllowedTargetStatuses('confirmed'), ['confirmed', 'in_progress', 'cancelled']);
+    assert.deepEqual(getAllowedTargetStatuses('in_progress'), ['in_progress', 'completed', 'cancelled']);
+    assert.deepEqual(getAllowedTargetStatuses('completed'), ['completed']);
+    assert.deepEqual(getAllowedTargetStatuses('cancelled'), ['cancelled']);
   });
 });

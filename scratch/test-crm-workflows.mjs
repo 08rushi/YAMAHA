@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { isValidStatusTransition } from '../utils/appointmentSlots.ts';
 
 // Test dashboardPathForRole mappings
 function dashboardPathForRole(role) {
@@ -71,7 +72,7 @@ const leadResult = validateSalesLeadUpdate('contacted', 'Called client', 'Previo
 assert.ok(leadResult.finalNotes.includes('[2026-10-17 12:00] Contact: Called client'));
 console.log('✓ Sales lead status transition and contact logging validated.');
 
-// Test Service Appointment validation
+// Test Service Appointment validation and state machine transitions (Task BE-11)
 function validateServiceAppointment(customer_name, phone, model, service_date, service_slot) {
   const validSlots = [
     '10:00-11:00', '11:00-12:00', '12:00-13:00', '13:00-14:00',
@@ -83,12 +84,20 @@ function validateServiceAppointment(customer_name, phone, model, service_date, s
   return { valid: true };
 }
 
-console.log('--- 4. Testing Service Advisor Workflow Logic ---');
+console.log('--- 4. Testing Service Advisor Workflow Logic & State Machine ---');
 assert.equal(validateServiceAppointment('', '9876543210', 'R15', '2026-10-17', '10:00-11:00').valid, false);
 assert.equal(validateServiceAppointment('Amit', '9876543210', 'R15', 'invalid-date', '10:00-11:00').valid, false);
 assert.equal(validateServiceAppointment('Amit', '9876543210', 'R15', '2026-10-17', 'invalid-slot').valid, false);
 assert.equal(validateServiceAppointment('Amit', '9876543210', 'R15', '2026-10-17', '10:00-11:00').valid, true);
-console.log('✓ Service appointment validation and slot restriction validated.');
+
+// Verify state machine transitions
+assert.equal(isValidStatusTransition('requested', 'confirmed'), true);
+assert.equal(isValidStatusTransition('confirmed', 'in_progress'), true);
+assert.equal(isValidStatusTransition('in_progress', 'completed'), true);
+assert.equal(isValidStatusTransition('requested', 'completed'), false); // invalid skip
+assert.equal(isValidStatusTransition('completed', 'cancelled'), false); // completed is terminal
+assert.equal(isValidStatusTransition('cancelled', 'confirmed'), false); // cancelled is terminal
+console.log('✓ Service appointment validation and status transition state machine validated.');
 
 // Test Customer Profile Update Validation
 function validateCustomerProfile(fullName, phone) {

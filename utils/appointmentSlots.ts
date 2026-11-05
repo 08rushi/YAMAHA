@@ -1,5 +1,6 @@
 /**
- * Canonical Service Appointment Slots for Yamaha Dealer Management System.
+ * Canonical Service Appointment Slots and Status State Machine
+ * for Yamaha Dealer Management System.
  *
  * Tier 1 (Customer Portal): 6 customer-facing slots.
  * Tier 2 (Staff & Owner): 8 total slots (Tier 1 + lunch buffer '13:00-14:00' + closing buffer '17:00-18:00').
@@ -86,4 +87,70 @@ export function isValidServiceDate(value: string, referenceDate?: Date): boolean
   }
   const todayInIndia = getTodayInIndia(referenceDate);
   return value >= todayInIndia;
+}
+
+/**
+ * ============================================================================
+ * Service Appointment Status State Machine (Task BE-11)
+ * ============================================================================
+ */
+
+export const APPOINTMENT_STATUSES = [
+  'requested',
+  'confirmed',
+  'in_progress',
+  'completed',
+  'cancelled',
+] as const;
+
+export type AppointmentStatus = (typeof APPOINTMENT_STATUSES)[number];
+
+export function isAppointmentStatus(status: string): status is AppointmentStatus {
+  return (APPOINTMENT_STATUSES as readonly string[]).includes(status);
+}
+
+/**
+ * Permitted status transitions:
+ * - requested   -> confirmed, cancelled
+ * - confirmed   -> in_progress, cancelled
+ * - in_progress -> completed, cancelled
+ * - completed   -> (terminal; no transitions permitted)
+ * - cancelled   -> (terminal; no transitions permitted)
+ */
+export const PERMITTED_STATUS_TRANSITIONS: Record<AppointmentStatus, readonly AppointmentStatus[]> = {
+  requested: ['confirmed', 'cancelled'],
+  confirmed: ['in_progress', 'cancelled'],
+  in_progress: ['completed', 'cancelled'],
+  completed: [],
+  cancelled: [],
+};
+
+/**
+ * Validates whether transitioning an appointment from `currentStatus` to `targetStatus` is permitted.
+ * Staying in the same status (e.g. updating notes without changing status) is always permitted.
+ */
+export function isValidStatusTransition(
+  currentStatus: AppointmentStatus,
+  targetStatus: AppointmentStatus
+): boolean {
+  if (currentStatus === targetStatus) return true;
+  const allowed = PERMITTED_STATUS_TRANSITIONS[currentStatus];
+  return Boolean(allowed && allowed.includes(targetStatus));
+}
+
+export const APPOINTMENT_STATUS_LABELS: Record<AppointmentStatus, string> = {
+  requested: 'Requested — Customer requested slot',
+  confirmed: 'Confirmed — Bay & advisor slot reserved',
+  in_progress: 'In Progress — Work ongoing on technician lift',
+  completed: 'Completed — Service finished, ready for delivery',
+  cancelled: 'Cancelled — Customer or showroom cancelled',
+};
+
+/**
+ * Returns available status options for UI selects given the appointment's current status.
+ * Includes current status + all valid next target statuses.
+ */
+export function getAllowedTargetStatuses(currentStatus: AppointmentStatus): AppointmentStatus[] {
+  const nextTargets = PERMITTED_STATUS_TRANSITIONS[currentStatus] ?? [];
+  return [currentStatus, ...nextTargets];
 }
