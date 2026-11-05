@@ -17,6 +17,18 @@ const allowedModels = new Set([
   'Yamaha Aerox 155', 'Yamaha RayZR 125', 'Yamaha Fascino 125', 'Other / not sure',
 ]);
 
+function isRealDateOnly(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+function getTodayInIndia(): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(new Date());
+}
+
 export async function createPublicRequestAction(input: PublicRequestInput) {
   if (process.env.NODE_ENV === 'production' && !process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return { error: 'The request service is temporarily unavailable. Please try again later.' };
@@ -32,7 +44,7 @@ export async function createPublicRequestAction(input: PublicRequestInput) {
   if (!allowedTypes.has(type) || name.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
     || !/^[6-9]\d{9}$/.test(phone) || !allowedModels.has(model)
     || (type === 'Service Booking' && !date)
-    || (date && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < new Date().toISOString().slice(0, 10)))) {
+    || (date && (!isRealDateOnly(date) || date < getTodayInIndia()))) {
     return { error: 'Please check your name, email, 10-digit mobile number, vehicle, and preferred date.' };
   }
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

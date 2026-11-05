@@ -8,6 +8,7 @@ import {
   createServiceAppointmentStaffAction,
 } from './actions';
 import styles from './StaffDashboard.module.css';
+import { STAFF_SLOT_OPTIONS } from '@/utils/appointmentSlots';
 
 interface Appointment {
   id: string;
@@ -480,14 +481,9 @@ export default function ServiceAdvisorView({ profile, configured, appointments, 
                       <div className={styles.field}>
                         <label htmlFor="new-service-slot">Service Time Bay Slot *</label>
                         <select id="new-service-slot" name="service_slot" defaultValue="10:00-11:00" required>
-                          <option value="10:00-11:00">10:00 AM – 11:00 AM (Morning Session)</option>
-                          <option value="11:00-12:00">11:00 AM – 12:00 PM</option>
-                          <option value="12:00-13:00">12:00 PM – 01:00 PM</option>
-                          <option value="13:00-14:00">01:00 PM – 02:00 PM (Afternoon Session)</option>
-                          <option value="14:00-15:00">02:00 PM – 03:00 PM</option>
-                          <option value="15:00-16:00">03:00 PM – 04:00 PM</option>
-                          <option value="16:00-17:00">04:00 PM – 05:00 PM (Evening Session)</option>
-                          <option value="17:00-18:00">05:00 PM – 06:00 PM</option>
+                          {STAFF_SLOT_OPTIONS.map((slot) => (
+                            <option key={slot.value} value={slot.value}>{slot.label}</option>
+                          ))}
                         </select>
                       </div>
 

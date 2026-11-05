@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { requireRole } from '@/lib/auth/authorization';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { createClient } from '@supabase/supabase-js';
+import { isCustomerServiceSlot } from '@/utils/appointmentSlots';
 
 export interface CustomerActionState {
   error?: string;
@@ -38,6 +39,9 @@ export async function updateCustomerProfileAction(
 
     if (!full_name) {
       return { error: 'Full name is required.' };
+    }
+    if (phone && !/^[6-9][0-9]{9}$/.test(phone)) {
+      return { error: 'Enter a valid 10-digit Indian mobile number.' };
     }
 
     const admin = getServiceAdmin();
@@ -89,41 +93,41 @@ export async function submitServiceRequestCustomerAction(
     const preferred_slot = val(formData, 'service_slot', 30);
     const notes = val(formData, 'notes', 1000);
 
-    if (!model || !phone || !/^\d{4}-\d{2}-\d{2}$/.test(preferred_date) || !preferred_slot) {
-      return { error: 'Please enter your model, contact phone, and preferred date/slot.' };
+    const parsedDate = new Date(`${preferred_date}T00:00:00.000Z`);
+    const isRealDate = Boolean(
+      parsedDate &&
+      !Number.isNaN(parsedDate.getTime()) &&
+      parsedDate.toISOString().slice(0, 10) === preferred_date
+    );
+    const todayInIndia = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date());
+
+    if (
+      !model ||
+      !/^[6-9][0-9]{9}$/.test(phone) ||
+      !isRealDate ||
+      preferred_date < todayInIndia ||
+      !isCustomerServiceSlot(preferred_slot)
+    ) {
+      return { error: 'Enter a valid model and phone, choose today or a future date, and select an available service slot.' };
     }
 
-    const admin = getServiceAdmin();
-    if (admin) {
-      // 1. Create a customer_records entry of type 'service_request'
-      await admin.from('customer_records').insert({
-        customer_id: profile.id,
-        record_type: 'service_request',
-        title: `Service Request: ${model}`,
-        summary: `Requested for ${preferred_date} (${preferred_slot}). Notes: ${notes || 'Standard maintenance'}`,
-        occurred_at: new Date().toISOString(),
-      });
-
-      // 2. Insert into service_appointments with status 'requested'
-      await admin.from('service_appointments').insert({
-        customer_name: profile.full_name || profile.email,
-        phone,
-        model,
-        service_date: preferred_date,
-        service_slot: preferred_slot,
-        status: 'requested',
-        notes: notes ? `[Customer Portal Request] ${notes}` : '[Customer Portal Request]',
-      });
-    } else {
-      const supabase = await createSupabaseServerClient();
-      await supabase.from('customer_records').insert({
-        customer_id: profile.id,
-        record_type: 'service_request',
-        title: `Service Request: ${model}`,
-        summary: `Requested for ${preferred_date} (${preferred_slot}). Notes: ${notes || 'Standard maintenance'}`,
-        occurred_at: new Date().toISOString(),
-      });
-    }
+    // The RPC performs both restricted inserts in one database transaction.
+    // Use the cookie-authenticated client so the function can verify auth.uid();
+    // no service-role key is needed for this customer-owned operation.
+    const supabase = await createSupabaseServerClient();
+    const { error: requestError } = await supabase.rpc('submit_customer_service_request', {
+      p_phone: phone,
+      p_model: model,
+      p_service_date: preferred_date,
+      p_service_slot: preferred_slot,
+      p_notes: notes || null,
+    });
+    if (requestError) throw requestError;
 
     revalidatePath('/dashboard/user');
     return {

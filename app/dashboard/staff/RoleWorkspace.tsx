@@ -1,3 +1,4 @@
+import 'server-only';
 import { createClient } from '@supabase/supabase-js';
 import { getAuthenticatedProfile } from '@/lib/auth/authorization';
 import { signOutAction } from '@/app/login/actions';

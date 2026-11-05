@@ -1,10 +1,18 @@
 import 'server-only';
 import { createClient } from '@supabase/supabase-js';
-import { getAuthenticatedProfile, type AccountRole } from '@/lib/auth/authorization';
+import { getAuthenticatedProfile } from '@/lib/auth/authorization';
 
-export async function requireStaffAdminClient(allowedRoles: ('sales_consultant' | 'service_advisor')[]) {
+export type StaffRole =
+  | 'sales_consultant'
+  | 'service_advisor'
+  | 'store_inventory_manager'
+  | 'mechanic'
+  | 'finance_manager'
+  | 'accounting_manager';
+
+export async function requireStaffAdminClient(allowedRoles: StaffRole[]) {
   const profile = await getAuthenticatedProfile();
-  if (!profile || !profile.is_active || !allowedRoles.includes(profile.role as 'sales_consultant' | 'service_advisor')) {
+  if (!profile || !profile.is_active || !allowedRoles.includes(profile.role as StaffRole)) {
     throw new Error('Staff authorization required for this operation.');
   }
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

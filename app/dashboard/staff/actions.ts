@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireStaffAdminClient } from '@/lib/staff/admin';
+import { isStaffServiceSlot } from '@/utils/appointmentSlots';
 
 export interface StaffActionState {
   error?: string;
@@ -14,6 +15,14 @@ function val(d: FormData, k: string, n = 500): string {
 
 function err(e: unknown): StaffActionState {
   return { error: e instanceof Error ? e.message : 'Staff operation failed. Please retry.' };
+}
+
+function isValidServiceDate(value: string): boolean {
+  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.getTime())
+    && parsed.toISOString().slice(0, 10) === value
+    && value >= new Date().toISOString().slice(0, 10);
 }
 
 async function audit(
@@ -90,12 +99,18 @@ export async function updateSalesLeadAction(
       updatePayload.assigned_to = profile.id;
     }
 
-    const { error: updateErr } = await admin
+    const { data: updatedLead, error: updateErr } = await admin
       .from('sales_leads')
       .update(updatePayload)
-      .eq('id', id);
+      .eq('id', id)
+      .or(`assigned_to.is.null,assigned_to.eq.${profile.id}`)
+      .select('id')
+      .maybeSingle();
 
     if (updateErr) throw updateErr;
+    if (!updatedLead) {
+      return { error: 'This lead was assigned to another consultant before your update completed. Refresh and try again.' };
+    }
 
     await audit(admin, profile.id, 'sales.lead_updated', 'sales_lead', id, {
       status,
@@ -134,15 +149,21 @@ export async function claimSalesLeadAction(
       return { error: 'This lead is already claimed by another consultant.' };
     }
 
-    const { error: updateErr } = await admin
+    const { data: claimedLead, error: updateErr } = await admin
       .from('sales_leads')
       .update({
         assigned_to: profile.id,
         updated_at: new Date().toISOString(),
       })
-      .eq('id', id);
+      .eq('id', id)
+      .or(`assigned_to.is.null,assigned_to.eq.${profile.id}`)
+      .select('id')
+      .maybeSingle();
 
     if (updateErr) throw updateErr;
+    if (!claimedLead) {
+      return { error: 'This lead was claimed by another consultant. Refresh the list and try again.' };
+    }
 
     await audit(admin, profile.id, 'sales.lead_claimed', 'sales_lead', id, {
       assigned_to: profile.id,
@@ -212,10 +233,10 @@ export async function createServiceAppointmentStaffAction(
 
     if (
       !customer_name ||
-      !phone ||
+      !/^([6-9][0-9]{9})$/.test(phone) ||
       !model ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(service_date) ||
-      !['10:00-11:00', '11:00-12:00', '12:00-13:00', '13:00-14:00', '14:00-15:00', '15:00-16:00', '16:00-17:00', '17:00-18:00'].includes(service_slot)
+      !isValidServiceDate(service_date) ||
+      !isStaffServiceSlot(service_slot)
     ) {
       return { error: 'Complete all required fields and select a valid service slot.' };
     }
