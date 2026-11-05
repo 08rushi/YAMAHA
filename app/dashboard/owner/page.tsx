@@ -2,12 +2,13 @@ import { requireRole } from '@/lib/auth/authorization';
 import { ownerAdminConfigured, requireOwnerAdminClient } from '@/lib/owner/admin';
 import OwnerDashboardView from './OwnerDashboardView';
 import type { RoleDefinition } from './RoleManager';
+import { PERMISSION_CATALOGUE } from '@/lib/auth/permissions';
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 export default async function OwnerDashboardPage() {
  const profile = await requireRole(['owner']);
  const configured = ownerAdminConfigured();
- if (!configured) return <OwnerDashboardView profile={profile} configured={false} leads={[]} inventory={[]} appointments={[]} articles={[]} staff={[]} settings={null} roles={[]}/>;
+ if (!configured) return <OwnerDashboardView profile={profile} configured={false} leads={[]} inventory={[]} appointments={[]} articles={[]} staff={[]} settings={null} roles={[]} permissionCatalogue={PERMISSION_CATALOGUE}/>;
  try {
   const { admin } = await requireOwnerAdminClient();
   const [leads,inventory,appointments,articles,staff,settings,roles] = await Promise.all([
@@ -20,8 +21,8 @@ export default async function OwnerDashboardPage() {
    admin.from('app_roles').select('role_key,label,permissions,is_system').order('is_system',{ascending:false}).order('label'),
   ]);
   const failures=[leads,inventory,appointments,articles,staff,settings,roles].filter(x=>x.error);
-  return <OwnerDashboardView profile={profile} configured={true} leads={leads.data??[]} inventory={inventory.data??[]} appointments={appointments.data??[]} articles={articles.data??[]} staff={staff.data??[]} settings={settings.data??null} roles={(roles.data??[]) as RoleDefinition[]} loadError={failures.length?'Some management tables are unavailable. Check the migration and server configuration.':undefined}/>;
+  return <OwnerDashboardView profile={profile} configured={true} leads={leads.data??[]} inventory={inventory.data??[]} appointments={appointments.data??[]} articles={articles.data??[]} staff={staff.data??[]} settings={settings.data??null} roles={(roles.data??[]) as RoleDefinition[]} permissionCatalogue={PERMISSION_CATALOGUE} loadError={failures.length?'Some management tables are unavailable. Check the migration and server configuration.':undefined}/>;
  } catch {
-  return <OwnerDashboardView profile={profile} configured={true} leads={[]} inventory={[]} appointments={[]} articles={[]} staff={[]} settings={null} roles={[]} loadError="Management data could not be loaded. Confirm server configuration and database schema." />;
+  return <OwnerDashboardView profile={profile} configured={true} leads={[]} inventory={[]} appointments={[]} articles={[]} staff={[]} settings={null} roles={[]} permissionCatalogue={PERMISSION_CATALOGUE} loadError="Management data could not be loaded. Confirm server configuration and database schema." />;
  }
 }

@@ -2,8 +2,9 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireStaffAdminClient } from '@/lib/staff/admin';
+import { unexpectedActionResult, type ActionResult } from '@/lib/actions/action-result';
 
-export interface OperationalActionState { error?: string; message?: string }
+export interface OperationalActionState extends ActionResult {}
 
 function value(form: FormData, key: string, max = 500): string {
   return String(form.get(key) ?? '').trim().slice(0, max);
@@ -13,7 +14,7 @@ function numberValue(form: FormData, key: string): number {
   return raw === '' ? NaN : Number(raw);
 }
 function fail(): OperationalActionState {
-  return { error: 'The operation could not be completed. Check the entered values and try again.' };
+  return unexpectedActionResult();
 }
 function done(message: string): OperationalActionState {
   revalidatePath('/dashboard/staff');
@@ -114,15 +115,23 @@ export async function updateSparePartStockAction(
 ): Promise<OperationalActionState> {
   try {
     const { admin } = await requireStaffAdminClient(['store_inventory_manager']);
-    const id = value(form, 'id', 60).split('::')[0];
+    const [id, encodedUpdatedAt] = value(form, 'id', 200).split('::');
+    const expectedUpdatedAt = value(form, 'expected_updated_at', 80) || encodedUpdatedAt;
     const stock_quantity = numberValue(form, 'stock_quantity');
     const reorder_level = numberValue(form, 'reorder_level');
-    if (!id || !Number.isInteger(stock_quantity) || stock_quantity < 0 ||
-        !Number.isInteger(reorder_level) || reorder_level < 0) return { error: 'Enter valid stock and reorder quantities.' };
+    if (!id || !expectedUpdatedAt || !Number.isInteger(stock_quantity) || stock_quantity < 0 ||
+        !Number.isInteger(reorder_level) || reorder_level < 0) return { error: 'Refresh the inventory and enter valid stock quantities.' };
     const { data, error } = await admin.from('spare_parts').update({
       stock_quantity, reorder_level, updated_at: new Date().toISOString(),
-    }).eq('id', id).select('id').maybeSingle();
-    if (error || !data) return fail();
+    }).eq('id', id).eq('updated_at', expectedUpdatedAt).select('id').maybeSingle();
+    if (error) return fail();
+    if (!data) {
+      const { data: current, error: lookupError } = await admin.from('spare_parts').select('id').eq('id', id).maybeSingle();
+      if (lookupError) return fail();
+      return current
+        ? { error: 'This record was changed by someone else. Refresh to see the latest values.', code: 'conflict' as const }
+        : { error: 'This record no longer exists. Refresh the inventory.', code: 'not_found' as const };
+    }
     return done('Spare-part stock updated.');
   } catch { return fail(); }
 }
@@ -268,15 +277,23 @@ export async function updateVehicleStockAction(
 ): Promise<OperationalActionState> {
   try {
     const { admin, profile } = await requireStaffAdminClient(['store_inventory_manager']);
-    const id = value(form, 'id', 60).split('::')[0];
+    const [id, encodedUpdatedAt] = value(form, 'id', 200).split('::');
+    const expectedUpdatedAt = value(form, 'expected_updated_at', 80) || encodedUpdatedAt;
     const quantity = numberValue(form, 'quantity');
     const status = value(form, 'status', 20);
-    if (!id || !Number.isInteger(quantity) || quantity < 0 ||
-        !['available','reserved','sold','inactive'].includes(status)) return { error: 'Enter valid vehicle stock details.' };
+    if (!id || !expectedUpdatedAt || !Number.isInteger(quantity) || quantity < 0 ||
+        !['available','reserved','sold','inactive'].includes(status)) return { error: 'Refresh the inventory and enter valid vehicle stock details.' };
     const { data, error } = await admin.from('vehicle_inventory').update({
       quantity, status, updated_by: profile.id, updated_at: new Date().toISOString(),
-    }).eq('id', id).select('id').maybeSingle();
-    if (error || !data) return fail();
+    }).eq('id', id).eq('updated_at', expectedUpdatedAt).select('id').maybeSingle();
+    if (error) return fail();
+    if (!data) {
+      const { data: current, error: lookupError } = await admin.from('vehicle_inventory').select('id').eq('id', id).maybeSingle();
+      if (lookupError) return fail();
+      return current
+        ? { error: 'This record was changed by someone else. Refresh to see the latest values.', code: 'conflict' as const }
+        : { error: 'This record no longer exists. Refresh the inventory.', code: 'not_found' as const };
+    }
     return done('Vehicle stock updated.');
   } catch { return fail(); }
 }

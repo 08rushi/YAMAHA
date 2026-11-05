@@ -1,4 +1,4 @@
-import { requireRole } from '@/lib/auth/authorization';
+import { requireStaffDashboardProfile } from '@/lib/auth/authorization';
 import { requireStaffAdminClient, staffAdminConfigured } from '@/lib/staff/admin';
 import SalesConsultantView from './SalesConsultantView';
 import ServiceAdvisorView from './ServiceAdvisorView';
@@ -9,15 +9,13 @@ import {
   MechanicDashboard,
 } from './StaffOperationalViews';
 import RoleWorkspace from './RoleWorkspace';
+import { PERMISSION_CATALOGUE } from '@/lib/auth/permissions';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 export default async function StaffDashboardPage() {
-  const profile = await requireRole([
-    'sales_consultant', 'service_advisor', 'store_inventory_manager',
-    'mechanic', 'finance_manager', 'accounting_manager',
-  ]);
+  const profile = await requireStaffDashboardProfile();
   const configured = staffAdminConfigured();
 
   if (['store_inventory_manager', 'mechanic', 'finance_manager', 'accounting_manager'].includes(profile.role)) {
@@ -33,15 +31,15 @@ export default async function StaffDashboardPage() {
       const { admin } = await requireStaffAdminClient([profile.role as 'store_inventory_manager' | 'mechanic' | 'finance_manager' | 'accounting_manager']);
       if (profile.role === 'store_inventory_manager') {
         const [vehicles, parts] = await Promise.all([
-          admin.from('vehicle_inventory').select('id,model,variant,color,stock_code,quantity,indicative_price,status').order('model').limit(500),
-          admin.from('spare_parts').select('id,part_code,name,category,unit_price,stock_quantity,reorder_level').eq('is_active', true).order('name').limit(500),
+          admin.from('vehicle_inventory').select('id,model,variant,color,stock_code,quantity,indicative_price,status,updated_at').order('model').limit(500),
+          admin.from('spare_parts').select('id,part_code,name,category,unit_price,stock_quantity,reorder_level,updated_at').eq('is_active', true).order('name').limit(500),
         ]);
         return <InventoryManagerDashboard profile={profile} vehicles={vehicles.data ?? []} parts={parts.data ?? []} loadError={vehicles.error || parts.error ? 'Some inventory records could not be loaded. Confirm the staff operational migration is applied.' : undefined} />;
       }
       if (profile.role === 'mechanic') {
         const [jobs, parts] = await Promise.all([
           admin.from('workshop_job_cards').select('id,customer_name,phone,vehicle_model,registration_number,complaint,diagnosis,status,priority,scheduled_for,mechanic_notes,assigned_mechanic').or(`assigned_mechanic.eq.${profile.id},assigned_mechanic.is.null`).order('scheduled_for', { ascending: true }).limit(200),
-          admin.from('spare_parts').select('id,part_code,name,category,unit_price,stock_quantity,reorder_level').eq('is_active', true).gt('stock_quantity', 0).order('name').limit(300),
+          admin.from('spare_parts').select('id,part_code,name,category,unit_price,stock_quantity,reorder_level,updated_at').eq('is_active', true).gt('stock_quantity', 0).order('name').limit(300),
         ]);
         return <MechanicDashboard profile={profile} jobs={jobs.data ?? []} parts={parts.data ?? []} loadError={jobs.error || parts.error ? 'Workshop records could not be loaded. Confirm the staff operational migration is applied.' : undefined} />;
       }
@@ -66,7 +64,7 @@ export default async function StaffDashboardPage() {
       const { admin } = await requireStaffAdminClient(['sales_consultant']);
       const [leadsRes, inventoryRes] = await Promise.all([
         admin.from('sales_leads').select('id,customer_name,email,phone,interest,source,status,notes,assigned_to,created_at').or(`assigned_to.eq.${profile.id},assigned_to.is.null`).order('created_at', { ascending: false }).limit(500),
-        admin.from('vehicle_inventory').select('id,model,variant,color,stock_code,quantity,indicative_price,status').order('model').limit(500),
+        admin.from('vehicle_inventory').select('id,model,variant,color,stock_code,quantity,indicative_price,status,updated_at').order('model').limit(500),
       ]);
       return <SalesConsultantView profile={profile} configured={true} leads={leadsRes.data ?? []} inventory={inventoryRes.data ?? []} loadError={leadsRes.error || inventoryRes.error ? 'Some sales records could not be loaded from the database.' : undefined} />;
     } catch {
@@ -85,5 +83,11 @@ export default async function StaffDashboardPage() {
     }
   }
 
-  return <RoleWorkspace />;
+  return <RoleWorkspace
+    displayName={profile.full_name ?? ''}
+    email={profile.email}
+    roleLabel={profile.roleLabel || profile.role.replaceAll('_', ' ')}
+    permissions={profile.permissions}
+    permissionCatalogue={PERMISSION_CATALOGUE}
+  />;
 }

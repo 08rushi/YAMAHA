@@ -3,18 +3,16 @@
 import { revalidatePath } from 'next/cache';
 import { requireStaffAdminClient } from '@/lib/staff/admin';
 import { isStaffServiceSlot } from '@/utils/appointmentSlots';
+import { unexpectedActionResult, createReferenceId, type ActionResult } from '@/lib/actions/action-result';
 
-export interface StaffActionState {
-  error?: string;
-  message?: string;
-}
+export interface StaffActionState extends ActionResult {}
 
 function val(d: FormData, k: string, n = 500): string {
   return String(d.get(k) ?? '').trim().slice(0, n);
 }
 
-function err(e: unknown): StaffActionState {
-  return { error: e instanceof Error ? e.message : 'Staff operation failed. Please retry.' };
+function err(_e: unknown): StaffActionState {
+  return unexpectedActionResult();
 }
 
 function isValidServiceDate(value: string): boolean {
@@ -25,24 +23,12 @@ function isValidServiceDate(value: string): boolean {
     && value >= new Date().toISOString().slice(0, 10);
 }
 
-async function audit(
-  db: any,
-  actor: string,
-  action: string,
-  type: string,
-  id?: string,
-  details: Record<string, unknown> = {}
-) {
+async function audit(db: any, actor: string, action: string, type: string, id?: string, details: Record<string, unknown> = {}) {
   try {
-    await db.from('owner_audit_events').insert({
-      actor_id: actor,
-      action,
-      entity_type: type,
-      entity_id: id ?? null,
-      details,
-    });
-  } catch {
-    // Non-blocking audit failure
+    const { error } = await db.from('owner_audit_events').insert({ actor_id: actor, action, entity_type: type, entity_id: id ?? null, details });
+    if (error) console.error('AUDIT_WRITE_FAILED', { referenceId: createReferenceId('AUD'), action, entityType: type, actorId: actor, dbCode: error.code });
+  } catch (e) {
+    console.error('AUDIT_WRITE_FAILED', { referenceId: createReferenceId('AUD'), action, entityType: type, actorId: actor, dbCode: typeof e === 'object' && e && 'code' in e ? String(e.code) : 'UNKNOWN' });
   }
 }
 

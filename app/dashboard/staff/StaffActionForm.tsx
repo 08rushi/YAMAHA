@@ -25,7 +25,7 @@ export default function StaffActionForm({ action, submitLabel, children, classNa
         </button>
       </div>
       <div className={styles.formFeedback} role="status" aria-live="polite">
-        {state.error && <p className={styles.errorText}>{state.error}</p>}
+        {state.error && <p className={styles.errorText}>{state.error}</p>}{state.referenceId && <small>Reference: {state.referenceId}</small>}
         {state.message && <p className={styles.successText}>{state.message}</p>}
       </div>
     </form>
