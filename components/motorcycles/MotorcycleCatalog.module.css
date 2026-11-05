@@ -1,0 +1,74 @@
+.page { min-height: 100vh; background: #f8fafc; color: #0a0f1d; }
+
+.hero {
+  background: radial-gradient(120% 120% at 80% 0%, #0b1450 0%, #070a14 60%, #05070c 100%);
+  color: #fff; padding: 128px 1.5rem 48px; border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.heroInner { max-width: 1280px; margin: 0 auto; }
+.crumbs { font-size: 0.82rem; color: rgba(255, 255, 255, 0.65); margin-bottom: 1rem; }
+.crumbs a:hover { color: #fff; text-decoration: underline; }
+.heroTitle { font-size: clamp(2.2rem, 5vw, 3.6rem); line-height: 1.05; color: #fff; margin-bottom: 1rem; }
+.heroText { max-width: 40rem; color: rgba(255, 255, 255, 0.78); font-size: 1.05rem; margin-bottom: 1.5rem; }
+.stats { list-style: none; display: flex; flex-wrap: wrap; gap: 0.75rem 2rem; margin-bottom: 1.75rem; font-size: 0.9rem; color: rgba(255, 255, 255, 0.7); }
+.stats strong { color: #fff; font-size: 1.1rem; margin-right: 0.25rem; }
+.switcher { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.switcher a, .switchActive {
+  display: inline-flex; align-items: center; gap: 0.4rem; min-height: 42px; padding: 0 1.2rem;
+  border-radius: var(--radius-full); font-size: 0.88rem; font-weight: 600; border: 1.5px solid rgba(255, 255, 255, 0.3); color: #fff;
+}
+.switcher a:hover { background: rgba(255, 255, 255, 0.1); }
+.switchActive { background: #1e3fff; border-color: #1e3fff; }
+.switcher a:focus-visible, .crumbs a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+.catalog { padding: 40px 1.5rem 88px; }
+.inner { max-width: 1280px; margin: 0 auto; }
+.notice {
+  display: flex; gap: 0.7rem; align-items: flex-start; background: #eef2ff; border: 1px solid #c7d2fe;
+  color: #1e2a78; border-radius: var(--radius-md); padding: 0.85rem 1.1rem; font-size: 0.86rem; margin-bottom: 1.5rem;
+}
+.notice svg { flex: none; margin-top: 2px; }
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+.search {
+  position: relative; flex: 1 1 320px; max-width: 480px; display: flex; align-items: center;
+}
+.search svg { position: absolute; left: 1rem; color: #64748b; pointer-events: none; }
+.search input {
+  width: 100%; min-height: 46px; padding: 0 1rem 0 2.6rem; border: 1.5px solid #cbd5e1; border-radius: var(--radius-full);
+  font: inherit; font-size: 0.95rem; background: #fff; color: #0a0f1d;
+}
+.sort { display: flex; align-items: center; gap: 0.6rem; font-size: 0.88rem; font-weight: 600; }
+.sort select {
+  min-height: 46px; padding: 0 1rem; border: 1.5px solid #cbd5e1; border-radius: var(--radius-full); background: #fff;
+  font: inherit; font-size: 0.9rem; color: #0a0f1d;
+}
+.search input:focus-visible, .sort select:focus-visible { outline: 3px solid #1e3fff; outline-offset: 2px; border-color: #1e3fff; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.25rem; }
+.chip {
+  min-height: 40px; padding: 0 1.1rem; border-radius: var(--radius-full); border: 1.5px solid #cbd5e1; background: #fff;
+  font-size: 0.85rem; font-weight: 600; color: #0a0f1d;
+}
+.chip:hover { border-color: #0020c2; }
+.chipActive { background: #0020c2; border-color: #0020c2; color: #fff; }
+.chip:focus-visible, .resetBtn:focus-visible { outline: 3px solid #1e3fff; outline-offset: 2px; }
+
+.resultRow { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.25rem; font-size: 0.9rem; color: #475569; }
+.resetBtn { font-weight: 700; font-size: 0.88rem; color: #0020c2; text-decoration: underline; text-underline-offset: 3px; }
+
+.grid { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
+.empty {
+  text-align: center; background: #fff; border: 1px dashed #cbd5e1; border-radius: var(--radius-lg); padding: 3.5rem 1.5rem;
+}
+.empty h2 { font-size: 1.3rem; margin-bottom: 0.5rem; }
+.empty p { color: #64748b; margin-bottom: 1rem; }
+
+@media (max-width: 1060px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .hero { padding: 104px 1rem 36px; }
+  .catalog { padding: 28px 1rem 64px; }
+  .grid { grid-template-columns: 1fr; }
+  .toolbar { flex-direction: column; align-items: stretch; }
+  .search { max-width: none; flex-basis: auto; }
+  .sort { justify-content: space-between; }
+}

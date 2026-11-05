@@ -71,10 +71,13 @@ export const DealerLocator: React.FC = () => {
 
           {/* Map / Facility Visual */}
           <div className={styles.mapCol}>
-            <img
-              src="https://www.yamaha-motor-india.com/theme/v4/images/header-footer/experience.webp"
-              alt="Yamaha Dealership Facility"
+            <iframe
+              src={SHOWROOM_DETAILS.mapEmbed}
+              title="Unique Yamaha (Automobiles) location map"
               className={styles.mapPlaceholder}
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              style={{ border: 0, filter: 'none' }}
             />
 
             <div className={styles.mapOverlayCard}>
@@ -84,9 +87,14 @@ export const DealerLocator: React.FC = () => {
                   {SHOWROOM_DETAILS.brandAffiliation}
                 </p>
               </div>
-              <span className={styles.mapPendingBadge}>
-                https://maps.app.goo.gl/mdEiFabXy4sjeSsY8
-              </span>
+              <a
+                className={styles.mapPendingBadge}
+                href={SHOWROOM_DETAILS.mapLink}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Get Directions
+              </a>
             </div>
           </div>
         </div>

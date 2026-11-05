@@ -94,7 +94,7 @@ export const Footer: React.FC = () => {
         {/* Bottom Bar */}
         <div className={styles.bottomBar}>
           <div className={styles.copyright}>
-            © {new Date().getFullYear()} {SHOWROOM_DETAILS.name}. Showroom information pending verification. All Rights Reserved.
+            © {new Date().getFullYear()} {SHOWROOM_DETAILS.name}. Demo preview — prices and offers subject to showroom confirmation. All Rights Reserved.
           </div>
 
           <div className={styles.legalLinks}>

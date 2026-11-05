@@ -103,7 +103,7 @@ export default function AboutView() {
             <strong className={styles.noticeTitle}>
               Dealership Profile Notice
             </strong>
-            This web interface serves as a digital showroom prototype for <strong>{SHOWROOM_DETAILS.name}</strong>. Dealership address, operating hours, facility certifications, and contact channels are pending final owner verification.
+            This is a demo preview of the digital showroom for <strong>{SHOWROOM_DETAILS.name}</strong>, owned by {SHOWROOM_DETAILS.ownerName}. Vehicle prices, offers and sample content shown are illustrative and subject to showroom confirmation.
           </div>
         </div>
       </div>

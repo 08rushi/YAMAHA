@@ -14,6 +14,9 @@ export interface ShowroomInfo {
   email: string;
   displayEmail: string;
   isVerified: boolean;
+  ownerName: string;
+  mapLink: string;
+  mapEmbed: string;
   verificationNotice: string;
 }
 
@@ -22,22 +25,25 @@ export interface ShowroomInfo {
  * isVerified gates direct contact links; it does not assert Yamaha franchise authorization.
  */
 export const SHOWROOM_DETAILS: ShowroomInfo = {
-  name: 'Yamaha Showroom & Service',
-  brandAffiliation: 'Showroom Affiliation Pending Verification',
+  name: 'Unique Yamaha (Automobiles)',
+  brandAffiliation: 'Yamaha Motorcycles & Scooters — Sales, Service & Spares',
   tagline: 'Yamaha Motorcycles & Scooters — Sales, Service & Spares',
-  displayAddress: 'Unique Automobiles Yamaha, Katraj - Kondhwa Rd, near ISKCON NVCC, Gokul Nagar Industrial Area, Kondhwa Budruk, Pune, Maharashtra 411048',
+  displayAddress: 'Kamal Villa, Near Gokul Nagar, Near SBI Bank & ISKCON Temple, Katraj Kondhwa Road, Gokul Nagar Industrial Area, Pune - 411048',
   displayCity: 'Pune',
   displayState: 'Maharashtra',
-  displayHoursWeekday: '10:00 AM - 6:00 PM',
+  displayHoursWeekday: '10:00 AM - 7:00 PM',
   displayHoursSunday: 'Sunday: Closed',
   phone: '+919881799047',
-  displayPhone: '+919881799047',
+  displayPhone: '+91 98817 99047',
   whatsapp: '+919881799047',
-  displayWhatsApp: 'WhatsApp support on +919881799047',
+  displayWhatsApp: '+91 98817 99047',
   email: 'uniqueyamaha@gmail.com',
   displayEmail: 'uniqueyamaha@gmail.com',
   isVerified: true,
-  verificationNotice: 'Showroom premises, visiting hours, and direct customer contact lines are verified for Unique Automobiles (Pune). Official Yamaha authorization status is not independently asserted by this website.'
+  ownerName: 'Vishal Magar',
+  mapLink: 'https://www.google.com/maps/search/?api=1&query=18.4499428,73.8777273',
+  mapEmbed: 'https://maps.google.com/maps?q=18.4499428,73.8777273&z=16&output=embed',
+  verificationNotice: 'Demo preview of the Unique Yamaha (Automobiles) website. Vehicle prices, offers and sample content are illustrative and subject to confirmation by the showroom.'
 };
 
 /**
