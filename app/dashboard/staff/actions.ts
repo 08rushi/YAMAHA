@@ -11,8 +11,8 @@ function val(d: FormData, k: string, n = 500): string {
   return String(d.get(k) ?? '').trim().slice(0, n);
 }
 
-function err(_e: unknown): StaffActionState {
-  return unexpectedActionResult();
+function err(error: unknown, action: string): StaffActionState {
+  return unexpectedActionResult({ action, error });
 }
 
 function isValidServiceDate(value: string): boolean {
@@ -107,7 +107,7 @@ export async function updateSalesLeadAction(
     revalidatePath('/dashboard/staff');
     return { message: 'Lead updated successfully.' };
   } catch (e) {
-    return err(e);
+    return err(e, 'staff.action');
   }
 }
 
@@ -158,7 +158,7 @@ export async function claimSalesLeadAction(
     revalidatePath('/dashboard/staff');
     return { message: 'Lead assigned to you.' };
   } catch (e) {
-    return err(e);
+    return err(e, 'staff.action');
   }
 }
 
@@ -197,7 +197,7 @@ export async function updateServiceAppointmentStatusAction(
     revalidatePath('/dashboard/staff');
     return { message: 'Service appointment updated.' };
   } catch (e) {
-    return err(e);
+    return err(e, 'staff.action');
   }
 }
 
@@ -252,6 +252,6 @@ export async function createServiceAppointmentStaffAction(
     revalidatePath('/dashboard/staff');
     return { message: 'Service appointment confirmed and scheduled.' };
   } catch (e) {
-    return err(e);
+    return err(e, 'staff.action');
   }
 }

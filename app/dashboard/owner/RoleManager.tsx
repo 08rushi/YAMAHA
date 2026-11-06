@@ -2,7 +2,7 @@
 
 import { useActionState } from 'react';
 import { createRoleAction, updateRolePermissionsAction, deleteRoleAction } from './role-actions';
-import type { PermissionCatalogueItem } from '@/lib/auth/permissions';
+import { isBuiltInStaffRole, type PermissionCatalogueItem } from '@/lib/auth/permissions';
 import styles from './OwnerDashboard.module.css';
 
 export type RoleDefinition = { role_key: string; label: string; permissions: string[]; is_system: boolean };
@@ -35,10 +35,10 @@ export default function RoleManager({ roles, permissionCatalogue }: Props) {
 function RoleRow({ role, permissionCatalogue }: { role: RoleDefinition; permissionCatalogue: readonly PermissionCatalogueItem[] }) {
   const [state, action, pending] = useActionState(updateRolePermissionsAction, {});
   const [deleteState, deleteAction, deleting] = useActionState(deleteRoleAction, {});
-  const protectedRole = ['owner', 'customer'].includes(role.role_key);
+  const protectedRole = ['owner', 'customer'].includes(role.role_key) || (role.is_system && !isBuiltInStaffRole(role.role_key));
   return <article style={{ border: '1px solid #ddd', borderRadius: 10, padding: 14, marginTop: 12 }}>
     <strong>{role.label}</strong><small style={{ marginLeft: 10 }}>{role.is_system ? 'Built-in' : 'Custom'} · {role.role_key}</small>
-    {protectedRole ? <p className={styles.mutedNote}>This built-in role is read-only.</p> : <form action={action}>
+    {protectedRole ? <p className={styles.mutedNote}>This protected system role is read-only.</p> : <form action={action}>
       <input type="hidden" name="role_key" value={role.role_key} /><Checks selected={role.permissions} catalogue={permissionCatalogue} />
       <button className={styles.subtleButton} disabled={pending}>{pending ? 'Saving…' : 'Save permissions'}</button><Feedback state={state} />
     </form>}

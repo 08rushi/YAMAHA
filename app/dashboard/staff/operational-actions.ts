@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { requireStaffAdminClient } from '@/lib/staff/admin';
 import { unexpectedActionResult, type ActionResult } from '@/lib/actions/action-result';
+import { classifyOptimisticUpdate } from '@/lib/actions/optimistic-update';
 
 export interface OperationalActionState extends ActionResult {}
 
@@ -13,8 +14,8 @@ function numberValue(form: FormData, key: string): number {
   const raw = value(form, key, 40);
   return raw === '' ? NaN : Number(raw);
 }
-function fail(): OperationalActionState {
-  return unexpectedActionResult();
+function fail(error: unknown, action: string): OperationalActionState {
+  return unexpectedActionResult({ action, error });
 }
 function done(message: string): OperationalActionState {
   revalidatePath('/dashboard/staff');
@@ -42,9 +43,9 @@ export async function createWorkshopJobCardAction(
     const { error } = await admin.from('workshop_job_cards').insert({
       customer_name, phone, vehicle_model, complaint, assigned_mechanic, priority, scheduled_for, created_by: profile.id,
     });
-    if (error) return fail();
+    if (error) return fail(error, 'staff.operational');
     return done('Workshop job card created.');
-  } catch { return fail(); }
+  } catch (error) { return fail(error, 'staff.operational'); }
 }
 
 export async function updateMechanicJobCardAction(
@@ -66,7 +67,7 @@ export async function updateMechanicJobCardAction(
     }).eq('id', id).eq('assigned_mechanic', profile.id).not('status', 'in', '("completed","cancelled")').select('id').maybeSingle();
     if (error || !data) return { error: 'Job card not found or not assigned to your account.' };
     return done('Job card progress saved.');
-  } catch { return fail(); }
+  } catch (error) { return fail(error, 'staff.operational'); }
 }
 
 export async function consumeJobCardPartAction(
@@ -85,7 +86,7 @@ export async function consumeJobCardPartAction(
     });
     if (error) return { error: error.message.includes('Insufficient') ? 'Not enough stock is available for this part.' : 'Part could not be issued to this job card.' };
     return done('Part issued and stock updated.');
-  } catch { return fail(); }
+  } catch (error) { return fail(error, 'staff.operational'); }
 }
 
 export async function createSparePartAction(
@@ -107,7 +108,7 @@ export async function createSparePartAction(
     });
     if (error) return { error: 'Part code may already exist, or the part details are invalid.' };
     return done('Spare part added to inventory.');
-  } catch { return fail(); }
+  } catch (error) { return fail(error, 'staff.operational'); }
 }
 
 export async function updateSparePartStockAction(
@@ -124,16 +125,20 @@ export async function updateSparePartStockAction(
     const { data, error } = await admin.from('spare_parts').update({
       stock_quantity, reorder_level, updated_at: new Date().toISOString(),
     }).eq('id', id).eq('updated_at', expectedUpdatedAt).select('id').maybeSingle();
-    if (error) return fail();
-    if (!data) {
-      const { data: current, error: lookupError } = await admin.from('spare_parts').select('id').eq('id', id).maybeSingle();
-      if (lookupError) return fail();
-      return current
-        ? { error: 'This record was changed by someone else. Refresh to see the latest values.', code: 'conflict' as const }
-        : { error: 'This record no longer exists. Refresh the inventory.', code: 'not_found' as const };
+    let current: { id: string } | null = null;
+    let lookupError: unknown = null;
+    if (!error && !data) {
+      const lookup = await admin.from('spare_parts').select('id').eq('id', id).maybeSingle();
+      current = lookup.data;
+      lookupError = lookup.error;
+    }
+    const failure = classifyOptimisticUpdate({ updateError: error, updatedRow: data, lookupError, currentRow: current });
+    if (failure) {
+      if (failure.error === 'unavailable') return fail(error || lookupError, 'staff.inventory.spare_part.update');
+      return { error: failure.message, code: failure.error };
     }
     return done('Spare-part stock updated.');
-  } catch { return fail(); }
+  } catch (error) { return fail(error, 'staff.operational'); }
 }
 
 export async function createFinanceApplicationAction(
@@ -159,9 +164,9 @@ export async function createFinanceApplicationAction(
       customer_name, phone, email: email || null, vehicle_model, lender_name: lender_name || null,
       requested_amount, down_payment, tenure_months, assigned_to: profile.id, created_by: profile.id,
     });
-    if (error) return fail();
+    if (error) return fail(error, 'staff.operational');
     return done('Finance application created.');
-  } catch { return fail(); }
+  } catch (error) { return fail(error, 'staff.operational'); }
 }
 
 export async function updateFinanceApplicationAction(
@@ -176,9 +181,9 @@ export async function updateFinanceApplicationAction(
     const { data, error } = await admin.from('finance_applications').update({
       status, notes: notes || null, updated_at: new Date().toISOString(),
     }).eq('id', id).select('id').maybeSingle();
-    if (error || !data) return fail();
+    if (error || !data) return fail(error, 'staff.operational');
     return done('Finance application updated.');
-  } catch { return fail(); }
+  } catch (error) { return fail(error, 'staff.operational'); }
 }
 
 export async function createInvoiceAction(
@@ -209,7 +214,7 @@ export async function createInvoiceAction(
     });
     if (error) return { error: 'Invoice could not be created. Verify the invoice migration is applied and check the entered values.' };
     return done('Invoice created and issued.');
-  } catch { return fail(); }
+  } catch (error) { return fail(error, 'staff.operational'); }
 }
 
 export async function recordInvoicePaymentAction(
@@ -231,7 +236,7 @@ export async function recordInvoicePaymentAction(
     });
     if (error) return { error: error.message.includes('exceeds') ? 'Payment exceeds the outstanding balance.' : 'Payment could not be recorded. Verify the accounting migration and invoice.' };
     return done('Payment recorded and invoice balance updated.');
-  } catch { return fail(); }
+  } catch (error) { return fail(error, 'staff.operational'); }
 }
 
 export async function claimWorkshopJobCardAction(
@@ -248,7 +253,7 @@ export async function claimWorkshopJobCardAction(
       .select('id').maybeSingle();
     if (error || !data) return { error: 'This job card was already claimed or is no longer available.' };
     return done('Job card assigned to you.');
-  } catch { return fail(); }
+  } catch (error) { return fail(error, 'staff.operational'); }
 }
 
 export async function createVehicleStockAction(
@@ -269,7 +274,7 @@ export async function createVehicleStockAction(
     });
     if (error) return { error: 'Vehicle stock code may already exist, or the stock details are invalid.' };
     return done('Vehicle stock record created.');
-  } catch { return fail(); }
+  } catch (error) { return fail(error, 'staff.operational'); }
 }
 
 export async function updateVehicleStockAction(
@@ -286,14 +291,18 @@ export async function updateVehicleStockAction(
     const { data, error } = await admin.from('vehicle_inventory').update({
       quantity, status, updated_by: profile.id, updated_at: new Date().toISOString(),
     }).eq('id', id).eq('updated_at', expectedUpdatedAt).select('id').maybeSingle();
-    if (error) return fail();
-    if (!data) {
-      const { data: current, error: lookupError } = await admin.from('vehicle_inventory').select('id').eq('id', id).maybeSingle();
-      if (lookupError) return fail();
-      return current
-        ? { error: 'This record was changed by someone else. Refresh to see the latest values.', code: 'conflict' as const }
-        : { error: 'This record no longer exists. Refresh the inventory.', code: 'not_found' as const };
+    let current: { id: string } | null = null;
+    let lookupError: unknown = null;
+    if (!error && !data) {
+      const lookup = await admin.from('vehicle_inventory').select('id').eq('id', id).maybeSingle();
+      current = lookup.data;
+      lookupError = lookup.error;
+    }
+    const failure = classifyOptimisticUpdate({ updateError: error, updatedRow: data, lookupError, currentRow: current });
+    if (failure) {
+      if (failure.error === 'unavailable') return fail(error || lookupError, 'staff.inventory.vehicle.update');
+      return { error: failure.message, code: failure.error };
     }
     return done('Vehicle stock updated.');
-  } catch { return fail(); }
+  } catch (error) { return fail(error, 'staff.operational'); }
 }

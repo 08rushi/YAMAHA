@@ -1,22 +1,14 @@
 import { redirect } from 'next/navigation';
 import { createSupabaseServerClient, isSupabaseConfigured } from '@/lib/supabase/server';
 import {
-  ALL_PERMISSION_IDS,
-  hasPermission,
-  normalizeCustomRolePermissions,
-  normalizePermissions,
+  ALL_PERMISSION_IDS, isPermissionId, BUILT_IN_STAFF_ROLES, isBuiltInStaffRole, resolveRolePermissions, roleHasPermission,
 } from '@/lib/auth/permissions';
+import { dashboardPathForRole, isStaffDashboardRole } from '@/lib/auth/routing';
+export { dashboardPathForRole } from '@/lib/auth/routing';
+export { isBuiltInStaffRole } from '@/lib/auth/permissions';
 
 export type AccountRole = 'owner' | 'sales_consultant' | 'service_advisor' | 'store_inventory_manager' | 'mechanic' | 'finance_manager' | 'accounting_manager' | 'customer' | (string & {});
-
-const BUILT_IN_ROLES = new Set<AccountRole>([
-  'owner', 'sales_consultant', 'service_advisor', 'store_inventory_manager',
-  'mechanic', 'finance_manager', 'accounting_manager', 'customer',
-]);
-const STAFF_ROLES = new Set<AccountRole>([
-  'sales_consultant', 'service_advisor', 'store_inventory_manager',
-  'mechanic', 'finance_manager', 'accounting_manager',
-]);
+const BUILT_IN_ROLES = new Set<AccountRole>(['owner', ...BUILT_IN_STAFF_ROLES, 'customer']);
 
 export interface AuthenticatedProfile {
   id: string;
@@ -30,60 +22,47 @@ export interface AuthenticatedProfile {
   permissions: readonly string[];
 }
 
-export function dashboardPathForRole(role: AccountRole): string {
-  if (role === 'owner') return '/dashboard/owner';
-  if (role === 'customer') return '/dashboard/user';
-  return '/dashboard/staff';
-}
-
 export async function getAuthenticatedProfile(): Promise<AuthenticatedProfile | null> {
   if (!isSupabaseConfigured()) return null;
   const supabase = await createSupabaseServerClient();
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   if (userError || !user) return null;
 
-  const { data: profile, error } = await supabase
-    .from('user_profiles')
-    .select('id,email,full_name,phone,role,is_active')
-    .eq('id', user.id)
-    .maybeSingle();
+  const { data: profile, error } = await supabase.from('user_profiles')
+    .select('id,email,full_name,phone,role,is_active').eq('id', user.id).maybeSingle();
   if (error || !profile || !profile.is_active) return null;
 
   const role = profile.role as AccountRole;
-  if (BUILT_IN_ROLES.has(role)) {
-    return {
-      ...profile,
-      email: profile.email ?? user.email ?? '',
-      role,
-      isCustomRole: false,
-      roleLabel: null,
-      // Owner receives the complete current catalogue; built-in staff retain explicit legacy guards.
-      permissions: role === 'owner' ? ALL_PERMISSION_IDS : [],
-    };
-  }
+  if (role === 'owner') return {
+    ...profile, email: profile.email ?? user.email ?? '', role,
+    isCustomRole: false, roleLabel: null, permissions: ALL_PERMISSION_IDS,
+  };
+  if (role === 'customer') return {
+    ...profile, email: profile.email ?? user.email ?? '', role,
+    isCustomRole: false, roleLabel: null, permissions: [],
+  };
 
-  const { data: roleDefinition, error: roleError } = await supabase
-    .from('app_roles')
-    .select('role_key,label,permissions,is_system')
-    .eq('role_key', role)
-    .maybeSingle();
-  if (roleError || !roleDefinition || roleDefinition.is_system) return null;
+  const { data: definition, error: roleError } = await supabase.from('app_roles')
+    .select('role_key,label,permissions,is_system').eq('role_key', role).maybeSingle();
+  if (roleError || !definition) return null;
+
+  const builtInStaff = isBuiltInStaffRole(role);
+  if (builtInStaff !== definition.is_system || (BUILT_IN_ROLES.has(role) && !builtInStaff)) return null;
 
   return {
     ...profile,
     email: profile.email ?? user.email ?? '',
     role,
-    isCustomRole: true,
-    roleLabel: roleDefinition.label,
-    permissions: normalizeCustomRolePermissions(roleDefinition.permissions),
+    isCustomRole: !builtInStaff,
+    roleLabel: definition.label,
+    permissions: resolveRolePermissions(role, definition.permissions),
   };
 }
 
 export async function requireStaffDashboardProfile(): Promise<AuthenticatedProfile> {
   const profile = await getAuthenticatedProfile();
   if (!profile) redirect('/login?reason=sign-in');
-  if (profile.isCustomRole) return profile;
-  if (!STAFF_ROLES.has(profile.role)) redirect(dashboardPathForRole(profile.role));
+  if (!isStaffDashboardRole(profile.role)) redirect(dashboardPathForRole(profile.role));
   return profile;
 }
 
@@ -94,8 +73,15 @@ export async function requireRole(allowedRoles: AccountRole[]): Promise<Authenti
   return profile;
 }
 
+/** Server-side authorization for permission-gated features; UI visibility is never the security boundary. */
+export async function requirePermission(permission: string): Promise<AuthenticatedProfile> {
+  if (!isPermissionId(permission)) throw new Error('Unknown permission identifier.');
+  const profile = await getAuthenticatedProfile();
+  if (!profile) redirect('/login?reason=sign-in');
+  if (!profileHasPermission(profile, permission)) throw new Error('Permission denied.');
+  return profile;
+}
+
 export function profileHasPermission(profile: AuthenticatedProfile, permission: string): boolean {
-  if (profile.role === 'owner') return true;
-  if (profile.role === 'customer') return false;
-  return hasPermission(profile.permissions, permission);
+  return roleHasPermission(profile.role, profile.permissions, permission);
 }

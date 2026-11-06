@@ -2,7 +2,8 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireOwnerAdminClient } from '@/lib/owner/admin';
-import { isPermissionId, PERMISSION_CATALOGUE } from '@/lib/auth/permissions';
+import { isPermissionId, PERMISSION_CATALOGUE, canEditRolePermissions, mergeRolePermissions } from '@/lib/auth/permissions';
+import { isBuiltInStaffRole } from '@/lib/auth/authorization';
 import { createReferenceId, unexpectedActionResult, type ActionResult } from '@/lib/actions/action-result';
 
 export interface RoleActionState extends ActionResult {}
@@ -14,18 +15,10 @@ function value(formData: FormData, key: string, maxLength = 200): string {
   return String(formData.get(key) ?? '').trim().slice(0, maxLength);
 }
 
-/** Only recognized, grantable catalogue IDs may be newly submitted. */
 function readSubmittedPermissions(formData: FormData): string[] | null {
   const submitted = formData.getAll('permissions');
   if (submitted.some((item) => typeof item !== 'string' || !isPermissionId(item) || OWNER_ONLY_IDS.has(item))) return null;
   return [...new Set(submitted as string[])].sort();
-}
-
-/** Keep legacy/unknown stored IDs intact when editing; never retain owner-only grants on custom roles. */
-function preserveStoredUnknown(current: unknown, submitted: string[]): string[] {
-  const existing = Array.isArray(current) ? current.filter((item): item is string => typeof item === 'string') : [];
-  const deprecated = existing.filter((id) => !isPermissionId(id) && !OWNER_ONLY_IDS.has(id));
-  return [...new Set([...deprecated, ...submitted])].sort();
 }
 
 function sensitiveGrantNeedsConfirmation(permissions: readonly string[], formData: FormData): boolean {
@@ -45,14 +38,14 @@ async function writeAudit(admin: any, actorId: string, action: string, roleKey: 
     const { error } = await admin.from('owner_audit_events').insert({
       actor_id: actorId, action, entity_type: 'app_role', entity_id: roleKey, details,
     });
-    if (error) {
-      // Interim best-effort behavior; transactional audit is tracked as a follow-up.
-      console.error('AUDIT_WRITE_FAILED', { referenceId: createReferenceId('AUD'), action, entityType: 'app_role', actorId, dbCode: error.code });
-    }
+    if (error) console.error('AUDIT_WRITE_FAILED', {
+      referenceId: createReferenceId('AUD'), action, entityType: 'app_role', actorId,
+      dbCode: typeof error.code === 'string' ? error.code : 'UNKNOWN',
+    });
   } catch (error) {
     console.error('AUDIT_WRITE_FAILED', {
       referenceId: createReferenceId('AUD'), action, entityType: 'app_role', actorId,
-      dbCode: typeof error === 'object' && error && 'code' in error ? String(error.code) : 'UNKNOWN',
+      dbCode: error && typeof error === 'object' && 'code' in error ? String(error.code) : 'UNKNOWN',
     });
   }
 }
@@ -63,20 +56,22 @@ export async function createRoleAction(_previous: RoleActionState, formData: For
   if (label.length < 2 || !permissions) return { error: 'Enter a role name and choose only valid, grantable permissions.' };
   if (sensitiveGrantNeedsConfirmation(permissions, formData)) return { error: 'Confirm the sensitive permissions before creating this role.' };
   const roleKey = roleKeyFromLabel(label);
-  if (!ROLE_KEY_PATTERN.test(roleKey) || PROTECTED_ROLES.has(roleKey)) return { error: 'Choose a role name that produces a valid, non-reserved role key.' };
+  if (!ROLE_KEY_PATTERN.test(roleKey) || PROTECTED_ROLES.has(roleKey) || isBuiltInStaffRole(roleKey)) {
+    return { error: 'Choose a role name that produces a valid, non-reserved role key.' };
+  }
 
   try {
     const { admin, profile } = await requireOwnerAdminClient();
     const { error } = await admin.from('app_roles').insert({ role_key: roleKey, label, permissions, is_system: false });
     if (error) {
       if (error.code === '23505') return { error: 'A role with that name already exists.' };
-      return { error: 'The role could not be created. Verify the role catalogue migration and database configuration.' };
+      return unexpectedActionResult({ action: 'role.create', error });
     }
     await writeAudit(admin, profile.id, 'role.created', roleKey, { permissions });
     revalidatePath('/dashboard/owner');
     return { message: 'Custom role created.' };
-  } catch {
-    return unexpectedActionResult();
+  } catch (error) {
+    return unexpectedActionResult({ action: 'role.create', error });
   }
 }
 
@@ -91,38 +86,50 @@ export async function updateRolePermissionsAction(_previous: RoleActionState, fo
     const { admin, profile } = await requireOwnerAdminClient();
     const { data: existing, error: readError } = await admin.from('app_roles')
       .select('role_key,permissions,is_system').eq('role_key', roleKey).maybeSingle();
-    if (readError || !existing || existing.is_system) return { error: 'Only existing custom roles can be updated.' };
-    const permissions = preserveStoredUnknown(existing.permissions, submitted);
-    const { data, error } = await admin.from('app_roles').update({ permissions, updated_at: new Date().toISOString() })
-      .eq('role_key', roleKey).eq('is_system', false).select('role_key').maybeSingle();
-    if (error || !data) return { error: 'The role could not be updated. Refresh and try again.' };
+    if (readError) return unexpectedActionResult({ action: 'role.permissions.read', error: readError });
+    if (!existing || !canEditRolePermissions(roleKey, existing.is_system)) {
+      return { error: 'Only existing custom roles and editable built-in staff roles can be updated.' };
+    }
+
+    const permissions = mergeRolePermissions(existing.permissions, submitted);
+    const { data, error } = await admin.from('app_roles')
+      .update({ permissions, updated_at: new Date().toISOString() })
+      .eq('role_key', roleKey)
+      .eq('is_system', existing.is_system)
+      .select('role_key').maybeSingle();
+    if (error) return unexpectedActionResult({ action: 'role.permissions.update', error });
+    if (!data) return { error: 'The role changed while you were editing it. Refresh and try again.', code: 'conflict' };
     await writeAudit(admin, profile.id, 'role.permissions_updated', roleKey, { permissions });
     revalidatePath('/dashboard/owner');
     return { message: 'Role permissions saved.' };
-  } catch {
-    return unexpectedActionResult();
+  } catch (error) {
+    return unexpectedActionResult({ action: 'role.permissions.update', error });
   }
 }
 
 export async function deleteRoleAction(_previous: RoleActionState, formData: FormData): Promise<RoleActionState> {
   const roleKey = value(formData, 'role_key', 64);
-  if (!ROLE_KEY_PATTERN.test(roleKey) || PROTECTED_ROLES.has(roleKey)) return { error: 'This role cannot be deleted.' };
+  if (!ROLE_KEY_PATTERN.test(roleKey) || PROTECTED_ROLES.has(roleKey) || isBuiltInStaffRole(roleKey)) {
+    return { error: 'This role cannot be deleted.' };
+  }
   try {
     const { admin, profile } = await requireOwnerAdminClient();
     const { data: role, error: roleError } = await admin.from('app_roles')
       .select('role_key,is_system').eq('role_key', roleKey).maybeSingle();
-    if (roleError || !role || role.is_system) return { error: 'Only existing custom roles can be deleted.' };
+    if (roleError) return unexpectedActionResult({ action: 'role.delete.read', error: roleError });
+    if (!role || role.is_system) return { error: 'Only existing custom roles can be deleted.' };
     const { count, error: usageError } = await admin.from('user_profiles')
       .select('id', { count: 'exact', head: true }).eq('role', roleKey);
-    if (usageError) return { error: 'Could not verify whether staff members use this role. Try again.' };
+    if (usageError) return unexpectedActionResult({ action: 'role.delete.usage_check', error: usageError });
     if ((count ?? 0) > 0) return { error: 'Reassign staff using this role before deleting it.' };
     const { data, error } = await admin.from('app_roles').delete()
       .eq('role_key', roleKey).eq('is_system', false).select('role_key').maybeSingle();
-    if (error || !data) return { error: 'The custom role could not be deleted. Refresh and try again.' };
+    if (error) return unexpectedActionResult({ action: 'role.delete', error });
+    if (!data) return { error: 'The custom role changed while you were deleting it. Refresh and try again.', code: 'conflict' };
     await writeAudit(admin, profile.id, 'role.deleted', roleKey);
     revalidatePath('/dashboard/owner');
     return { message: 'Custom role deleted.' };
-  } catch {
-    return unexpectedActionResult();
+  } catch (error) {
+    return unexpectedActionResult({ action: 'role.delete', error });
   }
 }

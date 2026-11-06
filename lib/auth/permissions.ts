@@ -25,24 +25,63 @@ export const PERMISSION_CATALOGUE: readonly PermissionCatalogueItem[] = [
   { id: 'manage_settings', label: 'Manage settings', description: 'Manage showroom-wide settings', sensitive: true, ownerOnly: true },
 ].sort((a, b) => a.id.localeCompare(b.id));
 
+export const BUILT_IN_STAFF_ROLES = [
+  'sales_consultant', 'service_advisor', 'store_inventory_manager',
+  'mechanic', 'finance_manager', 'accounting_manager',
+] as const;
+
+const PERMISSION_BY_ID = new Map(PERMISSION_CATALOGUE.map((item) => [item.id, item]));
+const OWNER_ONLY_IDS = new Set(PERMISSION_CATALOGUE.filter((item) => item.ownerOnly).map((item) => item.id));
+const PROTECTED_ROLE_KEYS = new Set(['owner', 'customer']);
+
 export type PermissionId = (typeof PERMISSION_CATALOGUE)[number]['id'];
 export const ALL_PERMISSION_IDS: readonly string[] = PERMISSION_CATALOGUE.map(({ id }) => id);
-const PERMISSION_BY_ID = new Map(PERMISSION_CATALOGUE.map((item) => [item.id, item]));
+
+export function isBuiltInStaffRole(role: string): boolean {
+  return (BUILT_IN_STAFF_ROLES as readonly string[]).includes(role);
+}
 
 export function isPermissionId(value: unknown): value is PermissionId {
   return typeof value === 'string' && PERMISSION_BY_ID.has(value);
 }
 
-/** Recognized IDs only; unknown/deprecated values remain stored but are not exposed at runtime. */
 export function normalizePermissions(values: readonly unknown[] | null | undefined): readonly string[] {
   return [...new Set((values ?? []).filter(isPermissionId))].sort();
 }
 
-/** Custom roles cannot receive owner-only permissions, even if malformed storage contains them. */
-export function normalizeCustomRolePermissions(values: readonly unknown[] | null | undefined): readonly string[] {
+export function normalizeDelegatedRolePermissions(values: readonly unknown[] | null | undefined): readonly string[] {
   return normalizePermissions(values).filter((id) => !PERMISSION_BY_ID.get(id)?.ownerOnly);
+}
+
+export function normalizeCustomRolePermissions(values: readonly unknown[] | null | undefined): readonly string[] {
+  return normalizeDelegatedRolePermissions(values);
 }
 
 export function hasPermission(permissions: readonly string[], permission: string): boolean {
   return permissions.includes(permission);
+}
+
+/** Effective server-side permission decision, shared by page/action guards and tests. */
+export function roleHasPermission(role: string, permissions: readonly string[], permission: string): boolean {
+  if (!isPermissionId(permission) || role === 'customer') return false;
+  if (role === 'owner') return true;
+  return hasPermission(permissions, permission);
+}
+
+export function resolveRolePermissions(role: string, stored: readonly unknown[] | null | undefined): readonly string[] {
+  if (role === 'owner') return ALL_PERMISSION_IDS;
+  if (role === 'customer') return [];
+  return isBuiltInStaffRole(role) ? normalizeDelegatedRolePermissions(stored) : normalizeCustomRolePermissions(stored);
+}
+
+export function canEditRolePermissions(roleKey: string, isSystem: boolean): boolean {
+  if (PROTECTED_ROLE_KEYS.has(roleKey)) return false;
+  return isBuiltInStaffRole(roleKey) ? isSystem : !isSystem;
+}
+
+/** Retain legacy and unknown stored strings, replacing recognized grants with the submitted set. */
+export function mergeRolePermissions(current: unknown, submitted: readonly string[]): string[] {
+  const existing = Array.isArray(current) ? current.filter((item): item is string => typeof item === 'string') : [];
+  const preservedLegacy = existing.filter((id) => !isPermissionId(id) && !OWNER_ONLY_IDS.has(id));
+  return [...new Set([...preservedLegacy, ...submitted])].sort();
 }
