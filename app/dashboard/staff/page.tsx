@@ -1,113 +1,93 @@
-import { requireRole } from '@/lib/auth/authorization';
+import { requireStaffDashboardProfile } from '@/lib/auth/authorization';
 import { requireStaffAdminClient, staffAdminConfigured } from '@/lib/staff/admin';
 import SalesConsultantView from './SalesConsultantView';
 import ServiceAdvisorView from './ServiceAdvisorView';
+import {
+  AccountingManagerDashboard,
+  FinanceManagerDashboard,
+  InventoryManagerDashboard,
+  MechanicDashboard,
+} from './StaffOperationalViews';
 import RoleWorkspace from './RoleWorkspace';
+import { PERMISSION_CATALOGUE } from '@/lib/auth/permissions';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 export default async function StaffDashboardPage() {
-  const profile = await requireRole(['sales_consultant', 'service_advisor', 'store_inventory_manager', 'mechanic', 'finance_manager', 'accounting_manager']);
-  if (!['sales_consultant', 'service_advisor'].includes(profile.role)) return <RoleWorkspace />;
+  const profile = await requireStaffDashboardProfile();
   const configured = staffAdminConfigured();
 
-  if (profile.role === 'sales_consultant') {
+  if (['store_inventory_manager', 'mechanic', 'finance_manager', 'accounting_manager'].includes(profile.role)) {
     if (!configured) {
-      return (
-        <SalesConsultantView
-          profile={profile}
-          configured={false}
-          leads={[]}
-          inventory={[]}
-        />
-      );
+      const message = 'Staff data services are not configured. Ask the owner to configure the server environment.';
+      if (profile.role === 'store_inventory_manager') return <InventoryManagerDashboard profile={profile} vehicles={[]} parts={[]} loadError={message} />;
+      if (profile.role === 'mechanic') return <MechanicDashboard profile={profile} jobs={[]} parts={[]} loadError={message} />;
+      if (profile.role === 'finance_manager') return <FinanceManagerDashboard profile={profile} applications={[]} loadError={message} />;
+      return <AccountingManagerDashboard profile={profile} invoices={[]} loadError={message} />;
     }
 
     try {
-      const { admin } = await requireStaffAdminClient(['sales_consultant']);
-      const [leadsRes, inventoryRes] = await Promise.all([
-        // Consultant can view leads assigned to them or currently unassigned
-        admin
-          .from('sales_leads')
-          .select('id,customer_name,email,phone,interest,source,status,notes,assigned_to,created_at')
-          .or(`assigned_to.eq.${profile.id},assigned_to.is.null`)
-          .order('created_at', { ascending: false })
-          .limit(500),
-        // Consultant can reference available stock
-        admin
-          .from('vehicle_inventory')
-          .select('id,model,variant,color,stock_code,quantity,indicative_price,status')
-          .order('model')
-          .limit(500),
-      ]);
-
-      const loadError =
-        leadsRes.error || inventoryRes.error
-          ? 'Some sales records could not be loaded from the database.'
-          : undefined;
-
-      return (
-        <SalesConsultantView
-          profile={profile}
-          configured={true}
-          leads={leadsRes.data ?? []}
-          inventory={inventoryRes.data ?? []}
-          loadError={loadError}
-        />
-      );
+      const { admin } = await requireStaffAdminClient([profile.role as 'store_inventory_manager' | 'mechanic' | 'finance_manager' | 'accounting_manager']);
+      if (profile.role === 'store_inventory_manager') {
+        const [vehicles, parts] = await Promise.all([
+          admin.from('vehicle_inventory').select('id,model,variant,color,stock_code,quantity,indicative_price,status,updated_at').order('model').limit(500),
+          admin.from('spare_parts').select('id,part_code,name,category,unit_price,stock_quantity,reorder_level,updated_at').eq('is_active', true).order('name').limit(500),
+        ]);
+        return <InventoryManagerDashboard profile={profile} vehicles={vehicles.data ?? []} parts={parts.data ?? []} loadError={vehicles.error || parts.error ? 'Some inventory records could not be loaded. Confirm the staff operational migration is applied.' : undefined} />;
+      }
+      if (profile.role === 'mechanic') {
+        const [jobs, parts] = await Promise.all([
+          admin.from('workshop_job_cards').select('id,customer_name,phone,vehicle_model,registration_number,complaint,diagnosis,status,priority,scheduled_for,mechanic_notes,assigned_mechanic').or(`assigned_mechanic.eq.${profile.id},assigned_mechanic.is.null`).order('scheduled_for', { ascending: true }).limit(200),
+          admin.from('spare_parts').select('id,part_code,name,category,unit_price,stock_quantity,reorder_level,updated_at').eq('is_active', true).gt('stock_quantity', 0).order('name').limit(300),
+        ]);
+        return <MechanicDashboard profile={profile} jobs={jobs.data ?? []} parts={parts.data ?? []} loadError={jobs.error || parts.error ? 'Workshop records could not be loaded. Confirm the staff operational migration is applied.' : undefined} />;
+      }
+      if (profile.role === 'finance_manager') {
+        const applications = await admin.from('finance_applications').select('id,customer_name,phone,vehicle_model,lender_name,requested_amount,down_payment,tenure_months,status,notes,created_at').order('created_at', { ascending: false }).limit(500);
+        return <FinanceManagerDashboard profile={profile} applications={applications.data ?? []} loadError={applications.error ? 'Finance applications could not be loaded. Confirm the staff operational migration is applied.' : undefined} />;
+      }
+      const invoices = await admin.from('invoices').select('id,invoice_number,customer_name,phone,invoice_type,status,issue_date,due_date,subtotal,tax_amount,total_amount,payments(id,amount,payment_date,method,status)').order('issue_date', { ascending: false }).limit(500);
+      return <AccountingManagerDashboard profile={profile} invoices={invoices.data ?? []} loadError={invoices.error ? 'Accounting records could not be loaded. Confirm the staff operational migration is applied.' : undefined} />;
     } catch {
-      return (
-        <SalesConsultantView
-          profile={profile}
-          configured={true}
-          leads={[]}
-          inventory={[]}
-          loadError="Unable to connect to the CRM data service. Verify server environment configuration."
-        />
-      );
+      const message = 'Unable to load this dashboard. Verify the server environment and applied staff operational migration.';
+      if (profile.role === 'store_inventory_manager') return <InventoryManagerDashboard profile={profile} vehicles={[]} parts={[]} loadError={message} />;
+      if (profile.role === 'mechanic') return <MechanicDashboard profile={profile} jobs={[]} parts={[]} loadError={message} />;
+      if (profile.role === 'finance_manager') return <FinanceManagerDashboard profile={profile} applications={[]} loadError={message} />;
+      return <AccountingManagerDashboard profile={profile} invoices={[]} loadError={message} />;
     }
   }
 
-  // Otherwise: Service Advisor
-  if (!configured) {
-    return (
-      <ServiceAdvisorView
-        profile={profile}
-        configured={false}
-        appointments={[]}
-      />
-    );
+  if (profile.role === 'sales_consultant') {
+    if (!configured) return <SalesConsultantView profile={profile} configured={false} leads={[]} inventory={[]} />;
+    try {
+      const { admin } = await requireStaffAdminClient(['sales_consultant']);
+      const [leadsRes, inventoryRes] = await Promise.all([
+        admin.from('sales_leads').select('id,customer_name,email,phone,interest,source,status,notes,assigned_to,created_at').or(`assigned_to.eq.${profile.id},assigned_to.is.null`).order('created_at', { ascending: false }).limit(500),
+        admin.from('vehicle_inventory').select('id,model,variant,color,stock_code,quantity,indicative_price,status,updated_at').order('model').limit(500),
+      ]);
+      return <SalesConsultantView profile={profile} configured={true} leads={leadsRes.data ?? []} inventory={inventoryRes.data ?? []} loadError={leadsRes.error || inventoryRes.error ? 'Some sales records could not be loaded from the database.' : undefined} />;
+    } catch {
+      return <SalesConsultantView profile={profile} configured={true} leads={[]} inventory={[]} loadError="Unable to connect to the CRM data service. Verify server environment configuration." />;
+    }
   }
 
-  try {
-    const { admin } = await requireStaffAdminClient(['service_advisor']);
-    const appointmentsRes = await admin
-      .from('service_appointments')
-      .select('id,customer_name,phone,model,service_date,service_slot,status,notes,created_at')
-      .order('service_date', { ascending: true })
-      .limit(500);
-
-    const loadError = appointmentsRes.error
-      ? 'Service appointments could not be loaded from the database.'
-      : undefined;
-
-    return (
-      <ServiceAdvisorView
-        profile={profile}
-        configured={true}
-        appointments={appointmentsRes.data ?? []}
-        loadError={loadError}
-      />
-    );
-  } catch {
-    return (
-      <ServiceAdvisorView
-        profile={profile}
-        configured={true}
-        appointments={[]}
-        loadError="Unable to connect to the workshop data service. Verify server environment configuration."
-      />
-    );
+  if (profile.role === 'service_advisor') {
+    if (!configured) return <ServiceAdvisorView profile={profile} configured={false} appointments={[]} />;
+    try {
+      const { admin } = await requireStaffAdminClient(['service_advisor']);
+      const appointmentsRes = await admin.from('service_appointments').select('id,customer_name,phone,model,service_date,service_slot,status,notes,created_at').order('service_date', { ascending: true }).limit(500);
+      return <ServiceAdvisorView profile={profile} configured={true} appointments={appointmentsRes.data ?? []} loadError={appointmentsRes.error ? 'Service appointments could not be loaded from the database.' : undefined} />;
+    } catch {
+      return <ServiceAdvisorView profile={profile} configured={true} appointments={[]} loadError="Unable to connect to the workshop data service. Verify server environment configuration." />;
+    }
   }
+
+  return <RoleWorkspace
+    displayName={profile.full_name ?? ''}
+    email={profile.email}
+    roleLabel={profile.roleLabel || profile.role.replaceAll('_', ' ')}
+    permissions={profile.permissions}
+    permissionCatalogue={PERMISSION_CATALOGUE}
+  />;
 }

@@ -9,6 +9,7 @@ import {
   submitServiceRequestCustomerAction,
 } from './actions';
 import styles from './UserDashboard.module.css';
+import { CUSTOMER_SLOT_OPTIONS } from '@/utils/appointmentSlots';
 
 interface CustomerRecord {
   id: string;
@@ -27,13 +28,37 @@ interface Profile {
   role: string;
 }
 
+export interface CustomerAppointment {
+  id: string;
+  model: string;
+  service_date: string;
+  service_slot: string;
+  status: 'requested' | 'confirmed' | 'in_progress' | 'completed' | 'cancelled';
+  notes: string | null;
+  created_at: string;
+}
+
 interface Props {
   profile: Profile;
   records: CustomerRecord[];
+  appointments?: CustomerAppointment[];
   loadError?: string;
+  appointmentsLoadError?: string;
 }
 
 type Tab = 'overview' | 'service_history' | 'invoices' | 'service_requests' | 'notices';
+
+const STATUS_LABELS: Record<string, string> = {
+  requested: 'Requested',
+  confirmed: 'Confirmed',
+  in_progress: 'In Progress',
+  completed: 'Completed',
+  cancelled: 'Cancelled',
+};
+
+function formatAppointmentStatus(status: string): string {
+  return STATUS_LABELS[status] || status.replace('_', ' ');
+}
 
 const fmtDate = (v: string | null) => {
   if (!v) return '—';
@@ -43,7 +68,13 @@ const fmtDate = (v: string | null) => {
     : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 };
 
-export default function UserDashboardView({ profile, records, loadError }: Props) {
+export default function UserDashboardView({
+  profile,
+  records,
+  appointments = [],
+  loadError,
+  appointmentsLoadError,
+}: Props) {
   const [activeTab, setActiveTab] = useState<Tab>('overview');
   const [editingProfile, setEditingProfile] = useState(false);
   const [showBookingForm, setShowBookingForm] = useState(false);
@@ -306,12 +337,9 @@ export default function UserDashboardView({ profile, records, loadError }: Props
                   <div className={styles.field}>
                     <label htmlFor={slotId}>Preferred Time Slot *</label>
                     <select id={slotId} name="service_slot" defaultValue="10:00-11:00" required>
-                      <option value="10:00-11:00">10:00 AM – 11:00 AM</option>
-                      <option value="11:00-12:00">11:00 AM – 12:00 PM</option>
-                      <option value="12:00-13:00">12:00 PM – 01:00 PM</option>
-                      <option value="14:00-15:00">02:00 PM – 03:00 PM</option>
-                      <option value="15:00-16:00">03:00 PM – 04:00 PM</option>
-                      <option value="16:00-17:00">04:00 PM – 05:00 PM</option>
+                      {CUSTOMER_SLOT_OPTIONS.map((slot) => (
+                        <option key={slot.value} value={slot.value}>{slot.label}</option>
+                      ))}
                     </select>
                   </div>
 
@@ -326,6 +354,27 @@ export default function UserDashboardView({ profile, records, loadError }: Props
                     />
                   </div>
                 </CustomerActionForm>
+              ) : appointments.length > 0 ? (
+                <div style={{ padding: '16px 0' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                    <span style={{ fontSize: '0.85rem', color: '#94a3b8' }}>Latest Booking Status:</span>
+                    <span className={styles.statusPill} data-status={appointments[0].status}>
+                      {formatAppointmentStatus(appointments[0].status)}
+                    </span>
+                  </div>
+                  <p style={{ margin: '0 0 6px 0', fontWeight: 700, color: '#f8fafc' }}>
+                    {appointments[0].model}
+                  </p>
+                  <p style={{ margin: 0, fontSize: '0.85rem', color: '#94a3b8' }}>
+                    {fmtDate(appointments[0].service_date)} &middot; {appointments[0].service_slot.replace('-', ' – ')}
+                  </p>
+                </div>
+              ) : appointmentsLoadError ? (
+                <div style={{ padding: '16px 0' }}>
+                  <p style={{ margin: 0, fontSize: '0.85rem', color: '#94a3b8' }}>
+                    Live appointment status is temporarily unavailable. View your request history in the Service Requests tab.
+                  </p>
+                </div>
               ) : (
                 <div className={styles.emptyState}>
                   <span aria-hidden="true">🔧</span>
@@ -422,8 +471,8 @@ export default function UserDashboardView({ profile, records, loadError }: Props
           <section className={styles.panel} id="customer-main-content">
             <div className={styles.panelHeader}>
               <div>
-                <h2>Your Service Requests ({serviceRequests.length})</h2>
-                <p>Workshop bookings requested by you awaiting confirmation or completion</p>
+                <h2>Your Service Requests ({appointments.length > 0 ? appointments.length : serviceRequests.length})</h2>
+                <p>Workshop bookings requested by you with live status and history</p>
               </div>
               <button
                 type="button"
@@ -437,28 +486,76 @@ export default function UserDashboardView({ profile, records, loadError }: Props
               </button>
             </div>
 
-            {serviceRequests.length === 0 ? (
+            {appointmentsLoadError && (
+              <div className={styles.noticeBox} role="alert" style={{ marginBottom: '1.5rem' }}>
+                <strong>Live appointment status temporarily unavailable</strong>
+                <p>{appointmentsLoadError}</p>
+              </div>
+            )}
+
+            {appointments.length > 0 && (
+              <div style={{ marginBottom: '2rem' }}>
+                <h3 style={{ fontSize: '0.9rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '1rem' }}>
+                  Live Workshop Appointments
+                </h3>
+                <div className={styles.cardList}>
+                  {appointments.map((appt) => (
+                    <article key={appt.id} className={styles.recordCard}>
+                      <div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+                          <span className={styles.typeBadge} data-type="service_request">
+                            Workshop Booking
+                          </span>
+                          <span className={styles.statusPill} data-status={appt.status}>
+                            {formatAppointmentStatus(appt.status)}
+                          </span>
+                        </div>
+                        <strong>{appt.model}</strong>
+                        <p style={{ margin: '0.4rem 0', color: '#cbd5e1' }}>
+                          Scheduled: <strong>{fmtDate(appt.service_date)}</strong> &middot; Slot: <strong>{appt.service_slot.replace('-', ' – ')}</strong>
+                        </p>
+                        {appt.notes && (
+                          <p style={{ fontSize: '0.85rem', color: '#94a3b8', margin: '0.25rem 0' }}>{appt.notes}</p>
+                        )}
+                        <div className={styles.recordMeta}>
+                          <span>Booked: {fmtDate(appt.created_at)}</span>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {!appointmentsLoadError && appointments.length === 0 && serviceRequests.length === 0 ? (
               <div className={styles.emptyState}>
                 <span aria-hidden="true">◷</span>
                 <h3>No active service requests</h3>
                 <p>You have not submitted any workshop appointment requests. Click &quot;New Request&quot; to book.</p>
               </div>
-            ) : (
-              <div className={styles.cardList}>
-                {serviceRequests.map((item) => (
-                  <article key={item.id} className={styles.recordCard}>
-                    <div>
-                      <span className={styles.typeBadge} data-type={item.record_type}>
-                        Request
-                      </span>
-                      <strong>{item.title}</strong>
-                      {item.summary && <p>{item.summary}</p>}
-                      <div className={styles.recordMeta}>
-                        <span>Submitted: {fmtDate(item.occurred_at || item.created_at)}</span>
+            ) : serviceRequests.length > 0 && (
+              <div>
+                {appointments.length > 0 && (
+                  <h3 style={{ fontSize: '0.9rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '1rem' }}>
+                    Activity History
+                  </h3>
+                )}
+                <div className={styles.cardList}>
+                  {serviceRequests.map((item) => (
+                    <article key={item.id} className={styles.recordCard}>
+                      <div>
+                        <span className={styles.typeBadge} data-type={item.record_type}>
+                          Request Log
+                        </span>
+                        <strong>{item.title}</strong>
+                        {item.summary && <p>{item.summary}</p>}
+                        <div className={styles.recordMeta}>
+                          <span>Submitted: {fmtDate(item.occurred_at || item.created_at)}</span>
+                        </div>
                       </div>
-                    </div>
-                  </article>
-                ))}
+                    </article>
+                  ))}
+                </div>
               </div>
             )}
           </section>

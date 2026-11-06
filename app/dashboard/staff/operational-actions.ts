@@ -1,0 +1,308 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { requireStaffAdminClient } from '@/lib/staff/admin';
+import { failureResult, type ActionResult } from '@/lib/actions/action-result';
+import { classifyOptimisticUpdate } from '@/lib/actions/optimistic-update';
+
+export interface OperationalActionState extends ActionResult {}
+
+function value(form: FormData, key: string, max = 500): string {
+  return String(form.get(key) ?? '').trim().slice(0, max);
+}
+function numberValue(form: FormData, key: string): number {
+  const raw = value(form, key, 40);
+  return raw === '' ? NaN : Number(raw);
+}
+function fail(error: unknown, action: string): OperationalActionState {
+  return failureResult({ action, error });
+}
+function done(message: string): OperationalActionState {
+  revalidatePath('/dashboard/staff');
+  return { message };
+}
+
+export async function createWorkshopJobCardAction(
+  _previous: OperationalActionState, form: FormData
+): Promise<OperationalActionState> {
+  try {
+    const { admin, profile } = await requireStaffAdminClient(['service_advisor']);
+    const customer_name = value(form, 'customer_name', 120);
+    const phone = value(form, 'phone', 20);
+    const vehicle_model = value(form, 'vehicle_model', 100);
+    const complaint = value(form, 'complaint', 1200);
+    const assigned_mechanic = value(form, 'assigned_mechanic', 60) || null;
+    const priority = value(form, 'priority', 20) || 'normal';
+    const scheduled_for = value(form, 'scheduled_for', 10) || null;
+    if (!customer_name || !/^[6-9][0-9]{9}$/.test(phone) || !vehicle_model || !complaint ||
+        !['low','normal','high','urgent'].includes(priority)) return { error: 'Enter valid customer, phone, vehicle and complaint details.' };
+    if (assigned_mechanic) {
+      const { data: mechanic } = await admin.from('user_profiles').select('id').eq('id', assigned_mechanic).eq('role', 'mechanic').eq('is_active', true).maybeSingle();
+      if (!mechanic) return { error: 'Select an active mechanic account.' };
+    }
+    const { error } = await admin.from('workshop_job_cards').insert({
+      customer_name, phone, vehicle_model, complaint, assigned_mechanic, priority, scheduled_for, created_by: profile.id,
+    });
+    if (error) return fail(error, 'staff.job_card.create');
+    return done('Workshop job card created.');
+  } catch (error) { return fail(error, 'staff.job_card.create'); }
+}
+
+export async function updateMechanicJobCardAction(
+  _previous: OperationalActionState, form: FormData
+): Promise<OperationalActionState> {
+  try {
+    const { admin, profile } = await requireStaffAdminClient(['mechanic']);
+    const id = value(form, 'id', 60);
+    const status = value(form, 'status', 30);
+    const diagnosis = value(form, 'diagnosis', 1500);
+    const mechanic_notes = value(form, 'mechanic_notes', 2000);
+    const allowed = ['diagnosing','waiting_for_parts','in_progress','quality_check','completed'];
+    if (!id || !allowed.includes(status)) return { error: 'Choose a valid job status.' };
+    const { data, error } = await admin.from('workshop_job_cards').update({
+      status, diagnosis: diagnosis || null, mechanic_notes: mechanic_notes || null,
+      started_at: status === 'in_progress' ? new Date().toISOString() : undefined,
+      completed_at: status === 'completed' ? new Date().toISOString() : null,
+      updated_at: new Date().toISOString(),
+    }).eq('id', id).eq('assigned_mechanic', profile.id).not('status', 'in', '("completed","cancelled")').select('id').maybeSingle();
+    if (error || !data) return { error: 'Job card not found or not assigned to your account.' };
+    return done('Job card progress saved.');
+  } catch (error) { return fail(error, 'staff.job_card.update'); }
+}
+
+export async function consumeJobCardPartAction(
+  _previous: OperationalActionState, form: FormData
+): Promise<OperationalActionState> {
+  try {
+    const { admin, profile } = await requireStaffAdminClient(['mechanic']);
+    const jobId = value(form, 'job_card_id', 60);
+    const partId = value(form, 'spare_part_id', 60).split('::')[0];
+    const quantity = numberValue(form, 'quantity');
+    if (!jobId || !partId || !Number.isInteger(quantity) || quantity <= 0 || quantity > 100) return { error: 'Enter a valid part and quantity.' };
+    const { data: job } = await admin.from('workshop_job_cards').select('id').eq('id', jobId).eq('assigned_mechanic', profile.id).not('status', 'in', '("completed","cancelled")').maybeSingle();
+    if (!job) return { error: 'Job card is not assigned to your account or is closed.' };
+    const { error } = await admin.rpc('consume_job_card_part', {
+      p_job_card_id: jobId, p_spare_part_id: partId, p_quantity: quantity, p_added_by: profile.id,
+    });
+    if (error) return { error: error.message.includes('Insufficient') ? 'Not enough stock is available for this part.' : 'Part could not be issued to this job card.' };
+    return done('Part issued and stock updated.');
+  } catch (error) { return fail(error, 'staff.job_card.part.issue'); }
+}
+
+export async function createSparePartAction(
+  _previous: OperationalActionState, form: FormData
+): Promise<OperationalActionState> {
+  try {
+    const { admin, profile } = await requireStaffAdminClient(['store_inventory_manager']);
+    const part_code = value(form, 'part_code', 40).toUpperCase();
+    const name = value(form, 'name', 120);
+    const category = value(form, 'category', 60) || 'General';
+    const unit_price = numberValue(form, 'unit_price');
+    const stock_quantity = numberValue(form, 'stock_quantity');
+    const reorder_level = numberValue(form, 'reorder_level');
+    if (!part_code || !name || !Number.isFinite(unit_price) || unit_price < 0 ||
+        !Number.isInteger(stock_quantity) || stock_quantity < 0 ||
+        !Number.isInteger(reorder_level) || reorder_level < 0) return { error: 'Enter valid part details, price and stock quantities.' };
+    const { error } = await admin.from('spare_parts').insert({
+      part_code, name, category, unit_price, stock_quantity, reorder_level, created_by: profile.id,
+    });
+    if (error) return { error: 'Part code may already exist, or the part details are invalid.' };
+    return done('Spare part added to inventory.');
+  } catch (error) { return fail(error, 'staff.spare_part.create'); }
+}
+
+export async function updateSparePartStockAction(
+  _previous: OperationalActionState, form: FormData
+): Promise<OperationalActionState> {
+  try {
+    const { admin } = await requireStaffAdminClient(['store_inventory_manager']);
+    const [id, encodedUpdatedAt] = value(form, 'id', 200).split('::');
+    const expectedUpdatedAt = value(form, 'expected_updated_at', 80) || encodedUpdatedAt;
+    const stock_quantity = numberValue(form, 'stock_quantity');
+    const reorder_level = numberValue(form, 'reorder_level');
+    if (!id || !expectedUpdatedAt || !Number.isInteger(stock_quantity) || stock_quantity < 0 ||
+        !Number.isInteger(reorder_level) || reorder_level < 0) return { error: 'Refresh the inventory and enter valid stock quantities.' };
+    const { data, error } = await admin.from('spare_parts').update({
+      stock_quantity, reorder_level, updated_at: new Date().toISOString(),
+    }).eq('id', id).eq('updated_at', expectedUpdatedAt).select('id').maybeSingle();
+    let current: { id: string } | null = null;
+    let lookupError: unknown = null;
+    if (!error && !data) {
+      const lookup = await admin.from('spare_parts').select('id').eq('id', id).maybeSingle();
+      current = lookup.data;
+      lookupError = lookup.error;
+    }
+    const failure = classifyOptimisticUpdate({ updateError: error, updatedRow: data, lookupError, currentRow: current });
+    if (failure) {
+      if (failure.error === 'unavailable') return fail(error || lookupError, 'staff.spare_part.stock.update');
+      return { error: failure.message, code: failure.error };
+    }
+    return done('Spare-part stock updated.');
+  } catch (error) { return fail(error, 'staff.spare_part.stock.update'); }
+}
+
+export async function createFinanceApplicationAction(
+  _previous: OperationalActionState, form: FormData
+): Promise<OperationalActionState> {
+  try {
+    const { admin, profile } = await requireStaffAdminClient(['finance_manager']);
+    const customer_name = value(form, 'customer_name', 120);
+    const phone = value(form, 'phone', 20);
+    const email = value(form, 'email', 160);
+    const vehicle_model = value(form, 'vehicle_model', 100);
+    const lender_name = value(form, 'lender_name', 100);
+    const requested_amount = numberValue(form, 'requested_amount');
+    const down_payment = numberValue(form, 'down_payment');
+    const tenure_months = numberValue(form, 'tenure_months');
+    if (!customer_name || !/^[6-9][0-9]{9}$/.test(phone) || !vehicle_model ||
+        !Number.isFinite(requested_amount) || requested_amount <= 0 ||
+        !Number.isFinite(down_payment) || down_payment < 0 || down_payment >= requested_amount ||
+        !Number.isInteger(tenure_months) || tenure_months < 1 || tenure_months > 120) {
+      return { error: 'Enter valid customer, vehicle, loan amount, down payment and tenure.' };
+    }
+    const { error } = await admin.from('finance_applications').insert({
+      customer_name, phone, email: email || null, vehicle_model, lender_name: lender_name || null,
+      requested_amount, down_payment, tenure_months, assigned_to: profile.id, created_by: profile.id,
+    });
+    if (error) return fail(error, 'staff.finance_application.create');
+    return done('Finance application created.');
+  } catch (error) { return fail(error, 'staff.finance_application.create'); }
+}
+
+export async function updateFinanceApplicationAction(
+  _previous: OperationalActionState, form: FormData
+): Promise<OperationalActionState> {
+  try {
+    const { admin } = await requireStaffAdminClient(['finance_manager']);
+    const id = value(form, 'id', 60);
+    const status = value(form, 'status', 30);
+    const notes = value(form, 'notes', 1500);
+    if (!id || !['new','documents_pending','submitted','under_review','approved','rejected','disbursed','cancelled'].includes(status)) return { error: 'Choose a valid finance status.' };
+    const { data, error } = await admin.from('finance_applications').update({
+      status, notes: notes || null, updated_at: new Date().toISOString(),
+    }).eq('id', id).select('id').maybeSingle();
+    if (error || !data) return fail(error, 'staff.finance_application.update');
+    return done('Finance application updated.');
+  } catch (error) { return fail(error, 'staff.finance_application.update'); }
+}
+
+export async function createInvoiceAction(
+  _previous: OperationalActionState, form: FormData
+): Promise<OperationalActionState> {
+  try {
+    const { admin, profile } = await requireStaffAdminClient(['accounting_manager']);
+    const customer_name = value(form, 'customer_name', 120);
+    const phone = value(form, 'phone', 20);
+    const invoice_type = value(form, 'invoice_type', 20);
+    const issue_date = value(form, 'issue_date', 10);
+    const due_date = value(form, 'due_date', 10);
+    const description = value(form, 'description', 200);
+    const quantity = numberValue(form, 'quantity');
+    const unit_price = numberValue(form, 'unit_price');
+    const tax_rate = numberValue(form, 'tax_rate');
+    const notes = value(form, 'notes', 1000);
+    if (!customer_name || !['vehicle','service','parts','other'].includes(invoice_type) ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(issue_date) || !description ||
+        !Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(unit_price) || unit_price < 0 ||
+        !Number.isFinite(tax_rate) || tax_rate < 0 || tax_rate > 100) return { error: 'Enter valid invoice and line-item details.' };
+    const invoiceNumber = `UYA-${new Date().getFullYear()}-${Date.now().toString().slice(-6)}`;
+    const { error } = await admin.rpc('create_invoice_with_item', {
+      p_invoice_number: invoiceNumber, p_customer_name: customer_name, p_phone: phone,
+      p_customer_id: null, p_invoice_type: invoice_type, p_issue_date: issue_date,
+      p_due_date: due_date || null, p_description: description, p_quantity: quantity,
+      p_unit_price: unit_price, p_tax_rate: tax_rate, p_notes: notes, p_created_by: profile.id,
+    });
+    if (error) return { error: 'Invoice could not be created. Verify the invoice migration is applied and check the entered values.' };
+    return done('Invoice created and issued.');
+  } catch (error) { return fail(error, 'staff.invoice.create'); }
+}
+
+export async function recordInvoicePaymentAction(
+  _previous: OperationalActionState, form: FormData
+): Promise<OperationalActionState> {
+  try {
+    const { admin, profile } = await requireStaffAdminClient(['accounting_manager']);
+    const invoice_id = value(form, 'invoice_id', 60);
+    const amount = numberValue(form, 'amount');
+    const payment_date = value(form, 'payment_date', 10);
+    const method = value(form, 'method', 30);
+    const reference = value(form, 'reference', 100);
+    if (!invoice_id || !Number.isFinite(amount) || amount <= 0 ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(payment_date) ||
+        !['cash','upi','card','bank_transfer','cheque','other'].includes(method)) return { error: 'Enter a valid payment amount, date and method.' };
+    const { error } = await admin.rpc('record_invoice_payment', {
+      p_invoice_id: invoice_id, p_amount: amount, p_payment_date: payment_date,
+      p_method: method, p_reference: reference, p_notes: '', p_recorded_by: profile.id,
+    });
+    if (error) return { error: error.message.includes('exceeds') ? 'Payment exceeds the outstanding balance.' : 'Payment could not be recorded. Verify the accounting migration and invoice.' };
+    return done('Payment recorded and invoice balance updated.');
+  } catch (error) { return fail(error, 'staff.invoice.payment.record'); }
+}
+
+export async function claimWorkshopJobCardAction(
+  _previous: OperationalActionState, form: FormData
+): Promise<OperationalActionState> {
+  try {
+    const { admin, profile } = await requireStaffAdminClient(['mechanic']);
+    const id = value(form, 'id', 60);
+    if (!id) return { error: 'Job card identifier is missing.' };
+    const { data, error } = await admin.from('workshop_job_cards')
+      .update({ assigned_mechanic: profile.id, updated_at: new Date().toISOString() })
+      .eq('id', id).is('assigned_mechanic', null)
+      .not('status', 'in', '("completed","cancelled")')
+      .select('id').maybeSingle();
+    if (error || !data) return { error: 'This job card was already claimed or is no longer available.' };
+    return done('Job card assigned to you.');
+  } catch (error) { return fail(error, 'staff.job_card.claim'); }
+}
+
+export async function createVehicleStockAction(
+  _previous: OperationalActionState, form: FormData
+): Promise<OperationalActionState> {
+  try {
+    const { admin, profile } = await requireStaffAdminClient(['store_inventory_manager']);
+    const model = value(form, 'model', 100);
+    const variant = value(form, 'variant', 100);
+    const color = value(form, 'color', 60);
+    const stock_code = value(form, 'stock_code', 50).toUpperCase();
+    const quantity = numberValue(form, 'quantity');
+    const indicative_price = numberValue(form, 'indicative_price');
+    if (!model || !stock_code || !Number.isInteger(quantity) || quantity < 0 ||
+        !Number.isFinite(indicative_price) || indicative_price < 0) return { error: 'Enter valid model, stock code, quantity and price.' };
+    const { error } = await admin.from('vehicle_inventory').insert({
+      model, variant, color, stock_code, quantity, indicative_price, status: 'available', updated_by: profile.id,
+    });
+    if (error) return { error: 'Vehicle stock code may already exist, or the stock details are invalid.' };
+    return done('Vehicle stock record created.');
+  } catch (error) { return fail(error, 'staff.vehicle_stock.create'); }
+}
+
+export async function updateVehicleStockAction(
+  _previous: OperationalActionState, form: FormData
+): Promise<OperationalActionState> {
+  try {
+    const { admin, profile } = await requireStaffAdminClient(['store_inventory_manager']);
+    const [id, encodedUpdatedAt] = value(form, 'id', 200).split('::');
+    const expectedUpdatedAt = value(form, 'expected_updated_at', 80) || encodedUpdatedAt;
+    const quantity = numberValue(form, 'quantity');
+    const status = value(form, 'status', 20);
+    if (!id || !expectedUpdatedAt || !Number.isInteger(quantity) || quantity < 0 ||
+        !['available','reserved','sold','inactive'].includes(status)) return { error: 'Refresh the inventory and enter valid vehicle stock details.' };
+    const { data, error } = await admin.from('vehicle_inventory').update({
+      quantity, status, updated_by: profile.id, updated_at: new Date().toISOString(),
+    }).eq('id', id).eq('updated_at', expectedUpdatedAt).select('id').maybeSingle();
+    let current: { id: string } | null = null;
+    let lookupError: unknown = null;
+    if (!error && !data) {
+      const lookup = await admin.from('vehicle_inventory').select('id').eq('id', id).maybeSingle();
+      current = lookup.data;
+      lookupError = lookup.error;
+    }
+    const failure = classifyOptimisticUpdate({ updateError: error, updatedRow: data, lookupError, currentRow: current });
+    if (failure) {
+      if (failure.error === 'unavailable') return fail(error || lookupError, 'staff.vehicle_stock.update');
+      return { error: failure.message, code: failure.error };
+    }
+    return done('Vehicle stock updated.');
+  } catch (error) { return fail(error, 'staff.vehicle_stock.update'); }
+}

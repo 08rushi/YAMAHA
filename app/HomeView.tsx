@@ -2,15 +2,15 @@
 
 import React, { useState } from 'react';
 import { Navbar } from '@/layouts/Navbar';
-import { HeroSection } from '@/sections/HeroSection';
+import { HomeHero } from '@/components/home/HomeHero';
+import { HomeDiscovery } from '@/components/home/HomeDiscovery';
+import { HomeHighlights } from '@/components/home/HomeHighlights';
 import styles from './HomeView.module.css';
 import { FlagshipShowcase } from '@/sections/FlagshipShowcase';
-import { BuyersGuideSection } from '@/sections/BuyersGuideSection';
 import { FinanceCalculator } from '@/sections/FinanceCalculator';
 import { AccessoriesCarousel } from '@/sections/AccessoriesCarousel';
 import { CompareBikes } from '@/sections/CompareBikes';
 import { Testimonials } from '@/sections/Testimonials';
-import { GallerySection } from '@/sections/GallerySection';
 import { DealerLocator } from '@/sections/DealerLocator';
 import { FAQSection } from '@/sections/FAQSection';
 import { Footer } from '@/layouts/Footer';
@@ -38,35 +38,23 @@ export default function HomeView() {
       {/* Header Navigation */}
       <Navbar onOpenTestRide={() => handleOpenTestRide()} />
 
-      {/* Cinematic Hero Stage */}
-      <HeroSection
-        onExploreClick={() => {
-          const el = document.getElementById('showcase');
-          el?.scrollIntoView({ behavior: 'smooth' });
-        }}
-        onBookRideClick={() => handleOpenTestRide()}
-      />
+      <HomeHero onBookRide={() => handleOpenTestRide()} />
 
-      {/* Flagship Model Showcase (Consolidated Digital Showroom Pedestal) */}
+      <HomeDiscovery onBookRide={(b) => handleOpenTestRide(b)} />
+
+      {/* Interactive model showcase (existing component) */}
       <FlagshipShowcase
         onSelectBike={(b) => setSelectedBike(b)}
         onBookNow={(b) => handleOpenTestRide(b)}
       />
 
-      {/* Buyer's Guide & Ownership Advantage Section */}
-      <BuyersGuideSection />
-
-      {/* Side by Side Performance Comparison Matrix */}
       <CompareBikes />
 
-      {/* Finance EMI Estimation Suite */}
       <FinanceCalculator />
 
-      {/* Official Apparel & Accessories */}
-      <AccessoriesCarousel />
+      <HomeHighlights />
 
-      {/* Showroom Moments & Photography Gallery */}
-      <GallerySection />
+      <AccessoriesCarousel />
 
       {/* Customer Feedback & Delivery Moments (Verified Disclosures) */}
       <Testimonials />

@@ -1,8 +1,10 @@
 # Guidelines for Autonomous Coding Agents
 
 **Project:** Yamaha Motorcycle Showroom Website
-**Repository:** `c:\Core\yamaha-dealer-management-system`
-**Governing Context:** [`PROJECT_CONTEXT.md`](file:///c:/Core/yamaha-dealer-management-system/PROJECT_CONTEXT.md)
+**Repository:** `C:\Core\YAMAHA(chatGpt)` (ChatGPT workspace)
+**Governing Context:** [`PROJECT_CONTEXT.md`](./PROJECT_CONTEXT.md)
+
+This file governs work performed in the ChatGPT workspace. The Antigravity workspace is a separate working copy at `C:\Core\YAMAHA(antigravity)` with its own branch and working tree. Do not assume files, commits or uncommitted changes are synchronized between the workspaces.
 
 All AI coding assistants, automated agents, and subagents operating on this repository must strictly adhere to the rules below.
 
@@ -10,7 +12,7 @@ All AI coding assistants, automated agents, and subagents operating on this repo
 
 ## 1. Mandatory Pre-Flight Rules
 
-1. **Read Project Context First:** You must thoroughly read [`PROJECT_CONTEXT.md`](file:///c:/Core/yamaha-dealer-management-system/PROJECT_CONTEXT.md) before planning or executing any modifications.
+1. **Read Project Context First:** You must thoroughly read [`PROJECT_CONTEXT.md`](./PROJECT_CONTEXT.md) before planning or executing any modifications.
 2. **Inspect Git Baseline:** Always inspect `git status --short --branch`, `git log -1 --oneline`, `git remote -v`, and current diffs before taking any action.
 3. **Preserve Accumulated Work:** Do not discard, overwrite, reformat, or revert uncommitted changes in the working tree unless explicitly instructed to revert specific lines.
 4. **Zero Destructive Git Commands:** Never execute `git reset --hard`, `git clean`, forced checkouts, or forced pushes (`git push --force`).
@@ -19,7 +21,7 @@ All AI coding assistants, automated agents, and subagents operating on this repo
 
 ## 2. Business Trust & Content Integrity
 
-1. **Do Not Invent Business Data:** Never invent dealership names, physical addresses, phone numbers, GSTIN, owner credentials, or Yamaha Motor India authorization agreements. Use [`utils/showroomData.ts`](file:///c:/Core/yamaha-dealer-management-system/utils/showroomData.ts) constants with neutral fallback notices.
+1. **Do Not Invent Business Data:** Never invent dealership names, physical addresses, phone numbers, GSTIN, owner credentials, or Yamaha Motor India authorization agreements. Use the repository's verified showroom-data source (inspect the current workspace before relying on a path) with neutral fallback notices.
 2. **Do Not Invent OEM Claims or Prices:**
    - Do not claim unverified vehicle specifications are official factory numbers. Top speeds for ICE models must remain qualified as estimates (`(Est.)`).
    - Do not invent on-road pricing, discounts, or local availability. Use `"Price on enquiry"` or `"Showroom allocation to be confirmed"` when data is unverified.
@@ -33,7 +35,7 @@ All AI coding assistants, automated agents, and subagents operating on this repo
 
 1. **Narrow Scope:** Implement only the changes authorized in the active prompt. Do not perform gratuitous refactors or rewrite working UI.
 2. **No Unapproved Dependencies:** Do not run `npm install`, add packages, or modify `package.json` without explicit approval.
-3. **No Unapproved Backends:** Do not connect Supabase, configure database clients, write SQL schemas, or implement authentication until authorized in an approved backend milestone.
+3. **No Unapproved Backend Changes:** Supabase integration already exists in this workspace. Do not add or change database clients, SQL schemas/migrations, RLS/grants, authentication or production data behavior unless the active task explicitly authorizes that specific work.
 4. **Preserve Legacy Assets:** Do not delete or rename legacy prototype files (`src/main.jsx`, `src/styles.css`, `dist/`).
 
 ---
@@ -49,22 +51,33 @@ All AI coding assistants, automated agents, and subagents operating on this repo
 
 ---
 
-## 5. Two-Laptop Ownership Protocol
+## 5. Multi-Agent Workspace Protocol
 
-To maintain team velocity without merge conflicts or duplicate work, respect the following domain split:
+The project currently uses separate working copies and agents. Treat each workspace as an independent Git working tree:
 
-### Laptop A — Primary Integration & Application Code
-- **Exclusive Ownership:** `app/`, `components/`, `sections/`, `layouts/`, `context/`, `utils/`, `hooks/`.
-- **Responsibilities:** Front-end implementation, bug fixes, UI regressions, performance tuning, and integration validation.
-- **Candidate Next Task:** Research and plan decoupling mock CRM datasets from public client bundles. **Do not begin coding this until a separate task is explicitly approved.**
+### ChatGPT workspace
+- **Path:** `C:\Core\YAMAHA(chatGpt)`
+- **Branch observed:** `feature/YAMAHA/chatGpt`
+- **Primary responsibilities:** Architecture, backend, Supabase security, data workflows, integration, tests and technical review.
+- **Governing context:** This workspace's `PROJECT_CONTEXT.md` and `AGENTS.md`.
 
-### Laptop B — Documentation & Backend Readiness
-- **Exclusive Ownership:** `PROJECT_CONTEXT.md`, `AGENTS.md`, and planning/architecture documents only.
-- **Responsibilities:** Backend specifications, Supabase RLS policies, threat models, schema designs, disaster recovery plans, and showroom owner checklist.
-- **Strict Boundary:** Must never edit application source (`.tsx`, `.ts`, `.css`), `package.json`, or lockfiles.
+### Antigravity workspace
+- **Path:** `C:\Core\YAMAHA(antigravity)`
+- **Branch observed:** `feature/YAMAHA/antigravity`
+- **Primary responsibilities:** UI implementation, visual refinement and frontend prototype work.
+- **Coordination:** Read the canonical project context and the task-specific integration contract before changing backend-connected UI. Do not assume its mock data, role switching or local state is production functionality.
 
-### Branching Rule
-Both laptops must work on separate feature branches after synchronization. **Never push concurrent changes to the same branch simultaneously.**
+### Guest developer / temporary agent
+- Work only in the workspace and files explicitly named in the assigned task.
+- Receive a self-contained task with exact scope, acceptance criteria and prohibited actions; do not require or assume broad project ownership.
+- Do not edit files owned by another active task/agent. If a dependency or conflict is found, stop and report it.
+
+### Synchronization rules
+1. These workspaces have separate branches and may have diverged. Never assume one contains the other's latest changes.
+2. Do not merge, cherry-pick, copy entire directories or overwrite another workspace without explicit approval and a reviewed file-level plan.
+3. Agree on shared data contracts, role names, status values and business rules before UI/backend integration.
+4. Coordinate changes to shared documentation; `PROJECT_CONTEXT.md` is the canonical project overview in the ChatGPT workspace.
+5. Never have agents push concurrently to the same branch. Synchronize at agreed milestones and review diffs before integration.
 
 ---
 
@@ -73,3 +86,13 @@ Both laptops must work on separate feature branches after synchronization. **Nev
 - **Default Stance:** Do not stage (`git add`), commit (`git commit`), or push (`git push`) unless the user explicitly authorizes you to do so for that specific prompt.
 - **Safety Gate:** Before committing, verify that no `.env` files, credentials, secrets, or temporary logs are staged.
 - **Push Rule:** Always verify remote tracking branches with `git fetch` before pushing. If the remote has advanced, stop and report rather than forcing.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

@@ -1,0 +1,5 @@
+Next task — Yamaha Dealer Management System (Antigravity workspace)
+
+Review the latest ChatGPT workspace changes first, especially docs/technical-debt-and-follow-ups.md and tests/customer-service-request.mjs. Do NOT merge branches, change ACLs, install packages, edit production code/migrations, or commit/push.
+
+Focus only on the documented service-request schema/slot consistency follow-up. Inspect the current owner, staff, and customer appointment flows and the deployed SQL function. Return a concise recommendation (no code changes) for: (1) canonical service slots and whether the two extra staff/owner slots appear intentional, based only on actual UI/action usage; (2) a backward-compatible relational model linking portal service appointments to customer records while preserving walk-in appointments; (3) constraints and tests required for a future migration. Clearly separate observed facts from assumptions and unresolved business decisions. Update docs/technical-debt-and-follow-ups.md only if you have reliable access and can avoid overwriting concurrent changes. Keep the response short, precise, and detailed.

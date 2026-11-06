@@ -1,0 +1,115 @@
+import type { ReactNode } from 'react';
+import StaffActionForm from './StaffActionForm';
+import { signOutAction } from '@/app/login/actions';
+import styles from './StaffOperationalViews.module.css';
+import {
+  claimWorkshopJobCardAction,
+  consumeJobCardPartAction,
+  createFinanceApplicationAction,
+  createInvoiceAction,
+  createSparePartAction,
+  createVehicleStockAction,
+  recordInvoicePaymentAction,
+  updateFinanceApplicationAction,
+  updateSparePartStockAction,
+  updateVehicleStockAction,
+  updateMechanicJobCardAction,
+} from './operational-actions';
+
+type Profile = { id: string; email: string; full_name: string | null; role: string };
+type Vehicle = { id: string; model: string; variant: string; color: string; stock_code: string; quantity: number; indicative_price: number | null; status: string; updated_at: string };
+type Part = { id: string; part_code: string; name: string; category: string; unit_price: number; stock_quantity: number; reorder_level: number; updated_at: string };
+type Job = { id: string; customer_name: string; phone: string; vehicle_model: string; registration_number: string | null; complaint: string; diagnosis: string | null; status: string; priority: string; scheduled_for: string | null; mechanic_notes: string | null; assigned_mechanic: string | null };
+type Finance = { id: string; customer_name: string; phone: string; vehicle_model: string; lender_name: string | null; requested_amount: number; down_payment: number; tenure_months: number; status: string; notes: string | null; created_at: string };
+type Payment = { id: string; amount: number; payment_date: string; method: string; status: string };
+type Invoice = { id: string; invoice_number: string; customer_name: string; phone: string | null; invoice_type: string; status: string; issue_date: string; due_date: string | null; subtotal: number; tax_amount: number; total_amount: number; payments: Payment[] };
+
+function money(value: number | null | undefined) {
+  return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(Number(value || 0));
+}
+function date(value: string | null) {
+  return value ? new Date(value + (value.length === 10 ? 'T00:00:00' : '')).toLocaleDateString('en-IN') : '—';
+}
+function Header({ profile, eyebrow, title, description }: { profile: Profile; eyebrow: string; title: string; description: string }) {
+  return <><div className={styles.topbar}><a href="/">UNIQUE YAMAHA - DMS</a><span>{profile.full_name || profile.email}</span><form action={signOutAction}><button type="submit">Sign out</button></form></div><header className={styles.header}><div><span className={styles.eyebrow}>{eyebrow}</span><h1>{title}</h1><p>{description}</p></div><div className={styles.identity}><span>{profile.full_name || profile.email}</span><small>{profile.role.replaceAll('_', ' ')}</small></div></header></>;
+}
+function Metric({ label, value, note }: { label: string; value: string | number; note: string }) {
+  return <article className={styles.metric}><span>{label}</span><strong>{value}</strong><small>{note}</small></article>;
+}
+function Section({ title, description, children }: { title: string; description: string; children: ReactNode }) {
+  return <section className={styles.section}><div className={styles.sectionHead}><div><h2>{title}</h2><p>{description}</p></div></div>{children}</section>;
+}
+function Empty({ children }: { children: ReactNode }) {
+  return <div className={styles.empty}>{children}</div>;
+}
+function Table({ children }: { children: ReactNode }) {
+  return <div className={styles.tableWrap}><table className={styles.table}>{children}</table></div>;
+}
+function Field({ label, name, type = 'text', required = false, defaultValue, min, max, step }: { label: string; name: string; type?: string; required?: boolean; defaultValue?: string | number; min?: string; max?: string; step?: string }) {
+  return <label className={styles.field}><span>{label}</span><input name={name} type={type} required={required} defaultValue={defaultValue} min={min} max={max} step={step} /></label>;
+}
+function SelectField({ label, name, options, defaultValue }: { label: string; name: string; options: string[]; defaultValue?: string }) {
+  return <label className={styles.field}><span>{label}</span><select name={name} defaultValue={defaultValue || options[0]}>{options.map(option => <option key={option} value={option}>{option.replaceAll('_', ' ')}</option>)}</select></label>;
+}
+function TextArea({ label, name, required = false }: { label: string; name: string; required?: boolean }) {
+  return <label className={styles.field}><span>{label}</span><textarea name={name} rows={3} required={required} /></label>;
+}
+
+export function InventoryManagerDashboard({ profile, vehicles, parts, loadError }: { profile: Profile; vehicles: Vehicle[]; parts: Part[]; loadError?: string }) {
+  const lowStock = parts.filter(part => part.stock_quantity <= part.reorder_level).length;
+  const totalUnits = vehicles.reduce((sum, item) => sum + item.quantity, 0);
+  return <main className={styles.page}>
+    <Header profile={profile} eyebrow="Dealer operations / Inventory" title="Inventory Control" description="Manage showroom vehicle stock, spare parts availability and replenishment." />
+    {loadError && <div className={styles.alert}>{loadError}</div>}
+    <div className={styles.metrics}><Metric label="Vehicle stock units" value={totalUnits} note={vehicles.length + ' stock records'} /><Metric label="Spare part SKUs" value={parts.length} note="Active catalogue" /><Metric label="Low stock alerts" value={lowStock} note="At or below reorder level" /><Metric label="Available vehicles" value={vehicles.filter(v => v.status === 'available').length} note="Ready for sale" /></div>
+    <Section title="Vehicle stock" description="Current showroom units and indicative ex-showroom prices."><Table><thead><tr><th>Model / variant</th><th>Stock code</th><th>Colour</th><th>Units</th><th>Indicative price</th><th>Status</th></tr></thead><tbody>{vehicles.map(v => <tr key={v.id}><td><strong>{v.model}</strong><small>{v.variant}</small></td><td>{v.stock_code}</td><td>{v.color || '—'}</td><td>{v.quantity}</td><td>{v.indicative_price ? money(v.indicative_price) : 'On enquiry'}</td><td><span className={styles.status}>{v.status}</span></td></tr>)}</tbody></Table>{!vehicles.length && <Empty>No vehicle stock records yet. Add showroom stock to begin.</Empty>}</Section>
+    <div className={styles.twoColumns}>
+      <Section title="Add vehicle stock" description="Create a stock record for a model and variant."><StaffActionForm action={createVehicleStockAction} submitLabel="Add vehicle stock" className={styles.form}><Field label="Model" name="model" required /><Field label="Variant" name="variant" /><Field label="Colour" name="color" /><Field label="Stock code" name="stock_code" required /><Field label="Quantity" name="quantity" type="number" min="0" defaultValue={1} /><Field label="Indicative price (₹)" name="indicative_price" type="number" min="0" step="100" required /></StaffActionForm></Section>
+      <Section title="Add spare part" description="Register a part and its opening stock."><StaffActionForm action={createSparePartAction} submitLabel="Add spare part" className={styles.form}><Field label="Part code" name="part_code" required /><Field label="Part name" name="name" required /><Field label="Category" name="category" /><Field label="Unit price (₹)" name="unit_price" type="number" min="0" step="0.01" required /><Field label="Opening quantity" name="stock_quantity" type="number" min="0" defaultValue={0} /><Field label="Reorder level" name="reorder_level" type="number" min="0" defaultValue={2} /></StaffActionForm></Section>
+    </div>
+    <Section title="Spare parts inventory" description="Low-stock parts are highlighted for replenishment."><Table><thead><tr><th>Part</th><th>Category</th><th>Unit price</th><th>Available</th><th>Reorder at</th></tr></thead><tbody>{parts.map(p => <tr key={p.id}><td><strong>{p.name}</strong><small>{p.part_code}</small></td><td>{p.category}</td><td>{money(p.unit_price)}</td><td><span className={p.stock_quantity <= p.reorder_level ? styles.warningStatus : styles.status}>{p.stock_quantity}</span></td><td>{p.reorder_level}</td></tr>)}</tbody></Table>{!parts.length && <Empty>No spare parts have been registered yet.</Empty>}</Section>
+      <div className={styles.twoColumns}>
+      <Section title="Adjust vehicle stock" description="Update available quantity and showroom stock status."><StaffActionForm action={updateVehicleStockAction} submitLabel="Save vehicle stock" className={styles.form}><SelectField label="Vehicle stock record" name="id" options={vehicles.map(v => v.id + '::' + v.updated_at + '::' + v.model + ' / ' + v.variant)} /><Field label="Quantity" name="quantity" type="number" min="0" required /><SelectField label="Status" name="status" options={['available','reserved','sold','inactive']} /></StaffActionForm></Section>
+      <Section title="Adjust spare part stock" description="Update on-hand quantity and reorder threshold."><StaffActionForm action={updateSparePartStockAction} submitLabel="Save part stock" className={styles.form}><SelectField label="Spare part" name="id" options={parts.map(p => p.id + '::' + p.updated_at + '::' + p.name)} /><Field label="Stock quantity" name="stock_quantity" type="number" min="0" required /><Field label="Reorder level" name="reorder_level" type="number" min="0" required /></StaffActionForm></Section>
+    </div></main>;
+}
+
+export function MechanicDashboard({ profile, jobs, parts, loadError }: { profile: Profile; jobs: Job[]; parts: Part[]; loadError?: string }) {
+  const myJobs = jobs.filter(j => j.assigned_mechanic === profile.id);
+  const active = myJobs.filter(j => !['completed','cancelled'].includes(j.status));
+  const activeMyJobs = myJobs.filter(j => !['completed','cancelled'].includes(j.status));
+  const unassigned = jobs.filter(j => !j.assigned_mechanic && !['completed','cancelled'].includes(j.status));
+  return <main className={styles.page}>
+    <Header profile={profile} eyebrow="Workshop / Technician" title="My Workshop" description="Review assigned job cards, record diagnosis and track repair progress." />
+    {loadError && <div className={styles.alert}>{loadError}</div>}
+    <div className={styles.metrics}><Metric label="Assigned job cards" value={myJobs.length} note="Assigned to your account" /><Metric label="Active jobs" value={active.length} note="Not yet closed" /><Metric label="Awaiting parts" value={myJobs.filter(j => j.status === 'waiting_for_parts').length} note="Parts required" /><Metric label="Completed" value={myJobs.filter(j => j.status === 'completed').length} note="Work completed" /></div>
+    <Section title="Available job cards" description="Claim an unassigned job to add it to your work queue.">{unassigned.length ? <div className={styles.cardList}>{unassigned.map(job => <article className={styles.jobCard} key={job.id}><div><strong>{job.vehicle_model}</strong><span>{job.customer_name} · {job.phone}</span><p>{job.complaint}</p></div><StaffActionForm action={claimWorkshopJobCardAction} submitLabel="Claim job" className={styles.inlineForm}><input type="hidden" name="id" value={job.id} /></StaffActionForm></article>)}</div> : <Empty>No unassigned job cards are available.</Empty>}</Section>
+    <Section title="My job cards" description="Update progress and record service diagnosis.">{activeMyJobs.length ? <div className={styles.cardList}>{activeMyJobs.map(job => <article className={styles.jobCard} key={job.id}><div className={styles.jobTop}><div><span className={styles.eyebrow}>{job.priority} priority · {date(job.scheduled_for)}</span><h3>{job.vehicle_model}</h3><p>{job.customer_name} · {job.phone}</p></div><span className={styles.status}>{job.status.replaceAll('_',' ')}</span></div><p><strong>Customer complaint:</strong> {job.complaint}</p><StaffActionForm action={updateMechanicJobCardAction} submitLabel="Save job progress" className={styles.form}><input type="hidden" name="id" value={job.id} /><SelectField label="Job status" name="status" options={['diagnosing','waiting_for_parts','in_progress','quality_check','completed']} defaultValue={job.status === 'queued' ? 'diagnosing' : job.status} /><TextArea label="Diagnosis" name="diagnosis" /><TextArea label="Mechanic notes" name="mechanic_notes" /></StaffActionForm><div className={styles.partIssue}><h4>Issue a spare part</h4>{parts.length ? <StaffActionForm action={consumeJobCardPartAction} submitLabel="Issue part" className={styles.inlineForm}><input type="hidden" name="job_card_id" value={job.id} /><SelectField label="Part" name="spare_part_id" options={parts.filter(p => p.stock_quantity > 0).map(p => p.id + '::' + p.name + ' (' + p.stock_quantity + ')')} /><Field label="Quantity" name="quantity" type="number" min="1" defaultValue={1} required /></StaffActionForm> : <small>No spare parts are currently available.</small>}</div></article>)}</div> : <Empty>No job cards are assigned to you yet. Ask the Service Advisor to create and assign workshop work.</Empty>}</Section>
+  </main>;
+}
+
+export function FinanceManagerDashboard({ profile, applications, loadError }: { profile: Profile; applications: Finance[]; loadError?: string }) {
+  return <main className={styles.page}>
+    <Header profile={profile} eyebrow="Retail finance / Applications" title="Finance Desk" description="Track customer finance enquiries, loan applications and lender decisions." />
+    {loadError && <div className={styles.alert}>{loadError}</div>}
+    <div className={styles.metrics}><Metric label="Applications" value={applications.length} note="All recorded applications" /><Metric label="Under review" value={applications.filter(a => ['submitted','under_review','documents_pending'].includes(a.status)).length} note="Awaiting lender action" /><Metric label="Approved" value={applications.filter(a => ['approved','disbursed'].includes(a.status)).length} note="Approved or disbursed" /><Metric label="Requested finance" value={money(applications.reduce((s,a)=>s+Number(a.requested_amount),0))} note="Total requested amount" /></div>
+    <div className={styles.twoColumns}>
+      <Section title="New finance application" description="Record a customer finance requirement."><StaffActionForm action={createFinanceApplicationAction} submitLabel="Create application" className={styles.form}><Field label="Customer name" name="customer_name" required /><Field label="Phone" name="phone" required /><Field label="Email" name="email" type="email" /><Field label="Vehicle model" name="vehicle_model" required /><Field label="Finance partner / lender" name="lender_name" /><Field label="Requested amount (₹)" name="requested_amount" type="number" min="1" step="1000" required /><Field label="Down payment (₹)" name="down_payment" type="number" min="0" step="1000" defaultValue={0} /><Field label="Tenure (months)" name="tenure_months" type="number" min="1" defaultValue={36} /></StaffActionForm></Section>
+      <Section title="Application pipeline" description="Current application status distribution."><div className={styles.pipeline}>{['new','documents_pending','submitted','under_review','approved','rejected','disbursed'].map(status => <div key={status}><span>{status.replaceAll('_',' ')}</span><strong>{applications.filter(a=>a.status===status).length}</strong></div>)}</div></Section>
+    </div>
+    <Section title="Finance applications" description="Update lender progress and internal follow-up notes.">{applications.length ? <div className={styles.cardList}>{applications.map(a => <article className={styles.jobCard} key={a.id}><div className={styles.jobTop}><div><h3>{a.customer_name} · {a.vehicle_model}</h3><p>{a.phone} · {a.lender_name || 'Lender not selected'}</p></div><span className={styles.status}>{a.status.replaceAll('_',' ')}</span></div><div className={styles.financialLine}><span>Requested <strong>{money(a.requested_amount)}</strong></span><span>Down payment <strong>{money(a.down_payment)}</strong></span><span>Tenure <strong>{a.tenure_months} months</strong></span></div><StaffActionForm action={updateFinanceApplicationAction} submitLabel="Update application" className={styles.form}><input type="hidden" name="id" value={a.id} /><SelectField label="Application status" name="status" options={['new','documents_pending','submitted','under_review','approved','rejected','disbursed','cancelled']} defaultValue={a.status} /><TextArea label="Notes" name="notes" /></StaffActionForm></article>)}</div> : <Empty>No finance applications yet. Add a customer application to start the pipeline.</Empty>}</Section>
+  </main>;
+}
+
+export function AccountingManagerDashboard({ profile, invoices, loadError }: { profile: Profile; invoices: Invoice[]; loadError?: string }) {
+  const paid = invoices.reduce((sum, inv) => sum + inv.payments.filter(p=>p.status==='recorded').reduce((s,p)=>s+Number(p.amount),0), 0);
+  const billed = invoices.filter(i=>i.status!=='cancelled').reduce((s,i)=>s+Number(i.total_amount),0);
+  const outstanding = Math.max(0, billed - paid);
+  return <main className={styles.page}>
+    <Header profile={profile} eyebrow="Accounts / Receivables" title="Accounts & Billing" description="Issue invoices, record showroom receipts and monitor outstanding balances." />
+    {loadError && <div className={styles.alert}>{loadError}</div>}
+    <div className={styles.metrics}><Metric label="Invoices issued" value={invoices.length} note="All invoice records" /><Metric label="Total billed" value={money(billed)} note="Excluding cancelled invoices" /><Metric label="Payments received" value={money(paid)} note="Recorded receipts" /><Metric label="Outstanding" value={money(outstanding)} note="Billed less recorded receipts" /></div>
+    <Section title="Create invoice" description="Issue a showroom invoice with one initial line item."><StaffActionForm action={createInvoiceAction} submitLabel="Create and issue invoice" className={styles.form}><div className={styles.formGrid}><Field label="Customer name" name="customer_name" required /><Field label="Phone" name="phone" /><SelectField label="Invoice type" name="invoice_type" options={['vehicle','service','parts','other']} /><Field label="Issue date" name="issue_date" type="date" required defaultValue={new Date().toISOString().slice(0,10)} /><Field label="Due date" name="due_date" type="date" /><Field label="Description" name="description" required /><Field label="Quantity" name="quantity" type="number" min="0.01" step="0.01" defaultValue={1} required /><Field label="Unit price (₹)" name="unit_price" type="number" min="0" step="0.01" required /><Field label="Tax rate (%)" name="tax_rate" type="number" min="0" max="100" step="0.01" defaultValue={0} /></div><TextArea label="Notes" name="notes" /></StaffActionForm></Section>
+    <Section title="Invoice register" description="Record payments against issued invoices and review balances.">{invoices.length ? <div className={styles.cardList}>{invoices.map(inv => { const received = inv.payments.filter(p=>p.status==='recorded').reduce((s,p)=>s+Number(p.amount),0); const balance = Math.max(0, Number(inv.total_amount)-received); return <article className={styles.jobCard} key={inv.id}><div className={styles.jobTop}><div><span className={styles.eyebrow}>{inv.invoice_number} · {inv.invoice_type}</span><h3>{inv.customer_name}</h3><p>{inv.phone || 'No phone'} · Issued {date(inv.issue_date)} · Due {date(inv.due_date)}</p></div><span className={styles.status}>{inv.status.replaceAll('_',' ')}</span></div><div className={styles.financialLine}><span>Total <strong>{money(inv.total_amount)}</strong></span><span>Received <strong>{money(received)}</strong></span><span>Balance <strong>{money(balance)}</strong></span></div>{balance > 0 && inv.status !== 'cancelled' && <StaffActionForm action={recordInvoicePaymentAction} submitLabel="Record payment" className={styles.inlineForm}><input type="hidden" name="invoice_id" value={inv.id} /><Field label="Amount (₹)" name="amount" type="number" min="0.01" max={String(balance)} step="0.01" required /><Field label="Payment date" name="payment_date" type="date" defaultValue={new Date().toISOString().slice(0,10)} required /><SelectField label="Method" name="method" options={['upi','cash','card','bank_transfer','cheque','other']} /><Field label="Reference" name="reference" /></StaffActionForm>}</article>; })}</div> : <Empty>No invoices yet. Create an invoice to begin tracking receivables.</Empty>}</Section>
+  </main>;
+}

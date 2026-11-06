@@ -1,6 +1,7 @@
 .section {
   padding: 6.5rem 0;
   background-color: var(--color-obsidian-950, #05070c);
+  color: #ffffff;
   position: relative;
   overflow: hidden;
   border-top: 1px solid rgba(255, 255, 255, 0.06);
