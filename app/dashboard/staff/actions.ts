@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { requireStaffAdminClient } from '@/lib/staff/admin';
 import { isStaffServiceSlot } from '@/utils/appointmentSlots';
-import { unexpectedActionResult, createReferenceId, type ActionResult } from '@/lib/actions/action-result';
+import { failureResult, createReferenceId, type ActionResult } from '@/lib/actions/action-result';
 
 export interface StaffActionState extends ActionResult {}
 
@@ -12,7 +12,7 @@ function val(d: FormData, k: string, n = 500): string {
 }
 
 function err(error: unknown, action: string): StaffActionState {
-  return unexpectedActionResult({ action, error });
+  return failureResult({ action, error });
 }
 
 function isValidServiceDate(value: string): boolean {
@@ -107,7 +107,7 @@ export async function updateSalesLeadAction(
     revalidatePath('/dashboard/staff');
     return { message: 'Lead updated successfully.' };
   } catch (e) {
-    return err(e, 'staff.action');
+    return err(e, 'staff.sales_lead.update');
   }
 }
 
@@ -158,7 +158,7 @@ export async function claimSalesLeadAction(
     revalidatePath('/dashboard/staff');
     return { message: 'Lead assigned to you.' };
   } catch (e) {
-    return err(e, 'staff.action');
+    return err(e, 'staff.sales_lead.claim');
   }
 }
 
@@ -197,7 +197,7 @@ export async function updateServiceAppointmentStatusAction(
     revalidatePath('/dashboard/staff');
     return { message: 'Service appointment updated.' };
   } catch (e) {
-    return err(e, 'staff.action');
+    return err(e, 'staff.service_appointment.update');
   }
 }
 
@@ -252,6 +252,6 @@ export async function createServiceAppointmentStaffAction(
     revalidatePath('/dashboard/staff');
     return { message: 'Service appointment confirmed and scheduled.' };
   } catch (e) {
-    return err(e, 'staff.action');
+    return err(e, 'staff.service_appointment.create');
   }
 }
