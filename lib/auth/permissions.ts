@@ -79,9 +79,24 @@ export function canEditRolePermissions(roleKey: string, isSystem: boolean): bool
   return isBuiltInStaffRole(roleKey) ? isSystem : !isSystem;
 }
 
-/** Retain legacy and unknown stored strings, replacing recognized grants with the submitted set. */
-export function mergeRolePermissions(current: unknown, submitted: readonly string[]): string[] {
+/** Stored strings that are not catalogue ids: legacy navigation ids, removed ids, typos. They authorize nothing. */
+export function storedUnrecognisedPermissions(current: unknown): string[] {
   const existing = Array.isArray(current) ? current.filter((item): item is string => typeof item === 'string') : [];
-  const preservedLegacy = existing.filter((id) => !isPermissionId(id) && !OWNER_ONLY_IDS.has(id));
-  return [...new Set([...preservedLegacy, ...submitted])].sort();
+  return [...new Set(existing.filter((id) => !isPermissionId(id) && !OWNER_ONLY_IDS.has(id)))].sort();
+}
+
+/**
+ * Replace recognized grants with the submitted set and handle stored legacy/unknown strings.
+ *  - `keepUnrecognised` omitted: every stored unrecognised string is preserved (callers that never showed them).
+ *  - `keepUnrecognised` given: only those that are ALREADY stored are kept; the rest were explicitly removed.
+ * A value that was not already stored can never be added through this list.
+ */
+export function mergeRolePermissions(
+  current: unknown,
+  submitted: readonly string[],
+  keepUnrecognised?: readonly string[],
+): string[] {
+  const stored = storedUnrecognisedPermissions(current);
+  const kept = keepUnrecognised === undefined ? stored : stored.filter((id) => keepUnrecognised.includes(id));
+  return [...new Set([...kept, ...submitted])].sort();
 }

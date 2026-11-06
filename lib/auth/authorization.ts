@@ -3,7 +3,8 @@ import { createSupabaseServerClient, isSupabaseConfigured } from '@/lib/supabase
 import {
   ALL_PERMISSION_IDS, isPermissionId, BUILT_IN_STAFF_ROLES, isBuiltInStaffRole, resolveRolePermissions, roleHasPermission,
 } from '@/lib/auth/permissions';
-import { dashboardPathForRole, isStaffDashboardRole } from '@/lib/auth/routing';
+import { dashboardPathForRole, forbiddenRedirectPath, isStaffDashboardRole } from '@/lib/auth/routing';
+import { ForbiddenError } from '@/lib/actions/action-result';
 export { dashboardPathForRole } from '@/lib/auth/routing';
 export { isBuiltInStaffRole } from '@/lib/auth/permissions';
 
@@ -73,12 +74,29 @@ export async function requireRole(allowedRoles: AccountRole[]): Promise<Authenti
   return profile;
 }
 
-/** Server-side authorization for permission-gated features; UI visibility is never the security boundary. */
+/**
+ * Server-side authorization for permission-gated SERVER ACTIONS; UI visibility is never the security boundary.
+ * Throws ForbiddenError for a missing session and for a missing permission. It never redirects: `redirect()`
+ * works by throwing, and an action's catch-all would swallow it. Action wrappers map ForbiddenError to a
+ * plain `forbidden` result through `failureResult`.
+ */
 export async function requirePermission(permission: string): Promise<AuthenticatedProfile> {
   if (!isPermissionId(permission)) throw new Error('Unknown permission identifier.');
   const profile = await getAuthenticatedProfile();
+  if (!profile || !profileHasPermission(profile, permission)) throw new ForbiddenError();
+  return profile;
+}
+
+/**
+ * Server-side authorization for permission-gated PAGES. No session goes to sign-in; a signed-in user without the
+ * permission goes to their own dashboard with `?notice=forbidden`, never back to the same URL (contract C-12).
+ * Call it only from pages that are NOT the dashboard root itself, or the redirect would loop.
+ */
+export async function requirePagePermission(permission: string): Promise<AuthenticatedProfile> {
+  if (!isPermissionId(permission)) throw new Error('Unknown permission identifier.');
+  const profile = await getAuthenticatedProfile();
   if (!profile) redirect('/login?reason=sign-in');
-  if (!profileHasPermission(profile, permission)) throw new Error('Permission denied.');
+  if (!profileHasPermission(profile, permission)) redirect(forbiddenRedirectPath(profile.role));
   return profile;
 }
 
