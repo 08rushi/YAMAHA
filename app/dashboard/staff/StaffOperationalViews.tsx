@@ -21,8 +21,8 @@ import {
 } from './operational-actions';
 
 type Profile = { id: string; email: string; full_name: string | null; role: string };
-type Vehicle = { id: string; model: string; variant: string; color: string; stock_code: string; quantity: number; indicative_price: number | null; status: string; updated_at?: string };
-type Part = { id: string; part_code: string; name: string; category: string; unit_price: number; stock_quantity: number; reorder_level: number; updated_at?: string };
+type Vehicle = { id: string; model: string; variant: string; color: string; stock_code: string; quantity: number; indicative_price: number | null; status: string; updated_at: string };
+type Part = { id: string; part_code: string; name: string; category: string; unit_price: number; stock_quantity: number; reorder_level: number; updated_at: string };
 type Job = { id: string; customer_name: string; phone: string; vehicle_model: string; registration_number: string | null; complaint: string; diagnosis: string | null; status: string; priority: string; scheduled_for: string | null; mechanic_notes: string | null; assigned_mechanic: string | null };
 type Finance = { id: string; customer_name: string; phone: string; vehicle_model: string; lender_name: string | null; requested_amount: number; down_payment: number; tenure_months: number; status: string; notes: string | null; created_at: string };
 type Payment = { id: string; amount: number; payment_date: string; method: string; status: string };
