@@ -25,7 +25,7 @@ describe('development guard: production is blocked', () => {
   });
 
   it('blocks production regardless of case, trailing slash, path or whitespace', () => {
-    for (const url of [prodUrl.toUpperCase(), `${prodUrl}/`, `${prodUrl}/rest/v1/`, `  ${prodUrl}  `, `${prodUrl}:443`]) {
+    for (const url of [prodUrl.toUpperCase(), `${prodUrl}/`, `  ${prodUrl}  `, `${prodUrl}:443`]) {
       const verdict = assessDevelopmentSupabaseUrl(url);
       assert.equal(verdict.ok, false, url);
       assert.equal(verdict.code, 'production', url);
@@ -85,6 +85,23 @@ describe('development guard: missing and malformed configuration', () => {
       assert.equal(verdict.ok, false, String(value));
       assert.equal(verdict.code, 'invalid', String(value));
     }
+  });
+
+  it('refuses a URL that carries a path, query or fragment (the dashboard REST address breaks every request)', () => {
+    for (const base of [stagingUrl, prodUrl]) {
+      for (const suffix of ['/rest/v1/', '/rest/v1', '/auth/v1', '/anything', '?x=1', '#frag']) {
+        const dev = assessDevelopmentSupabaseUrl(base + suffix);
+        assert.equal(dev.ok, false, base + suffix);
+        assert.equal(dev.code, 'invalid', base + suffix);
+        for (const marker of ['staging', 'production', 'local']) {
+          assert.equal(assessDeploymentSupabaseConfig(marker, base + suffix).ok, false, `${marker} ${base}${suffix}`);
+        }
+      }
+    }
+    // The bare origin, with or without one trailing slash, is still fine.
+    assert.deepEqual(assessDevelopmentSupabaseUrl(stagingUrl), { ok: true });
+    assert.deepEqual(assessDevelopmentSupabaseUrl(`${stagingUrl}/`), { ok: true });
+    assert.deepEqual(assessDeploymentSupabaseConfig('production', `${prodUrl}/`), { ok: true });
   });
 
   it('is not fooled by look-alike hosts', () => {
