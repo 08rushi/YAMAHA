@@ -1,6 +1,7 @@
 import { requireRole } from '@/lib/auth/authorization';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import UserDashboardView, { type CustomerAppointment } from './UserDashboardView';
+import { loadMessage } from '../featureAvailability';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -43,9 +44,13 @@ export default async function CustomerDashboardPage() {
       ? 'Account records could not be retrieved from the server. Please try again.'
       : undefined;
 
-    const appointmentsLoadError = appointmentsRes.error
-      ? 'Live workshop appointments could not be retrieved at this time. Please try again later.'
-      : undefined;
+    // If this environment does not have the appointment-to-customer link yet, the live panel is simply not
+    // offered (the customer's request history below still works). Any other failure is still reported.
+    const appointmentsLoadError = loadMessage(
+      [appointmentsRes.error],
+      '',
+      'Live workshop appointments could not be retrieved at this time. Please try again later.',
+    ) || undefined;
 
     return (
       <UserDashboardView

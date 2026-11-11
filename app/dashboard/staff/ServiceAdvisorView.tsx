@@ -8,6 +8,8 @@ import {
   createServiceAppointmentStaffAction,
 } from './actions';
 import styles from './StaffDashboard.module.css';
+import { todayInIST } from '../istDate';
+import { statusLabel } from '../statusLabels';
 import { STAFF_SLOT_OPTIONS } from '@/utils/appointmentSlots';
 
 interface Appointment {
@@ -49,7 +51,7 @@ export default function ServiceAdvisorView({ profile, configured, appointments, 
   const [selectedAppointmentId, setSelectedAppointmentId] = useState<string | null>(null);
 
   const searchId = useId();
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = todayInIST();
 
   const todayAppointments = useMemo(
     () => appointments.filter((x) => x.service_date === todayStr),
@@ -343,7 +345,7 @@ export default function ServiceAdvisorView({ profile, configured, appointments, 
                               </td>
                               <td>
                                 <span className={styles.statusPill} data-status={x.status}>
-                                  {x.status.replace('_', ' ')}
+                                  {statusLabel(x.status)}
                                 </span>
                               </td>
                               <td>
@@ -474,6 +476,7 @@ export default function ServiceAdvisorView({ profile, configured, appointments, 
                           name="service_date"
                           type="date"
                           required
+                          min={todayStr}
                           defaultValue={todayStr}
                         />
                       </div>

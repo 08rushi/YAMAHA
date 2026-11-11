@@ -9,7 +9,7 @@
 .metric{background:linear-gradient(145deg,#111a2b,#0c1321);border:1px solid #202d43;border-radius:14px;padding:19px;min-width:0}
 .metric span,.metric small{display:block;color:#98a8bf;font-size:.78rem}
 .metric strong{display:block;color:#fff;font-size:1.8rem;line-height:1.2;margin:10px 0 6px;overflow-wrap:anywhere}
-.metric small{font-size:.72rem;color:#71829b}
+.metric small{font-size:.72rem;color:#8294ac}
 .section{max-width:1440px;margin:0 auto 22px;background:#0c1321;border:1px solid #1c2a40;border-radius:15px;padding:22px;min-width:0}
 .sectionHead{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:17px}
 .sectionHead h2{margin:0 0 5px;color:#fff;font-size:1.08rem}
@@ -49,3 +49,19 @@
 @media(max-width:700px){.page{padding:17px 13px}.header{flex-direction:column}.identity{align-items:flex-start}.twoColumns{grid-template-columns:1fr;gap:0}.section{padding:16px}.form,.formGrid{grid-template-columns:1fr}.metrics{gap:9px}.metric{padding:14px}.metric strong{font-size:1.45rem}.jobTop{flex-direction:column}.financialLine{gap:12px}.inlineForm{align-items:stretch}.inlineForm .formFooter{flex-basis:100%}.inlineForm .primaryButton{width:100%}}
 
 .topbar{max-width:1440px;margin:0 auto 28px;display:flex;align-items:center;gap:18px;padding:12px 0;border-bottom:1px solid #1c2a40;color:#aab8cb;font-size:.82rem}.topbar a{color:#fff;text-decoration:none;font-weight:800;letter-spacing:.06em}.topbar span{margin-left:auto}.topbar form{margin:0}.topbar button{background:#15233a;color:#dce7f7;border:1px solid #2a3d59;border-radius:7px;padding:8px 12px;cursor:pointer}.topbar button:hover{border-color:#60a5fa;color:#fff}
+
+.skipLink{position:absolute;top:-48px;left:0;background:#2458d8;color:#fff;padding:9px 16px;z-index:100;font-weight:700;text-decoration:none;transition:top .2s}
+.skipLink:focus{top:0}
+.srOnly{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.page:focus{outline:none}
+.topbar a:focus-visible,.topbar button:focus-visible,.primaryButton:focus-visible,.skipLink:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+.field input:focus-visible,.field select:focus-visible,.field textarea:focus-visible{border-color:#93c5fd;box-shadow:0 0 0 3px #60a5fa55}
+@media(prefers-reduced-motion:reduce){.skipLink{transition:none}}
+
+/* Per-record stock forms (inline in the table rows) */
+.rowForm{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;min-width:310px}
+.rowForm>[role="status"]{flex-basis:100%;margin-top:0}
+.rowField{display:flex;flex-direction:column;gap:3px;color:#aab8cb;font-size:.7rem}
+.rowField input,.rowField select{width:96px;min-width:0;background:#080f1c;border:1px solid #2a3a53;border-radius:8px;padding:7px 8px;color:#f1f5f9;font:inherit;font-size:.8rem}
+.rowField select{width:124px}
+.rowField input:focus-visible,.rowField select:focus-visible{outline:3px solid #93c5fd;outline-offset:1px}

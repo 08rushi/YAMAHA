@@ -1,3 +1,5 @@
+import { enforceSupabaseEnvironment } from './lib/config/supabase-environment.mjs';
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -23,4 +25,10 @@ const nextConfig = {
   },
 };
 
-export default nextConfig;
+export default function config(phase) {
+  // Development server: staging or local Supabase only.
+  // Production build / server: NEXT_PUBLIC_APP_ENV must match the configured Supabase project.
+  // Any other phase is a no-op. Logic and rules live in lib/config/supabase-environment.mjs.
+  enforceSupabaseEnvironment(phase, process.env);
+  return nextConfig;
+}

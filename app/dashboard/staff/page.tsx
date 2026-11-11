@@ -9,6 +9,7 @@ import {
   MechanicDashboard,
 } from './StaffOperationalViews';
 import RoleWorkspace from './RoleWorkspace';
+import { loadMessage } from '../featureAvailability';
 import { PERMISSION_CATALOGUE } from '@/lib/auth/permissions';
 
 export const dynamic = 'force-dynamic';
@@ -34,23 +35,23 @@ export default async function StaffDashboardPage() {
           admin.from('vehicle_inventory').select('id,model,variant,color,stock_code,quantity,indicative_price,status,updated_at').order('model').limit(500),
           admin.from('spare_parts').select('id,part_code,name,category,unit_price,stock_quantity,reorder_level,updated_at').eq('is_active', true).order('name').limit(500),
         ]);
-        return <InventoryManagerDashboard profile={profile} vehicles={vehicles.data ?? []} parts={parts.data ?? []} loadError={vehicles.error || parts.error ? 'Some inventory records could not be loaded. Confirm the staff operational migration is applied.' : undefined} />;
+        return <InventoryManagerDashboard profile={profile} vehicles={vehicles.data ?? []} parts={parts.data ?? []} loadError={loadMessage([vehicles.error, parts.error], 'Spare-parts stock is not enabled yet. Vehicle stock is available below.', 'Some inventory records could not be loaded. Please try again.')} />;
       }
       if (profile.role === 'mechanic') {
         const [jobs, parts] = await Promise.all([
           admin.from('workshop_job_cards').select('id,customer_name,phone,vehicle_model,registration_number,complaint,diagnosis,status,priority,scheduled_for,mechanic_notes,assigned_mechanic').or(`assigned_mechanic.eq.${profile.id},assigned_mechanic.is.null`).order('scheduled_for', { ascending: true }).limit(200),
           admin.from('spare_parts').select('id,part_code,name,category,unit_price,stock_quantity,reorder_level,updated_at').eq('is_active', true).gt('stock_quantity', 0).order('name').limit(300),
         ]);
-        return <MechanicDashboard profile={profile} jobs={jobs.data ?? []} parts={parts.data ?? []} loadError={jobs.error || parts.error ? 'Workshop records could not be loaded. Confirm the staff operational migration is applied.' : undefined} />;
+        return <MechanicDashboard profile={profile} jobs={jobs.data ?? []} parts={parts.data ?? []} loadError={loadMessage([jobs.error, parts.error], 'The workshop job-card workspace is not enabled yet.', 'Workshop records could not be loaded. Please try again.')} />;
       }
       if (profile.role === 'finance_manager') {
         const applications = await admin.from('finance_applications').select('id,customer_name,phone,vehicle_model,lender_name,requested_amount,down_payment,tenure_months,status,notes,created_at').order('created_at', { ascending: false }).limit(500);
-        return <FinanceManagerDashboard profile={profile} applications={applications.data ?? []} loadError={applications.error ? 'Finance applications could not be loaded. Confirm the staff operational migration is applied.' : undefined} />;
+        return <FinanceManagerDashboard profile={profile} applications={applications.data ?? []} loadError={loadMessage([applications.error], 'The finance applications workspace is not enabled yet.', 'Finance applications could not be loaded. Please try again.')} />;
       }
       const invoices = await admin.from('invoices').select('id,invoice_number,customer_name,phone,invoice_type,status,issue_date,due_date,subtotal,tax_amount,total_amount,payments(id,amount,payment_date,method,status)').order('issue_date', { ascending: false }).limit(500);
-      return <AccountingManagerDashboard profile={profile} invoices={invoices.data ?? []} loadError={invoices.error ? 'Accounting records could not be loaded. Confirm the staff operational migration is applied.' : undefined} />;
+      return <AccountingManagerDashboard profile={profile} invoices={invoices.data ?? []} loadError={loadMessage([invoices.error], 'The invoicing workspace is not enabled yet.', 'Accounting records could not be loaded. Please try again.')} />;
     } catch {
-      const message = 'Unable to load this dashboard. Verify the server environment and applied staff operational migration.';
+      const message = 'Unable to load this dashboard. Please try again, or contact the showroom owner if it continues.';
       if (profile.role === 'store_inventory_manager') return <InventoryManagerDashboard profile={profile} vehicles={[]} parts={[]} loadError={message} />;
       if (profile.role === 'mechanic') return <MechanicDashboard profile={profile} jobs={[]} parts={[]} loadError={message} />;
       if (profile.role === 'finance_manager') return <FinanceManagerDashboard profile={profile} applications={[]} loadError={message} />;
