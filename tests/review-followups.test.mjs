@@ -70,7 +70,7 @@ test('staff and owner actions each log their own name', () => {
 
   const owner = read('app/dashboard/owner/actions.ts');
   assert.ok(!owner.includes("owner.action'"));
-  assert.equal(new Set(failureNames(owner, /err\(e,'(owner\.[a-z_.]+)'\)/g)).size, 9);
+  assert.equal(new Set(failureNames(owner, /err\(e,\s*'(owner\.[a-z_.]+)'\)/g)).size, 9);
 });
 
 // ---------- authorization guards throw typed errors and keep redirect out of actions
