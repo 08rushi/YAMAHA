@@ -3,7 +3,6 @@
 import { revalidatePath } from 'next/cache';
 import { requireRole } from '@/lib/auth/authorization';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { createClient } from '@supabase/supabase-js';
 import { isCustomerServiceSlot, isValidServiceDate } from '@/utils/appointmentSlots';
 
 export interface CustomerActionState {
@@ -13,15 +12,6 @@ export interface CustomerActionState {
 
 function val(d: FormData, k: string, n = 500): string {
   return String(d.get(k) ?? '').trim().slice(0, n);
-}
-
-function getServiceAdmin() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !secret) return null;
-  return createClient(url, secret, {
-    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
-  });
 }
 
 /**
@@ -44,37 +34,27 @@ export async function updateCustomerProfileAction(
       return { error: 'Enter a valid 10-digit Indian mobile number.' };
     }
 
-    const admin = getServiceAdmin();
-    if (admin) {
-      const { error } = await admin
-        .from('user_profiles')
-        .update({
-          full_name,
-          phone: phone || null,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', profile.id);
+    // Always use the cookie-authenticated client. The database RLS policy is
+    // the second authorization boundary and restricts this update to the caller's row.
+    const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase
+      .from('user_profiles')
+      .update({
+        full_name,
+        phone: phone || null,
+      })
+      .eq('id', profile.id)
+      .select('id')
+      .maybeSingle();
 
-      if (error) throw error;
-    } else {
-      // Fall back to authenticated Supabase client using RLS
-      const supabase = await createSupabaseServerClient();
-      const { error } = await supabase
-        .from('user_profiles')
-        .update({
-          full_name,
-          phone: phone || null,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', profile.id);
-
-      if (error) throw error;
-    }
+    if (error) throw error;
+    if (!data) return { error: 'Your profile could not be updated. Refresh and try again.' };
 
     revalidatePath('/dashboard/user');
     return { message: 'Your profile details have been saved.' };
-  } catch (e) {
-    return { error: e instanceof Error ? e.message : 'Unable to update profile. Please try again.' };
+  } catch {
+    // Never expose database, PostgREST, or infrastructure exception text to the browser.
+    return { error: 'Unable to update your profile. Please try again.' };
   }
 }
 
@@ -119,7 +99,8 @@ export async function submitServiceRequestCustomerAction(
     return {
       message: 'Your service request has been submitted. The service team will verify availability.',
     };
-  } catch (e) {
-    return { error: e instanceof Error ? e.message : 'Unable to submit service request. Please try again.' };
+  } catch {
+    // RPC errors can contain internal schema and constraint details; keep the client response generic.
+    return { error: 'Unable to submit your service request. Please try again.' };
   }
 }

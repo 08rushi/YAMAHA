@@ -2,11 +2,14 @@
 
 import { createClient } from '@supabase/supabase-js';
 import { redirect } from 'next/navigation';
+import { revalidatePath } from 'next/cache';
 import { createSupabaseServerClient, isSupabaseConfigured } from '@/lib/supabase/server';
 import { dashboardPathForRole, getAuthenticatedProfile, type AccountRole } from '@/lib/auth/authorization';
 
 export interface AuthActionState { error?: string; message?: string; }
 const genericSignInError = 'Unable to sign in with those details. Check your email and password, and ensure your account is active.';
+
+const authUnavailableError = 'Sign-in is temporarily unavailable because the authentication service cannot be reached. Please try again later or contact the showroom.';
 
 function siteUrl(): string {
   const configured = process.env.NEXT_PUBLIC_SITE_URL;
@@ -22,7 +25,14 @@ export async function signInAction(_previous: AuthActionState, formData: FormDat
   if (!email || !password) return { error: genericSignInError };
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) return { error: genericSignInError };
+  if (error) {
+    // A network/DNS failure (for example a paused or unreachable Supabase project) is not a credentials problem.
+    if (error.name === 'AuthRetryableFetchError' || error.status === 0 || (error.status !== undefined && error.status >= 500)) {
+      console.error('[signInAction] Supabase Auth is unreachable:', { name: error.name, status: error.status });
+      return { error: authUnavailableError };
+    }
+    return { error: genericSignInError };
+  }
   const profile = await getAuthenticatedProfile();
   if (!profile) {
     await supabase.auth.signOut();
@@ -45,6 +55,8 @@ export async function signUpCustomerAction(_previous: AuthActionState, formData:
     options: { emailRedirectTo: `${siteUrl()}/auth/callback`, data: { full_name: fullName } },
   });
   if (error || !data.user) {
+    // Sanitized diagnostics only: never log the email, password, name or any token.
+    console.error(`[signUpCustomerAction] Supabase signUp failed: ${JSON.stringify({ name: error?.name, status: error?.status, code: error?.code })}`);
     return { error: 'We could not create the account with those details. If you already registered, try signing in or resetting your password.' };
   }
   if (!data.session) {
@@ -115,11 +127,7 @@ export async function inviteStaffAction(_previous: AuthActionState, formData: Fo
     redirectTo: `${siteUrl()}/auth/callback`, data: { full_name: fullName },
   });
 if (error || !data.user) {
-    console.error('[inviteStaffAction] Invitation failed:', {
-      message: error?.message ?? 'Supabase returned no user',
-      status: error?.status,
-      code: error?.code,
-    });
+    console.error(`[inviteStaffAction] Invitation failed: ${JSON.stringify({ name: error?.name, status: error?.status, code: error?.code })}`);
 
     return {
       error: 'The invitation could not be sent. Check the server logs for details.',
@@ -131,5 +139,6 @@ if (error || !data.user) {
     id: data.user.id, email: data.user.email ?? email, full_name: fullName, role, is_active: true,
   }, { onConflict: 'id' });
   if (profileError) return { error: 'The invite was created, but staff role provisioning did not complete. Keep access closed and reconcile this account before use.' };
+  revalidatePath('/dashboard/owner');
   return { message: `Invitation sent to ${email} with the ${roleDefinition.label} role.` };
 }

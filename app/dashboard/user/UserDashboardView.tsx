@@ -348,7 +348,7 @@ export default function UserDashboardView({
             onClick={() => setActiveTab('service_requests')}
             aria-current={activeTab === 'service_requests' ? 'page' : undefined}
           >
-            Service Requests ({serviceRequests.length})
+            Service Requests ({appointments.length > 0 ? appointments.length : serviceRequests.length})
           </button>
           <button
             type="button"

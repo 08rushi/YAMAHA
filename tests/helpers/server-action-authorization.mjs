@@ -1,0 +1,242 @@
+// Executes repository Server Actions and guards, replacing infrastructure imports only.
+// No environment files, real Supabase SDK, Next runtime or network access are loaded.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
+import vm from 'node:vm';
+import { randomBytes } from 'node:crypto';
+
+const root = new URL('../../', import.meta.url);
+const staffRoles = ['sales_consultant', 'service_advisor', 'store_inventory_manager', 'mechanic', 'finance_manager', 'accounting_manager'];
+const roles = ['owner', ...staffRoles, 'customer', 'workshop_custom'];
+const groups = {
+  staff: ['app/dashboard/staff/actions.ts', {
+    updateSalesLeadAction: 'sales_consultant', claimSalesLeadAction: 'sales_consultant',
+    updateServiceAppointmentStatusAction: 'service_advisor', createServiceAppointmentStaffAction: 'service_advisor',
+  }],
+  operations: ['app/dashboard/staff/operational-actions.ts', {
+    createWorkshopJobCardAction: 'service_advisor', updateMechanicJobCardAction: 'mechanic',
+    consumeJobCardPartAction: 'mechanic', claimWorkshopJobCardAction: 'mechanic',
+    createSparePartAction: 'store_inventory_manager', updateSparePartStockAction: 'store_inventory_manager',
+    createVehicleStockAction: 'store_inventory_manager', updateVehicleStockAction: 'store_inventory_manager',
+    createFinanceApplicationAction: 'finance_manager', updateFinanceApplicationAction: 'finance_manager',
+    createInvoiceAction: 'accounting_manager', recordInvoicePaymentAction: 'accounting_manager',
+  }],
+  owner: ['app/dashboard/owner/actions.ts', Object.fromEntries([
+    'updateLeadStatusAction', 'createInventoryAction', 'updateInventoryAction', 'createAppointmentAction',
+    'updateAppointmentAction', 'createArticleAction', 'updateArticleStatusAction', 'saveShowroomSettingsAction',
+    'updateStaffAccessAction', 'exportOwnerReportAction',
+  ].map(name => [name, 'owner']))],
+  role: ['app/dashboard/owner/role-actions.ts', {
+    createRoleAction: 'owner', updateRolePermissionsAction: 'owner', deleteRoleAction: 'owner',
+  }],
+  customer: ['app/dashboard/user/actions.ts', {
+    updateCustomerProfileAction: 'customer', submitServiceRequestCustomerAction: 'customer',
+  }],
+};
+
+function actionForm() {
+  const data = new FormData();
+  // Valid role-action input is necessary: those actions validate before the guard.
+  for (const [key, value] of Object.entries({
+    label: 'Workshop custom', role_key: 'workshop_custom', expected_updated_at: '2026-11-15T10:00:00Z',
+    full_name: 'Test Customer', phone: '9000000001', model: 'Test Model',
+    service_date: '2099-12-01', service_slot: '10:00-11:00',
+  })) data.set(key, value);
+  data.append('permissions', 'view_inventory');
+  return data;
+}
+
+async function harness() {
+  const state = {};
+  const context = vm.createContext({
+    FormData, Error, console: { error() {}, warn() {} },
+    process: { env: { NEXT_PUBLIC_SUPABASE_URL: 'https://offline.invalid', SUPABASE_SERVICE_ROLE_KEY: 'offline-test-value' } },
+    fetch() { throw new Error('Network forbidden in authorization tests'); },
+  });
+  const cache = new Map();
+  function reset(role, options = {}) {
+    Object.assign(state, {
+      role, active: true, user: role !== null, profileExists: true, roleExists: true,
+      isSystem: undefined, permissions: undefined,
+      privilegedClients: 0, writes: [], rpcs: [], invalidations: [],
+      updateResult: { data: { id: 'customer-a' }, error: null },
+      ...options,
+    });
+  }
+  const cookieClient = {
+    auth: { async getUser() { return { data: { user: state.user ? { id: 'customer-a', email: 'a@example.invalid' } : null }, error: null }; } },
+    from(table) {
+      const filters = [];
+      let payload;
+      const query = {
+        select() { return query; },
+        eq(key, value) { filters.push([key, value]); return query; },
+        update(value) { payload = value; return query; },
+        async maybeSingle() {
+          if (payload) {
+            state.writes.push({ table, payload, filters });
+            return state.updateResult;
+          }
+          if (table === 'user_profiles') {
+            assert.deepEqual(filters, [['id', 'customer-a']], 'profile must be read using Auth user identity');
+            return { data: state.profileExists ? {
+              id: 'customer-a', email: 'a@example.invalid', full_name: 'Test Customer', phone: '9000000001',
+              role: state.role, is_active: state.active,
+            } : null, error: null };
+          }
+          assert.equal(table, 'app_roles', 'unexpected cookie-client table read');
+          return { data: state.roleExists ? {
+            role_key: state.role, label: 'Test role', permissions: state.permissions ?? ['view_inventory'],
+            is_system: state.isSystem ?? staffRoles.includes(state.role),
+          } : null, error: null };
+        },
+      };
+      return query;
+    },
+    async rpc(name, params) { state.rpcs.push({ name, params }); return { data: { success: true }, error: null }; },
+  };
+  const stubs = {
+    'server-only': {},
+    'next/navigation': { redirect(location) { throw new Error(`REDIRECT:${location}`); } },
+    'next/cache': { revalidatePath(path) { state.invalidations.push(path); } },
+    'node:crypto': { randomBytes },
+    '@/lib/supabase/server': {
+      isSupabaseConfigured: () => true,
+      createSupabaseServerClient: async () => cookieClient,
+    },
+    '@supabase/supabase-js': { createClient() {
+      state.privilegedClients++;
+      // Allowed controls stop here. Nothing can reach a real or simulated admin write.
+      throw new Error('OFFLINE_PRIVILEGED_BOUNDARY');
+    } },
+  };
+  function load(specifier) {
+    if (cache.has(specifier)) return cache.get(specifier);
+    let module;
+    if (Object.hasOwn(stubs, specifier)) {
+      const values = stubs[specifier];
+      module = new vm.SyntheticModule(Object.keys(values), function () {
+        for (const [key, value] of Object.entries(values)) this.setExport(key, value);
+      }, { context, identifier: specifier });
+    } else {
+      assert.ok(specifier.startsWith('@/'), `Infrastructure import is not allowlisted: ${specifier}`);
+      const file = new URL(`${specifier.slice(2)}.ts`, root);
+      const source = stripTypeScriptTypes(readFileSync(file, 'utf8'));
+      module = new vm.SourceTextModule(source, { context, identifier: file.href });
+    }
+    cache.set(specifier, module);
+    return module;
+  }
+  const entries = Object.entries(groups).map(([key, [file]]) => `import * as ${key} from '@/${file.slice(0, -3)}';`);
+  entries.push("import * as auth from '@/lib/auth/authorization';");
+  entries.push("import * as staffAdmin from '@/lib/staff/admin';");
+  entries.push("import {inviteStaffAction} from '@/app/login/actions';");
+  const entry = new vm.SourceTextModule(`${entries.join('\n')}\nexport {${[...Object.keys(groups), 'auth', 'staffAdmin', 'inviteStaffAction'].join(',')}};`, { context });
+  await entry.link(specifier => load(specifier));
+  await entry.evaluate();
+  return { state, reset, modules: entry.namespace };
+}
+
+export async function runAuthorizationCases() {
+  const results = [];
+  const h = await harness();
+  async function check(name, fn) {
+    try { await fn(); results.push({ name }); }
+    catch (error) { results.push({ name, error: error.stack || String(error) }); }
+  }
+  for (const [group, [file, matrix]] of Object.entries(groups)) {
+    await check(`${group}: every exported action has an explicit role expectation`, () => {
+      const actual = Object.keys(h.modules[group]).filter(key => typeof h.modules[group][key] === 'function').sort();
+      assert.deepEqual(actual, Object.keys(matrix).sort(), file);
+    });
+    for (const [name, allowed] of Object.entries(matrix)) {
+      const action = h.modules[group][name];
+      await check(`${name}: anonymous, inactive and wrong-role callers cannot reach a write`, async () => {
+        const callers = [{ role: null }, ...roles.filter(role => role !== allowed).map(role => ({ role })),
+          ...roles.map(role => ({ role, active: false })), { role: allowed, profileExists: false }];
+        for (const caller of callers) {
+          h.reset(caller.role, caller);
+          const result = await action({}, actionForm());
+          assert.ok(result.error, `${name}: ${JSON.stringify(caller)} must be rejected`);
+          assert.equal(h.state.privilegedClients, 0, 'denied user constructed service client');
+          assert.equal(h.state.writes.length, 0, 'denied user reached cookie UPDATE');
+          assert.equal(h.state.rpcs.length, 0, 'denied user invoked RPC');
+          assert.equal(h.state.invalidations.length, 0, 'denied user invalidated workspace');
+        }
+      });
+      if (group !== 'customer') await check(`${name}: allowed active role reaches privileged client boundary`, async () => {
+        h.reset(allowed);
+        await action({}, actionForm());
+        assert.equal(h.state.privilegedClients, 1, 'control failed: authorization was not actually reached');
+      });
+    }
+  }
+  await check('staff invitation: anonymous, inactive and non-owner callers cannot construct service client', async () => {
+    for (const caller of [{ role: null }, ...roles.filter(role => role !== 'owner').map(role => ({ role })),
+      ...roles.map(role => ({ role, active: false })), { role: 'owner', profileExists: false }]) {
+      h.reset(caller.role, caller);
+      const result = await h.modules.inviteStaffAction({}, actionForm());
+      assert.ok(result.error);
+      assert.equal(h.state.privilegedClients, 0);
+    }
+  });
+  await check('staff invitation: active owner reaches service client boundary', async () => {
+    h.reset('owner');
+    const data = actionForm(); data.set('email', 'staff@example.invalid'); data.set('role', 'mechanic');
+    await assert.rejects(h.modules.inviteStaffAction({}, data), /OFFLINE_PRIVILEGED_BOUNDARY/);
+    assert.equal(h.state.privilegedClients, 1);
+  });
+  await check('profile update: submitted victim ID and protected fields are ignored', async () => {
+    h.reset('customer');
+    const data = actionForm();
+    for (const [key, value] of Object.entries({ id: 'customer-b', role: 'owner', is_active: 'false', email: 'b@example.invalid', updated_at: 'forged' })) data.set(key, value);
+    const result = await h.modules.customer.updateCustomerProfileAction({}, data);
+    assert.ok(result.message);
+    assert.equal(h.state.privilegedClients, 0);
+    assert.equal(h.state.writes.length, 1);
+    const write = h.state.writes[0];
+    assert.equal(write.table, 'user_profiles');
+    assert.deepEqual(write.filters, [['id', 'customer-a']]);
+    assert.deepEqual(Object.keys(write.payload).sort(), ['full_name', 'phone']);
+  });
+  await check('profile update: zero affected rows is failure and does not invalidate', async () => {
+    h.reset('customer', { updateResult: { data: null, error: null } });
+    const result = await h.modules.customer.updateCustomerProfileAction({}, actionForm());
+    assert.ok(result.error);
+    assert.equal(result.message, undefined);
+    assert.equal(h.state.invalidations.length, 0);
+  });
+  await check('profile update: database message stays private', async () => {
+    h.reset('customer', { updateResult: { data: null, error: { message: 'PRIVATE_DATABASE_DETAIL' } } });
+    const result = await h.modules.customer.updateCustomerProfileAction({}, actionForm());
+    assert.ok(result.error);
+    assert.ok(!JSON.stringify(result).includes('PRIVATE_DATABASE_DETAIL'));
+  });
+  await check('customer service request: caller identity is not supplied to RPC', async () => {
+    h.reset('customer');
+    const data = actionForm(); data.set('customer_id', 'customer-b');
+    const result = await h.modules.customer.submitServiceRequestCustomerAction({}, data);
+    assert.ok(result.message);
+    assert.equal(h.state.privilegedClients, 0);
+    assert.equal(h.state.rpcs.length, 1);
+    assert.equal(h.state.rpcs[0].name, 'submit_customer_service_request');
+    assert.deepEqual(Object.keys(h.state.rpcs[0].params).sort(), ['p_model', 'p_notes', 'p_phone', 'p_service_date', 'p_service_slot']);
+  });
+  await check('profile resolver: missing or mismatched staff role definition fails closed', async () => {
+    for (const options of [{ roleExists: false }, { isSystem: false }]) {
+      h.reset('mechanic', options);
+      assert.equal(await h.modules.auth.getAuthenticatedProfile(), null);
+    }
+    h.reset('workshop_custom', { isSystem: true });
+    assert.equal(await h.modules.auth.getAuthenticatedProfile(), null);
+  });
+  await check('custom permission guard: exact grant allows, removal denies before service client', async () => {
+    h.reset('workshop_custom', { permissions: ['view_inventory'] });
+    assert.equal((await h.modules.auth.requirePermission('view_inventory')).role, 'workshop_custom');
+    h.reset('workshop_custom', { permissions: [] });
+    await assert.rejects(h.modules.staffAdmin.requireStaffPermissionAdminClient('view_inventory'), /Permission denied/);
+    assert.equal(h.state.privilegedClients, 0);
+  });
+  return results;
+}
