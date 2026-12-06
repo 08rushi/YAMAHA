@@ -9,14 +9,17 @@ export async function proxy(request: NextRequest) {
   const supabase = createServerClient(url, key, {
     cookies: {
       getAll() { return request.cookies.getAll(); },
-      setAll(cookiesToSet) {
+      setAll(cookiesToSet, headers) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
         response = NextResponse.next({ request });
         cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+        Object.entries(headers ?? {}).forEach(([name, value]) => response.headers.set(name, value));
       },
     },
   });
-  await supabase.auth.getUser();
+  // Validate/refresh the JWT at the request boundary. Page-level authorization below
+  // still loads the active profile from the database before granting role access.
+  await supabase.auth.getClaims();
   response.headers.set('Cache-Control', 'private, no-store');
   return response;
 }

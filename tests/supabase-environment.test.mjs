@@ -17,33 +17,31 @@ const DEV = 'phase-development-server';
 const BUILD = 'phase-production-build';
 const SERVER = 'phase-production-server';
 
-describe('development guard: production is blocked', () => {
-  it('blocks the production project reference', () => {
-    const verdict = assessDevelopmentSupabaseUrl(prodUrl);
-    assert.equal(verdict.ok, false);
-    assert.equal(verdict.code, 'production');
+describe('development guard: production is explicitly approved', () => {
+  it('allows the yamaha-dealership production project reference', () => {
+    assert.deepEqual(assessDevelopmentSupabaseUrl(prodUrl), { ok: true });
   });
 
-  it('blocks production regardless of case, trailing slash, path or whitespace', () => {
+  it('allows production URL variants with case, trailing slash, default port or whitespace', () => {
     for (const url of [prodUrl.toUpperCase(), `${prodUrl}/`, `  ${prodUrl}  `, `${prodUrl}:443`]) {
-      const verdict = assessDevelopmentSupabaseUrl(url);
-      assert.equal(verdict.ok, false, url);
-      assert.equal(verdict.code, 'production', url);
+      assert.deepEqual(assessDevelopmentSupabaseUrl(url), { ok: true }, url);
     }
   });
 
-  it('does not echo the URL, project reference or any key in its message', () => {
-    const verdict = assessDevelopmentSupabaseUrl(prodUrl);
-    assert.ok(!verdict.message.includes(PRODUCTION_PROJECT_REF));
+  it('does not echo an unapproved URL, project reference or any key in its message', () => {
+    const verdict = assessDevelopmentSupabaseUrl(otherUrl);
+    assert.ok(!verdict.message.includes(otherUrl));
+    assert.ok(!verdict.message.includes('abcdefghijklmnopqrst'));
     assert.ok(!verdict.message.includes('supabase.co'));
     assert.ok(!verdict.message.includes('https://'));
   });
 });
 
-describe('development guard: staging and local are allowed', () => {
-  it('allows the approved staging project', () => {
-    assert.deepEqual(assessDevelopmentSupabaseUrl(stagingUrl), { ok: true });
-    assert.deepEqual(assessDevelopmentSupabaseUrl(`${stagingUrl}/`), { ok: true });
+describe('development guard: only production and local Supabase are allowed', () => {
+  it('rejects the paused staging project and any other hosted project', () => {
+    const verdict = assessDevelopmentSupabaseUrl(stagingUrl);
+    assert.equal(verdict.ok, false);
+    assert.equal(verdict.code, 'unapproved');
   });
 
   it('allows a local Supabase stack', () => {
@@ -99,8 +97,8 @@ describe('development guard: missing and malformed configuration', () => {
       }
     }
     // The bare origin, with or without one trailing slash, is still fine.
-    assert.deepEqual(assessDevelopmentSupabaseUrl(stagingUrl), { ok: true });
-    assert.deepEqual(assessDevelopmentSupabaseUrl(`${stagingUrl}/`), { ok: true });
+    assert.deepEqual(assessDevelopmentSupabaseUrl(prodUrl), { ok: true });
+    assert.deepEqual(assessDevelopmentSupabaseUrl(`${prodUrl}/`), { ok: true });
     assert.deepEqual(assessDeploymentSupabaseConfig('production', `${prodUrl}/`), { ok: true });
   });
 
@@ -181,10 +179,10 @@ describe('deployment guard: marker must match the Supabase project', () => {
     }
   });
 
-  it('applies the development rule to the "local" marker', () => {
-    assert.deepEqual(assessDeploymentSupabaseConfig('local', stagingUrl), { ok: true });
+  it('applies the development rule to the "local" marker, including the explicitly approved production project', () => {
+    assert.equal(assessDeploymentSupabaseConfig('local', stagingUrl).code, 'unapproved');
     assert.deepEqual(assessDeploymentSupabaseConfig('local', 'http://127.0.0.1:54321'), { ok: true });
-    assert.equal(assessDeploymentSupabaseConfig('local', prodUrl).code, 'production');
+    assert.deepEqual(assessDeploymentSupabaseConfig('local', prodUrl), { ok: true });
     assert.equal(assessDeploymentSupabaseConfig('local', undefined).code, 'missing');
     assert.equal(assessDeploymentSupabaseConfig('local', otherUrl).code, 'unapproved');
   });
@@ -212,17 +210,16 @@ describe('deployment guard: marker must match the Supabase project', () => {
 });
 
 describe('enforceSupabaseEnvironment selects the rule by Next.js phase', () => {
-  it('development: throws for production, missing and malformed values; allows staging', () => {
-    assert.throws(() => enforceSupabaseEnvironment(DEV, { NEXT_PUBLIC_SUPABASE_URL: prodUrl }), /PRODUCTION/);
+  it('development: allows the explicitly approved production project; still rejects missing and malformed values', () => {
+    assert.doesNotThrow(() => enforceSupabaseEnvironment(DEV, { NEXT_PUBLIC_SUPABASE_URL: prodUrl }));
     assert.throws(() => enforceSupabaseEnvironment(DEV, {}), /not set/);
     assert.throws(() => enforceSupabaseEnvironment(DEV, { NEXT_PUBLIC_SUPABASE_URL: 'nope' }), /not a valid/);
-    assert.doesNotThrow(() => enforceSupabaseEnvironment(DEV, { NEXT_PUBLIC_SUPABASE_URL: stagingUrl }));
+    assert.throws(() => enforceSupabaseEnvironment(DEV, { NEXT_PUBLIC_SUPABASE_URL: stagingUrl }), /not approved/);
   });
 
-  it('development ignores the marker (production is blocked even when marked production)', () => {
-    assert.throws(
+  it('development allows production when the marker is production', () => {
+    assert.doesNotThrow(
       () => enforceSupabaseEnvironment(DEV, { NEXT_PUBLIC_APP_ENV: 'production', NEXT_PUBLIC_SUPABASE_URL: prodUrl }),
-      /PRODUCTION/,
     );
   });
 
@@ -257,13 +254,18 @@ describe('next.config.mjs wiring', () => {
     }
   });
 
-  it('refuses to start the dev server against production', () => {
+  it('starts the dev server against the explicitly approved production project', () => {
     process.env.NEXT_PUBLIC_SUPABASE_URL = prodUrl;
-    assert.throws(() => nextConfig(DEV), /PRODUCTION/);
+    assert.equal(nextConfig(DEV).reactStrictMode, true);
   });
 
-  it('starts the dev server against staging and returns the existing config unchanged', () => {
+  it('rejects the paused staging project in local development', () => {
     process.env.NEXT_PUBLIC_SUPABASE_URL = stagingUrl;
+    assert.throws(() => nextConfig(DEV), /not approved/);
+  });
+
+  it('preserves the existing Next.js config while targeting production', () => {
+    process.env.NEXT_PUBLIC_SUPABASE_URL = prodUrl;
     const config = nextConfig(DEV);
     assert.equal(config.reactStrictMode, true);
     assert.equal(config.images.unoptimized, true);

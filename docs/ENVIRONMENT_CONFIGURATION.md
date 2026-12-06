@@ -7,7 +7,7 @@
 
 | Environment | Supabase project | Reference | URL |
 |---|---|---|---|
-| Local development | staging | `yfojteobttzdctkcetow` | `https://yfojteobttzdctkcetow.supabase.co` |
+| Local development | production (`yamaha-dealership`) | `ckbqnhgvdbakwdpveepe` | `https://ckbqnhgvdbakwdpveepe.supabase.co` |
 | Deployed staging | staging | `yfojteobttzdctkcetow` | `https://yfojteobttzdctkcetow.supabase.co` |
 | Production | production (`yamaha-dealership`) | `ckbqnhgvdbakwdpveepe` | `https://ckbqnhgvdbakwdpveepe.supabase.co` |
 
@@ -30,17 +30,17 @@ Rules:
 
 ## 3. Required values per environment
 
-### 3.1 Local development, connected to staging
-File: `.env.local` (gitignored). **Not yet edited**, because the staging keys are missing.
+### 3.1 Local development, connected directly to production
+File: `.env.local` (gitignored) in every Yamaha workspace.
 
 ```
-NEXT_PUBLIC_SUPABASE_URL=https://yfojteobttzdctkcetow.supabase.co
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<staging publishable key>
-SUPABASE_SERVICE_ROLE_KEY=<staging service-role / secret key>
+NEXT_PUBLIC_SUPABASE_URL=https://ckbqnhgvdbakwdpveepe.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<production publishable key>
+SUPABASE_SERVICE_ROLE_KEY=<production service-role / secret key>
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
-NEXT_PUBLIC_APP_ENV=local
+NEXT_PUBLIC_APP_ENV=production
 ```
-Today this file points at **production** and has no marker. The startup guard makes `next dev` refuse to start until it is changed.
+This is the deliberate operating configuration: local development in every workspace uses the live `yamaha-dealership` project. Any create, update, delete, signup, invitation, or workflow action performed locally may change production data immediately. Keep `.env.local` gitignored and never commit or expose the service-role key.
 
 ### 3.2 Deployed staging, connected to staging
 Set in the hosting provider's environment settings (not a file), scoped to the staging deployment only.
@@ -91,13 +91,13 @@ Important behaviors:
 ### 5.1 Development server (`next dev`)
 | Situation | Result |
 |---|---|
-| Production project | **Refuses to start** (exit code 1) |
-| Staging project | Starts |
+| Production project (`yamaha-dealership`) | Starts — explicitly approved for all local Yamaha workspaces |
+| Paused staging project | Refuses to start |
 | Local Supabase stack (`localhost`, `127.0.0.1`, `[::1]`) | Starts |
 | Any other hosted project | Refuses to start |
 | URL missing or malformed | Refuses to start |
 
-The marker is ignored in development. Production is blocked even if the marker says `production`.
+The marker is ignored in development; the URL allowlist controls the target. This deliberately removes the previous production safety block. Local app writes now affect the live database.
 
 ### 5.2 Production build and server (`next build`, `next start`)
 The marker `NEXT_PUBLIC_APP_ENV` must match the Supabase project in `NEXT_PUBLIC_SUPABASE_URL`.
@@ -106,7 +106,7 @@ The marker `NEXT_PUBLIC_APP_ENV` must match the Supabase project in `NEXT_PUBLIC
 |---|---|---|
 | `staging` | the staging project (`yfojteobttzdctkcetow`) | build/start refused |
 | `production` | the production project (`ckbqnhgvdbakwdpveepe`) | build/start refused |
-| `local` | staging project or a local Supabase stack (same rule as `next dev`) | build/start refused |
+| `local` | production project or a local Supabase stack (same rule as `next dev`) | build/start refused |
 | (none) | URL also unset: **allowed** (unconfigured build, public pages only) | URL set but no marker: build/start refused |
 | anything else (for example `prod`) | n/a | build/start refused |
 
@@ -117,7 +117,7 @@ Local Supabase stacks and other hosted projects are **not** accepted for `stagin
 - `next start` (self-hosted or a local production run) checks again at startup against the real process environment.
 - The correct production configuration still builds: `NEXT_PUBLIC_APP_ENV=production` with the production URL passes (verified by a real `next build`).
 - An unconfigured build (no marker, no URL), which is what the verification build in `AGENTS.md` does, still passes.
-- **Behavior change to expect:** `npm run build` on a laptop whose `.env.local` has the production URL and no marker now fails with a message naming the missing variable. This is intended. Set `NEXT_PUBLIC_APP_ENV=local` and use the staging URL.
+- **Behavior change:** local workspaces now set `NEXT_PUBLIC_APP_ENV=production` and use the production URL. The development guard explicitly permits this target, and build/start validation confirms that the marker and URL match.
 - Error messages name the environment variables but never print the URL, a project reference or a key.
 
 ### 5.4 Limits

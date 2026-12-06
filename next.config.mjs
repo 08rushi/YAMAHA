@@ -3,6 +3,8 @@ import { enforceSupabaseEnvironment } from './lib/config/supabase-environment.mj
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Keep Turbopack scoped to this repository, not the parent C:\Core workspace.
+  turbopack: { root: process.cwd() },
   experimental: {
     agentUpgrade: 'security',
   },
