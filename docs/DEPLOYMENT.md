@@ -3,6 +3,8 @@
 **Prepared:** 2026-11-11 **Target:** the existing production Supabase project `yamaha-dealership` (`ckbqnhgvdbakwdpveepe`).
 **This deployment makes NO database change.** No migration is applied, so it can be rolled back by redeploying the previous version.
 
+**Status update, 2026-12-06:** This November deployment guide is historical. The Owner customer-search RPC (`20261206085638`) and customer relationship migration (`20261206095114`) have since been applied to the main Yamaha database at the user's direction. Do not apply the preserved `20261029180500_service_appointment_relationships` draft. The staff operational migration remains unapplied. Review the current [Owner roadmap](OWNER_DEVELOPMENT_ROADMAP.md) and migration history before any further rollout.
+
 ## 1. What is ready, and what is not
 
 | Ready on production as it stands today | Not enabled yet (needs migrations that are not applied) |

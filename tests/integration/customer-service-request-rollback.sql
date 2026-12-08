@@ -1,8 +1,7 @@
--- Integration test for public.submit_customer_service_request rollback behavior.
--- Run ONLY against a disposable local/test Supabase database, never production.
--- Prerequisites: migrations applied, an active customer seeded in auth.users/user_profiles,
--- and a DB role allowed to create a trigger on public.customer_records.
--- All DDL/data changes are inside a transaction rolled back at the end.
+-- Integration test for linked requests, ownership, and rollback behavior.
+-- Run only on an approved target with the relationship migration applied.
+-- Requires an active customer and a role allowed to create a trigger on customer_records.
+-- All test writes and DDL are inside a transaction rolled back at the end.
 
 begin;
 
@@ -18,6 +17,55 @@ begin
   end if;
 end;
 $preflight$;
+
+do $linked_request$
+declare
+  v_customer_id uuid;
+  v_other_profile_id uuid;
+  v_result jsonb;
+  v_appointment_id uuid;
+  v_record_id uuid;
+  v_phone text := '9' || lpad((floor(random() * 1000000000))::bigint::text, 9, '0');
+  v_model text := 'TEST_LINK_' || substr(md5(random()::text), 1, 12);
+begin
+  select id into strict v_customer_id
+  from public.user_profiles
+  where role = 'customer' and is_active is true
+  limit 1;
+  select id into v_other_profile_id from public.user_profiles
+  where id <> v_customer_id limit 1;
+
+  perform set_config('request.jwt.claim.sub', v_customer_id::text, true);
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', v_customer_id::text, 'role', 'authenticated')::text, true);
+  v_result := public.submit_customer_service_request(
+    v_phone, v_model, (now() at time zone 'Asia/Kolkata')::date,
+    '10:00-11:00', 'integration link test'
+  );
+  v_appointment_id := (v_result->>'appointment_id')::uuid;
+  v_record_id := (v_result->>'record_id')::uuid;
+
+  if not exists (select 1 from public.service_appointments
+    where id = v_appointment_id and customer_id = v_customer_id and source = 'customer_portal')
+    or not exists (select 1 from public.customer_records
+      where id = v_record_id and customer_id = v_customer_id
+        and service_appointment_id = v_appointment_id) then
+    raise exception 'Linked customer request was not created consistently';
+  end if;
+
+  if v_other_profile_id is not null then
+    begin
+      insert into public.customer_records
+        (customer_id, service_appointment_id, record_type, title)
+      values (v_other_profile_id, v_appointment_id, 'account_notice', 'TEST_CROSS_OWNER');
+      set constraints customer_records_appointment_owner_fkey immediate;
+      raise exception 'Cross-customer appointment link unexpectedly succeeded';
+    exception when foreign_key_violation then
+      null;
+    end;
+  end if;
+end;
+$linked_request$;
 
 create function public._test_fail_customer_record_insert()
 returns trigger
