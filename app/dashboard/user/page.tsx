@@ -29,7 +29,7 @@ export default async function CustomerDashboardPage() {
         .limit(100),
       supabase
         .from('service_appointments')
-        .select('id,model,service_date,service_slot,status,notes,created_at')
+        .select('id,model,service_date,service_slot,status,created_at')
         .eq('customer_id', profile.id)
         .order('service_date', { ascending: false })
         .limit(20),

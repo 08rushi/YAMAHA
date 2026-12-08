@@ -51,7 +51,7 @@
 **Owner:** ChatGPT  
 **Review scope:**
 - `supabase/migrations/20261105082906_staff_operational_workflows.sql`
-- `supabase/migrations/20261029180500_service_appointment_relationships.sql`
+- `docs/drafts/20261029180500_service_appointment_relationships.sql`
 - `app/dashboard/staff/operational-actions.ts`
 - `app/dashboard/owner/role-actions.ts`
 - Relevant customer/staff appointment actions.

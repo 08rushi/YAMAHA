@@ -37,7 +37,6 @@ export interface CustomerAppointment {
   service_date: string;
   service_slot: string;
   status: 'requested' | 'confirmed' | 'in_progress' | 'completed' | 'cancelled';
-  notes: string | null;
   created_at: string;
 }
 
@@ -211,12 +210,6 @@ function ServiceProgressTracker({
         </div>
       )}
 
-      {appointment.notes && (
-        <div className={styles.trackerNotesBox}>
-          <small>Booking Notes:</small>
-          <p>{appointment.notes}</p>
-        </div>
-      )}
     </div>
   );
 }
