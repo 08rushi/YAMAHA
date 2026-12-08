@@ -314,8 +314,24 @@
   cursor: pointer;
 }
 
-.secondaryButton:hover {
+.secondaryButton:hover:not(:disabled) {
   background: #1e293b;
+}
+
+.secondaryButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.panelHeaderActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.emptyAction {
+  margin-top: 14px;
 }
 
 /* Cards & Lists */
@@ -688,7 +704,6 @@
 .subheading { font-size: 0.9rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 1rem; }
 .recordTop { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem; }
 .scheduleLine { margin: 0.4rem 0; color: #cbd5e1; }
-.apptNotes { font-size: 0.85rem; color: #94a3b8; margin: 0.25rem 0; }
 
 /* Keyboard focus */
 .skipLink:focus-visible,
@@ -891,29 +906,6 @@
 .trackerMetaItem strong {
   font-size: 0.88rem;
   color: #f1f5f9;
-}
-
-.trackerNotesBox {
-  margin-top: 14px;
-  padding: 10px 14px;
-  background: rgba(30, 41, 59, 0.4);
-  border-left: 3px solid #3b82f6;
-  border-radius: 0 6px 6px 0;
-}
-
-.trackerNotesBox small {
-  display: block;
-  font-size: 0.7rem;
-  color: #94a3b8;
-  text-transform: uppercase;
-  font-weight: 700;
-  margin-bottom: 2px;
-}
-
-.trackerNotesBox p {
-  margin: 0;
-  font-size: 0.82rem;
-  color: #cbd5e1;
 }
 
 .cancelledBanner {
