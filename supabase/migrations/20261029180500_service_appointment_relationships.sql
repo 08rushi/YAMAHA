@@ -1,37 +1,49 @@
--- Draft migration: appointment ownership, activity linkage, canonical slot guardrails.
--- REVIEW ONLY: do not apply to production until tested on a disposable database.
--- Existing live data was read-only audited on 2026-10-29; service_appointments and
--- customer_records currently contain zero rows in the connected project.
+-- Customer appointment ownership, activity linkage, least-privilege column grants, and canonical slot guardrails.
+-- HOLD: do not apply to production without backup/PITR verification and separate execution approval.
+-- Existing live rows stay unlinked (customer_id = null) and source-unclassified (source = null) unless verified separately.
 begin;
 
 alter table public.service_appointments
   add column if not exists customer_id uuid
     references public.user_profiles(id) on delete set null,
-  add column if not exists source text not null default 'walk_in';
+  add column if not exists source text;
 
 alter table public.service_appointments
   add constraint service_appointments_source_check
-    check (source in ('customer_portal', 'walk_in', 'phone', 'website_lead')),
+    check (source is null or source in ('customer_portal', 'walk_in', 'phone', 'website_lead')),
   add constraint service_appointments_service_slot_check
     check (service_slot in (
       '10:00-11:00', '11:00-12:00', '12:00-13:00', '13:00-14:00',
       '14:00-15:00', '15:00-16:00', '16:00-17:00', '17:00-18:00'
     ));
 
+create index if not exists service_appointments_customer_date_idx
+  on public.service_appointments(customer_id, service_date desc, created_at desc);
+
 alter table public.customer_records
   add column if not exists service_appointment_id uuid
     references public.service_appointments(id) on delete set null;
 
--- Keep appointment access read-only for customers and restrict rows to their auth identity.
--- Table currently has no authenticated table privileges, so SELECT must be granted explicitly.
+-- Keep appointment access read-only for active customers, scoped to their auth identity, and restricted to non-sensitive columns.
 drop policy if exists "Customers read own appointments" on public.service_appointments;
 create policy "Customers read own appointments"
   on public.service_appointments
   for select
   to authenticated
-  using ((select auth.uid()) = customer_id);
+  using (
+    (select auth.uid()) = customer_id
+    and exists (
+      select 1
+      from public.user_profiles up
+      where up.id = (select auth.uid())
+        and up.role = 'customer'
+        and up.is_active = true
+    )
+  );
 
-grant select on table public.service_appointments to authenticated;
+revoke all on table public.service_appointments from anon, authenticated;
+grant select (id, customer_id, model, service_date, service_slot, status, created_at)
+  on table public.service_appointments to authenticated;
 
 -- Preserve the deployed RPC's security posture while recording relational links.
 create or replace function public.submit_customer_service_request(

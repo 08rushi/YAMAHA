@@ -1,7 +1,8 @@
 'use client';
 
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useState, useTransition } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { signOutAction } from '@/app/login/actions';
 import CustomerActionForm from './CustomerActionForm';
 import {
@@ -13,6 +14,12 @@ import { CUSTOMER_SLOT_OPTIONS } from '@/utils/appointmentSlots';
 import { FiCheck, FiAlertCircle } from 'react-icons/fi';
 import { todayInIST } from '../istDate';
 import { statusLabel } from '../statusLabels';
+import {
+  selectMostRelevantAppointment,
+  type CustomerAppointment,
+} from './appointmentSelection';
+
+export type { CustomerAppointment };
 
 interface CustomerRecord {
   id: string;
@@ -31,20 +38,11 @@ interface Profile {
   role: string;
 }
 
-export interface CustomerAppointment {
-  id: string;
-  model: string;
-  service_date: string;
-  service_slot: string;
-  status: 'requested' | 'confirmed' | 'in_progress' | 'completed' | 'cancelled';
-  notes: string | null;
-  created_at: string;
-}
-
 interface Props {
   profile: Profile;
   records: CustomerRecord[];
   appointments?: CustomerAppointment[];
+  overviewAppointment?: CustomerAppointment;
   loadError?: string;
   appointmentsLoadError?: string;
 }
@@ -210,13 +208,6 @@ function ServiceProgressTracker({
           </div>
         </div>
       )}
-
-      {appointment.notes && (
-        <div className={styles.trackerNotesBox}>
-          <small>Booking Notes:</small>
-          <p>{appointment.notes}</p>
-        </div>
-      )}
     </div>
   );
 }
@@ -225,9 +216,12 @@ export default function UserDashboardView({
   profile,
   records,
   appointments = [],
+  overviewAppointment,
   loadError,
   appointmentsLoadError,
 }: Props) {
+  const router = useRouter();
+  const [isRefreshing, startRefreshTransition] = useTransition();
   const [activeTab, setActiveTab] = useState<Tab>('overview');
   const [editingProfile, setEditingProfile] = useState(false);
   const [showBookingForm, setShowBookingForm] = useState(false);
@@ -257,6 +251,28 @@ export default function UserDashboardView({
   );
 
   const todayStr = todayInIST();
+  const relevantAppointment = useMemo(
+    () => overviewAppointment ?? selectMostRelevantAppointment(appointments, todayStr),
+    [overviewAppointment, appointments, todayStr]
+  );
+
+  function handleRefresh() {
+    if (isRefreshing) return;
+    startRefreshTransition(() => {
+      router.refresh();
+    });
+  }
+
+  const refreshButton = (
+    <button
+      type="button"
+      className={styles.secondaryButton}
+      onClick={handleRefresh}
+      disabled={isRefreshing}
+    >
+      {isRefreshing ? 'Refreshing…' : 'Refresh status'}
+    </button>
+  );
 
   return (
     <main className={styles.userMain}>
@@ -436,15 +452,18 @@ export default function UserDashboardView({
                   <h2>Book Workshop Service</h2>
                   <p>Schedule scheduled maintenance or repairs for your vehicle</p>
                 </div>
-                {!showBookingForm && (
-                  <button
-                    type="button"
-                    className={styles.primaryButton}
-                    onClick={() => setShowBookingForm(true)}
-                  >
-                    Request Appointment
-                  </button>
-                )}
+                <div className={styles.panelHeaderActions}>
+                  {refreshButton}
+                  {!showBookingForm && (
+                    <button
+                      type="button"
+                      className={styles.primaryButton}
+                      onClick={() => setShowBookingForm(true)}
+                    >
+                      Request Appointment
+                    </button>
+                  )}
+                </div>
               </div>
 
               {showBookingForm ? (
@@ -508,8 +527,8 @@ export default function UserDashboardView({
                     />
                   </div>
                 </CustomerActionForm>
-              ) : appointments.length > 0 ? (
-                <ServiceProgressTracker appointment={appointments[0]} />
+              ) : relevantAppointment ? (
+                <ServiceProgressTracker appointment={relevantAppointment} />
               ) : appointmentsLoadError ? (
                 <div className={styles.apptSummary}>
                   <p className={styles.mutedSmall}>
@@ -524,6 +543,17 @@ export default function UserDashboardView({
                     Submit a preferred appointment slot. Our workshop service advisor will verify bay
                     availability and confirm your booking.
                   </p>
+                  {serviceRequests.length > 0 && (
+                    <div className={styles.emptyAction}>
+                      <button
+                        type="button"
+                        className={styles.secondaryButton}
+                        onClick={() => setActiveTab('service_requests')}
+                      >
+                        View request history ({serviceRequests.length})
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </section>
@@ -615,16 +645,19 @@ export default function UserDashboardView({
                 <h2>Your Service Requests ({appointments.length > 0 ? appointments.length : serviceRequests.length})</h2>
                 <p>Workshop bookings requested by you with live status and history</p>
               </div>
-              <button
-                type="button"
-                className={styles.primaryButton}
-                onClick={() => {
-                  setActiveTab('overview');
-                  setShowBookingForm(true);
-                }}
-              >
-                + New Request
-              </button>
+              <div className={styles.panelHeaderActions}>
+                {refreshButton}
+                <button
+                  type="button"
+                  className={styles.primaryButton}
+                  onClick={() => {
+                    setActiveTab('overview');
+                    setShowBookingForm(true);
+                  }}
+                >
+                  + New Request
+                </button>
+              </div>
             </div>
 
             {appointmentsLoadError && (
