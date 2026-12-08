@@ -38,3 +38,12 @@
 .modalClose{flex:none;width:34px;height:34px;border:1px solid #2c3a55;border-radius:9px;background:#151e2d;color:#c4cede;font-size:20px;line-height:1;cursor:pointer}
 .modalBody{padding:20px;overflow-y:auto}
 .fullPanel{width:100%}
+.paginationBar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:14px}
+.paginationActions{display:flex;align-items:center;gap:14px}
+.paginationActions .subtleButton:disabled{opacity:.45;cursor:not-allowed}
+.detailList{display:grid;gap:12px;margin:0}
+.detailItem{display:grid;gap:4px;padding-bottom:10px;border-bottom:1px solid #222d3e}
+.detailItem:last-child{padding-bottom:0;border-bottom:0}
+.detailItem dt{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#8d9cb3}
+.detailItem dd{margin:0;font-size:13px;color:#eef2fa;overflow-wrap:anywhere}
+.detailItem code{font-family:var(--font-mono,ui-monospace,monospace);font-size:12px}
