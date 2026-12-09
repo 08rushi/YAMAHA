@@ -1,5 +1,21 @@
 # Database architecture
 
+## EX-14 historical production migration comparison
+
+On 2026-12-09, a read-only query retrieved the full recorded SQL body of each of these three applied production versions. Each history entry stored one statement-array element containing the migration body. Compared with the local files, all three pairs have identical SQL tokens after removing full-line comments, normalizing whitespace and accounting for the optional TABLE keyword in two app_roles privilege statements.
+
+| Production version | Local version | Observed difference |
+|---|---|---|
+| `20261016224754` | `20261016225023` | Owner dashboard operations. Version metadata, formatting and one comment. |
+| `20261017033834` | `20261017120000` | Role catalogue. Version metadata, comments, formatting and optional TABLE in the app_roles GRANT and REVOKE. PostgreSQL accepts both spellings. |
+| `20261029110125` | `20261029110125` | Atomic request RPC. Matching version, different recorded name (`20261029160000_atomic_customer_service_request`), comments and formatting of the same SQL. The later relationship migration supersedes the original function body. |
+
+The two mismatched version IDs still need an explicit migration-history mapping before automated rollout. Do not replay these already-applied scripts based on their local names. Replaying the role seed can overwrite catalogue permissions, and replaying the October RPC can replace the current linked-request implementation. This comparison covered stored SQL only. No migration was executed and no schema, migration history or business rows were changed. PostgreSQL 17 documents the optional keyword in [GRANT](https://www.postgresql.org/docs/17/sql-grant.html) and [REVOKE](https://www.postgresql.org/docs/17/sql-revoke.html).
+
+The [operational migration](../../../supabase/migrations/20261105082906_staff_operational_workflows.sql) remains unapplied. Besides schema and grants, it creates an appointment trigger, backfills job cards from existing appointments and updates the Service Advisor role label. Its backfill and trigger can copy appointment notes into job-card complaints. Review data handling and rehearse the upgrade and rollback before any approved rollout.
+
+## Historical local schema audit
+
 Audit date: 2026-11-15. This describes the cumulative **local migration design**, not the current deployed schema. No database query, migration, seed or rollback script was executed. Historical observations of nine production tables/four policies/two definer functions must not be generalized to the seven additional operational tables.
 
 ## Migration ordering and deployment evidence

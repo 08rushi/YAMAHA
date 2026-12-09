@@ -7,7 +7,7 @@
 | Roadmap ID | Owner | Scoped work | State and next dependency |
 |---|---|---|---|
 | EX-01 | Testing | Check production project pairing and Auth callback origins without configuration changes. | Next. Offline configuration and action suite passed 103 tests. Use existing authorized sessions for runtime checks. |
-| EX-02 | Backend | Record production migration and schema metadata. | Inventory complete. Nine applied versions and ten RLS-enabled public tables. SQL equivalence and rehearsal remain open. |
+| EX-02 | Backend | Record production migration and schema metadata. | Inventory complete. Nine applied versions and ten RLS-enabled public tables. Historical SQL comparison is complete. Version mapping and rehearsal remain open. |
 | EX-11 | Frontend | Trace public enquiry entry points, disclosures and persistence paths. | Source review and UI fixes complete. Use existing evidence for routing where possible. New lead submissions require separate approval. |
 | EX-06 | Testing | Run read-only Owner/wrong-role checks with existing authorized sessions. | Next. Record missing role or data cases without adding fixtures. |
 | EX-03 to EX-05 and EX-07 to EX-09 | Testing | Verify customer permissions, activity and appointment workflows. | Existing sessions/read paths first. Fixture accounts and production writes require separate approval. |
@@ -18,7 +18,7 @@
 
 ### Review decisions and scoped follow-ups
 
-- **EX-01 and EX-02** Production is the sole hosted database. The [production inventory](reports/codex-audit/PROJECT_ROADMAP.md#production-database-baseline) is complete. Auth readiness, historical SQL equivalence, and disposable rehearsal remain open.
+- **EX-01 and EX-02** Production is the sole hosted database. The [production inventory](reports/codex-audit/PROJECT_ROADMAP.md#production-database-baseline) is complete. Auth readiness and disposable rehearsal remain open. The [historical SQL comparison](reports/codex-audit/DATABASE_ARCHITECTURE.md#ex-14-historical-production-migration-comparison) matched all three bodies after accounting for formatting, comments and optional TABLE syntax.
 - **EX-01** A local presence-only check found the main project URL and a configured site-origin value. Browser key pairing, hosted settings and existing-session checks remain unverified. The local service-role key and environment marker were absent at that check.
 - **EX-11** Source evidence accepted. The desktop Request link opens the persisted lead form. Catalogue, finance, workshop, parts and accessories previews use local UI state. No customer request was submitted during review.
 - **EX-11a / Frontend** Published in `0493e20`. Touch and keyboard reached the request form and closed the drawer at 390 px.
