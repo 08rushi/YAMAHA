@@ -116,7 +116,7 @@ async function harness() {
             return { data: state.ownerMutation.updatedRow, error: state.ownerMutation.updateError ?? null };
           }
           if (table === 'user_profiles') return { data: state.ownerMutation.target, error: null };
-          if (table === 'vehicle_inventory' || table === 'sales_leads') {
+          if (table === 'vehicle_inventory' || table === 'sales_leads' || table === 'content_articles') {
             state.ownerReads.push({ table, filters, projection });
             return { data: state.ownerMutation.currentRow ?? null, error: state.ownerMutation.lookupError ?? null };
           }
@@ -281,42 +281,65 @@ export async function runAuthorizationCases() {
     assert.equal(h.state.audits.length, 1);
     assert.deepEqual(h.state.invalidations, ['/dashboard/owner']);
   });
-  const ownerUpdates = [
-    ['updateArticleStatusAction', 'content_articles', { status: 'published' }, 'article.status_updated', 'Article status updated.'],
-  ];
-  for (const [name, table, fields, auditAction, successMessage] of ownerUpdates) {
-    await check(`${name}: only a confirmed row is audited and revalidated`, async () => {
-      const form = new FormData();
-      for (const [key, value] of Object.entries({ id: 'target-a', ...fields })) form.set(key, value);
-      const cases = [
-        [{ updatedRow: { id: 'target-a' } }],
-        [{ updatedRow: null }, 'not_found'],
-        [{ updatedRow: null, updateError: { message: 'PRIVATE_WRITE_DETAIL' } }, 'unavailable'],
-      ];
-      for (const [ownerMutation, failureCode] of cases) {
-        h.reset('owner', { ownerMutation });
-        const result = await h.modules.owner[name]({}, form);
-        assert.equal(h.state.writes.length, 1);
-        assert.equal(h.state.writes[0].table, table);
-        assert.deepEqual(h.state.writes[0].filters, [['id', 'target-a']]);
-        if (failureCode) {
-          assert.equal(result.code, failureCode);
-          assert.ok(result.error);
-          assert.doesNotMatch(result.error, /PRIVATE_WRITE_DETAIL/);
-          assert.equal(result.message, undefined);
-          assert.equal(h.state.audits.length, 0);
-          assert.equal(h.state.invalidations.length, 0);
-        } else {
-          assert.equal(result.message, successMessage);
-          assert.equal(h.state.audits.length, 1);
-          assert.equal(h.state.audits[0].action, auditAction);
-          assert.equal(h.state.audits[0].entity_id, 'target-a');
-          assert.deepEqual(h.state.invalidations, ['/dashboard/owner']);
-        }
-        assert.equal(h.state.writes[0].projection, 'id');
-      }
-    });
+  const articleVersion = '2026-11-15T10:00:00.123456+00:00';
+  function updateArticle(ownerMutation, status = 'published', formVersion = articleVersion) {
+    h.reset('owner', { ownerMutation });
+    const form = new FormData();
+    form.set('id', 'article-a');
+    form.set('status', status);
+    if (formVersion !== null) form.set('expected_updated_at', formVersion);
+    return h.modules.owner.updateArticleStatusAction({}, form);
   }
+  await check('Owner article status: invalid form version stops before data access', async () => {
+    for (const formVersion of [null, ' ', 'x'.repeat(81)]) {
+      const result = await updateArticle({ updatedRow: { id: 'article-a' } }, 'published', formVersion);
+      assert.equal(result.code, 'validation');
+      assert.equal(h.state.writes.length, 0);
+      assert.equal(h.state.ownerReads.length, 0);
+      assert.equal(h.state.audits.length, 0);
+      assert.equal(h.state.invalidations.length, 0);
+    }
+  });
+  await check('Owner article status: exact version and write outcome control audit and refresh', async () => {
+    const cases = [
+      [{ updatedRow: { id: 'article-a' } }, 'published', 0],
+      [{ updatedRow: { id: 'article-a' } }, 'draft', 0],
+      [{ updatedRow: { id: 'article-a' } }, 'archived', 0],
+      [{ updatedRow: null, currentRow: { id: 'article-a' } }, 'published', 1, 'conflict'],
+      [{ updatedRow: null }, 'published', 1, 'not_found'],
+      [{ updatedRow: null, updateError: { message: 'PRIVATE_WRITE_DETAIL' } }, 'published', 0, 'unavailable'],
+      [{ updatedRow: null, lookupError: { message: 'PRIVATE_WRITE_DETAIL' } }, 'published', 1, 'unavailable'],
+    ];
+    for (const [ownerMutation, status, expectedReads, failureCode] of cases) {
+      const result = await updateArticle(ownerMutation, status);
+      assert.equal(h.state.writes.length, 1);
+      const write = h.state.writes[0];
+      assert.equal(write.table, 'content_articles');
+      assert.deepEqual(write.filters, [['id', 'article-a'], ['updated_at', articleVersion]]);
+      assert.equal(write.projection, 'id');
+      assert.equal(write.payload.status, status);
+      assert.ok(write.payload.updated_at);
+      if (status === 'published') assert.ok(Number.isFinite(Date.parse(write.payload.published_at)));
+      else assert.equal(write.payload.published_at, null);
+      assert.equal(h.state.ownerReads.length, expectedReads);
+      for (const read of h.state.ownerReads) assert.deepEqual(read, { table: 'content_articles', filters: [['id', 'article-a']], projection: 'id' });
+      if (failureCode) {
+        assert.equal(result.code, failureCode);
+        assert.ok(result.error);
+        assert.doesNotMatch(result.error, /PRIVATE_WRITE_DETAIL/);
+        if (failureCode === 'not_found') assert.match(result.error, /article no longer exists/i);
+        assert.equal(result.message, undefined);
+        assert.equal(h.state.audits.length, 0);
+        assert.equal(h.state.invalidations.length, 0);
+      } else {
+        assert.equal(result.message, 'Article status updated.');
+        assert.equal(h.state.audits.length, 1);
+        assert.equal(h.state.audits[0].action, 'article.status_updated');
+        assert.equal(h.state.audits[0].entity_id, 'article-a');
+        assert.deepEqual(h.state.invalidations, ['/dashboard/owner']);
+      }
+    }
+  });
   const inventoryVersion = '2026-11-15T10:00:00.123456+00:00';
   function updateInventory(ownerMutation, formVersion = inventoryVersion) {
     h.reset('owner', { ownerMutation });
