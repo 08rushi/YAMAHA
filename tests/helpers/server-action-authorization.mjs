@@ -59,7 +59,7 @@ async function harness() {
     Object.assign(state, {
       role, active: true, user: role !== null, profileExists: true, roleExists: true,
       isSystem: undefined, permissions: undefined,
-      privilegedClients: 0, writes: [], rpcs: [], invalidations: [],
+      privilegedClients: 0, writes: [], rpcs: [], invalidations: [], staffAccess: undefined, audits: [],
       updateResult: { data: { id: 'customer-a' }, error: null },
       ...options,
     });
@@ -96,6 +96,34 @@ async function harness() {
     },
     async rpc(name, params) { state.rpcs.push({ name, params }); return { data: { success: true }, error: null }; },
   };
+  const staffAccessClient = {
+    from(table) {
+      let payload;
+      let projection;
+      const filters = [];
+      const query = {
+        select(value) { projection = value; return query; },
+        eq(key, value) { filters.push([key, value]); return query; },
+        update(value) { payload = value; return query; },
+        async insert(value) {
+          assert.equal(table, 'owner_audit_events');
+          state.audits.push(value);
+          return { error: state.staffAccess.auditError ?? null };
+        },
+        async maybeSingle() {
+          if (payload) {
+            state.writes.push({ table, payload, filters, projection });
+            return { data: state.staffAccess.updatedRow, error: null };
+          }
+          if (table === 'user_profiles') return { data: state.staffAccess.target, error: null };
+          assert.equal(table, 'app_roles');
+          return { data: { role_key: 'mechanic' }, error: null };
+        },
+        then(resolve, reject) { return query.maybeSingle().then(resolve, reject); },
+      };
+      return query;
+    },
+  };
   const stubs = {
     'server-only': {},
     'next/navigation': { redirect(location) { throw new Error(`REDIRECT:${location}`); } },
@@ -107,7 +135,8 @@ async function harness() {
     },
     '@supabase/supabase-js': { createClient() {
       state.privilegedClients++;
-      // Allowed controls stop here. Nothing can reach a real or simulated admin write.
+      if (state.staffAccess) return staffAccessClient;
+      // Other allowed controls stop at the privileged client boundary.
       throw new Error('OFFLINE_PRIVILEGED_BOUNDARY');
     } },
   };
@@ -186,6 +215,67 @@ export async function runAuthorizationCases() {
     const data = actionForm(); data.set('email', 'staff@example.invalid'); data.set('role', 'mechanic');
     await assert.rejects(h.modules.inviteStaffAction({}, data), /OFFLINE_PRIVILEGED_BOUNDARY/);
     assert.equal(h.state.privilegedClients, 1);
+  });
+  const staffTarget = { id: 'staff-a', role: 'service_advisor', updated_at: '2026-11-15T10:00:00.123456+00:00' };
+  function updateStaffAccess(overrides = {}, expectedUpdatedAt = staffTarget.updated_at) {
+    h.reset('owner', { staffAccess: { target: staffTarget, updatedRow: { id: staffTarget.id }, ...overrides } });
+    const form = new FormData();
+    for (const [key, value] of Object.entries({ id: staffTarget.id, role: 'mechanic', status: 'inactive' })) form.set(key, value);
+    if (expectedUpdatedAt !== null) form.set('expected_updated_at', expectedUpdatedAt);
+    return h.modules.owner.updateStaffAccessAction({}, form);
+  }
+  await check('staff access: confirmed update matches the observed role and exact version before audit', async () => {
+    const result = await updateStaffAccess();
+    assert.match(result.message, /Staff access updated/);
+    assert.equal(h.state.writes.length, 1);
+    const write = h.state.writes[0];
+    assert.equal(write.table, 'user_profiles');
+    assert.equal(write.projection, 'id');
+    assert.deepEqual(write.filters, [['id', staffTarget.id], ['role', staffTarget.role], ['updated_at', staffTarget.updated_at]]);
+    assert.equal(h.state.audits.length, 1);
+    assert.equal(h.state.audits[0].entity_id, staffTarget.id);
+    assert.deepEqual(h.state.invalidations, ['/dashboard/owner']);
+  });
+  await check('staff access: protected targets never reach the write or audit', async () => {
+    for (const role of ['owner', 'customer']) {
+      const result = await updateStaffAccess({ target: { ...staffTarget, role } });
+      assert.ok(result.error);
+      assert.equal(h.state.writes.length, 0);
+      assert.equal(h.state.audits.length, 0);
+    }
+  });
+  await check('staff access: missing or stale target is a conflict without audit or invalidation', async () => {
+    for (const [overrides, writeCount] of [[{ target: null }, 0], [{ updatedRow: null }, 1]]) {
+      const result = await updateStaffAccess(overrides);
+      assert.equal(result.code, 'conflict');
+      assert.equal(result.message, undefined);
+      assert.equal(h.state.writes.length, writeCount);
+      assert.equal(h.state.audits.length, 0);
+      assert.equal(h.state.invalidations.length, 0);
+    }
+  });
+  await check('staff access: a missing or stale form version cannot overwrite newer access', async () => {
+    const cases = [
+      [null, 'validation'], [' ', 'validation'], ['x'.repeat(81), 'validation'],
+      ['2026-11-15T09:00:00+00:00', 'conflict'],
+    ];
+    for (const [formVersion, code] of cases) {
+      const result = await updateStaffAccess({}, formVersion);
+      assert.equal(result.code, code);
+      assert.equal(result.message, undefined);
+      assert.equal(h.state.writes.length, 0);
+      assert.equal(h.state.audits.length, 0);
+      assert.equal(h.state.invalidations.length, 0);
+    }
+  });
+  await check('staff access: audit failure preserves committed success and shows a safe warning', async () => {
+    const result = await updateStaffAccess({ auditError: { message: 'PRIVATE_AUDIT_DETAIL' } });
+    assert.equal(result.error, undefined);
+    assert.match(result.message, /Staff access updated/);
+    assert.match(result.message, /audit record could not be saved/i);
+    assert.doesNotMatch(result.message, /PRIVATE_AUDIT_DETAIL/);
+    assert.equal(h.state.audits.length, 1);
+    assert.deepEqual(h.state.invalidations, ['/dashboard/owner']);
   });
   await check('profile update: submitted victim ID and protected fields are ignored', async () => {
     h.reset('customer');

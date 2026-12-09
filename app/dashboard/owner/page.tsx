@@ -16,7 +16,7 @@ export default async function OwnerDashboardPage() {
    admin.from('vehicle_inventory').select('id,model,variant,color,stock_code,quantity,indicative_price,status,updated_at').order('model').limit(1000),
    admin.from('service_appointments').select('id,customer_name,phone,model,service_date,service_slot,status,notes').order('service_date',{ascending:true}).limit(1000),
    admin.from('content_articles').select('id,title,slug,excerpt,content,category,status,author_name,created_at').order('created_at',{ascending:false}).limit(1000),
-   admin.from('user_profiles').select('id,email,full_name,role,is_active,created_at').neq('role','customer').order('created_at',{ascending:false}).limit(1000),
+   admin.from('user_profiles').select('id,email,full_name,role,is_active,created_at,updated_at').neq('role','customer').order('created_at',{ascending:false}).limit(1000),
    admin.from('showroom_settings').select('display_name,contact_email,contact_phone,address,opening_hours').eq('id',1).maybeSingle(),
    admin.from('app_roles').select('role_key,label,permissions,is_system,updated_at').order('is_system',{ascending:false}).order('label'),
   ]);
