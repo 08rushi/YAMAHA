@@ -59,7 +59,7 @@ async function harness() {
     Object.assign(state, {
       role, active: true, user: role !== null, profileExists: true, roleExists: true,
       isSystem: undefined, permissions: undefined,
-      privilegedClients: 0, writes: [], rpcs: [], invalidations: [], ownerMutation: undefined, audits: [], inventoryReads: [],
+      privilegedClients: 0, writes: [], rpcs: [], invalidations: [], ownerMutation: undefined, audits: [], ownerReads: [],
       updateResult: { data: { id: 'customer-a' }, error: null },
       ...options,
     });
@@ -116,8 +116,8 @@ async function harness() {
             return { data: state.ownerMutation.updatedRow, error: state.ownerMutation.updateError ?? null };
           }
           if (table === 'user_profiles') return { data: state.ownerMutation.target, error: null };
-          if (table === 'vehicle_inventory') {
-            state.inventoryReads.push({ filters, projection });
+          if (table === 'vehicle_inventory' || table === 'sales_leads') {
+            state.ownerReads.push({ table, filters, projection });
             return { data: state.ownerMutation.currentRow ?? null, error: state.ownerMutation.lookupError ?? null };
           }
           assert.equal(table, 'app_roles');
@@ -282,7 +282,6 @@ export async function runAuthorizationCases() {
     assert.deepEqual(h.state.invalidations, ['/dashboard/owner']);
   });
   const ownerUpdates = [
-    ['updateLeadStatusAction', 'sales_leads', { status: 'contacted' }, 'lead.status_updated', 'Lead status updated.'],
     ['updateArticleStatusAction', 'content_articles', { status: 'published' }, 'article.status_updated', 'Article status updated.'],
   ];
   for (const [name, table, fields, auditAction, successMessage] of ownerUpdates) {
@@ -331,7 +330,7 @@ export async function runAuthorizationCases() {
       const result = await updateInventory({ updatedRow: { id: 'stock-a' } }, formVersion);
       assert.equal(result.code, 'validation');
       assert.equal(h.state.writes.length, 0);
-      assert.equal(h.state.inventoryReads.length, 0);
+      assert.equal(h.state.ownerReads.length, 0);
       assert.equal(h.state.audits.length, 0);
       assert.equal(h.state.invalidations.length, 0);
     }
@@ -351,8 +350,8 @@ export async function runAuthorizationCases() {
       assert.equal(write.table, 'vehicle_inventory');
       assert.deepEqual(write.filters, [['id', 'stock-a'], ['updated_at', inventoryVersion]]);
       assert.equal(write.projection, 'id');
-      assert.equal(h.state.inventoryReads.length, expectedReads);
-      for (const read of h.state.inventoryReads) assert.deepEqual(read.filters, [['id', 'stock-a']]);
+      assert.equal(h.state.ownerReads.length, expectedReads);
+      for (const read of h.state.ownerReads) assert.deepEqual(read.filters, [['id', 'stock-a']]);
       if (failureCode) {
         assert.equal(result.code, failureCode);
         assert.ok(result.error);
@@ -366,6 +365,60 @@ export async function runAuthorizationCases() {
         assert.equal(write.payload.updated_by, 'customer-a');
         assert.equal(h.state.audits.length, 1);
         assert.equal(h.state.audits[0].entity_id, 'stock-a');
+        assert.deepEqual(h.state.invalidations, ['/dashboard/owner']);
+      }
+    }
+  });
+  const leadVersion = '2026-11-15T10:00:00.123456+00:00';
+  function updateLead(ownerMutation, formVersion = leadVersion) {
+    h.reset('owner', { ownerMutation });
+    const form = new FormData();
+    form.set('id', 'lead-a');
+    form.set('status', 'contacted');
+    if (formVersion !== null) form.set('expected_updated_at', formVersion);
+    return h.modules.owner.updateLeadStatusAction({}, form);
+  }
+  await check('Owner lead status: missing or invalid form version stops before data access', async () => {
+    for (const formVersion of [null, ' ', 'x'.repeat(81)]) {
+      const result = await updateLead({ updatedRow: { id: 'lead-a' } }, formVersion);
+      assert.equal(result.code, 'validation');
+      assert.equal(h.state.writes.length, 0);
+      assert.equal(h.state.ownerReads.length, 0);
+      assert.equal(h.state.audits.length, 0);
+      assert.equal(h.state.invalidations.length, 0);
+    }
+  });
+  await check('Owner lead status: exact version and outcome determine audit and refresh', async () => {
+    const cases = [
+      [{ updatedRow: { id: 'lead-a' } }, 0],
+      [{ updatedRow: null, currentRow: { id: 'lead-a' } }, 1, 'conflict'],
+      [{ updatedRow: null }, 1, 'not_found'],
+      [{ updatedRow: null, updateError: { message: 'PRIVATE_ERROR' } }, 0, 'unavailable'],
+      [{ updatedRow: null, lookupError: { message: 'PRIVATE_ERROR' } }, 1, 'unavailable'],
+    ];
+    for (const [ownerMutation, expectedReads, failureCode] of cases) {
+      const result = await updateLead(ownerMutation);
+      assert.equal(h.state.writes.length, 1);
+      const write = h.state.writes[0];
+      assert.equal(write.table, 'sales_leads');
+      assert.deepEqual(write.filters, [['id', 'lead-a'], ['updated_at', leadVersion]]);
+      assert.equal(write.projection, 'id');
+      assert.equal(write.payload.status, 'contacted');
+      assert.ok(write.payload.updated_at);
+      assert.equal(h.state.ownerReads.length, expectedReads);
+      for (const read of h.state.ownerReads) assert.deepEqual(read, { table: 'sales_leads', filters: [['id', 'lead-a']], projection: 'id' });
+      if (failureCode) {
+        assert.equal(result.code, failureCode);
+        assert.ok(result.error);
+        assert.doesNotMatch(result.error, /PRIVATE_ERROR/);
+        if (failureCode === 'not_found') assert.match(result.error, /lead no longer exists/i);
+        assert.equal(h.state.audits.length, 0);
+        assert.equal(h.state.invalidations.length, 0);
+      } else {
+        assert.equal(result.message, 'Lead status updated.');
+        assert.equal(h.state.audits.length, 1);
+        assert.equal(h.state.audits[0].action, 'lead.status_updated');
+        assert.equal(h.state.audits[0].entity_id, 'lead-a');
         assert.deepEqual(h.state.invalidations, ['/dashboard/owner']);
       }
     }

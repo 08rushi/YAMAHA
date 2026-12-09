@@ -17,13 +17,28 @@ export async function updateLeadStatusAction(_s: OwnerActionState, d: FormData):
     if (!id || !['new', 'contacted', 'qualified', 'converted', 'closed'].includes(status)) {
       return { error: 'Choose a valid lead status.' };
     }
+    const expectedUpdatedAt = d.get('expected_updated_at');
+    if (typeof expectedUpdatedAt !== 'string' || !expectedUpdatedAt.trim() || expectedUpdatedAt.length > 80) {
+      return { error: 'Refresh the leads and try again.', code: 'validation' };
+    }
     const { data: updated, error } = await admin.from('sales_leads')
       .update({ status, updated_at: new Date().toISOString() })
-      .eq('id', id).select('id').maybeSingle();
-    if (error) throw error;
-    if (!updated) return { error: 'This lead no longer exists. Refresh the page.', code: 'not_found' };
+      .eq('id', id).eq('updated_at', expectedUpdatedAt).select('id').maybeSingle();
+    let currentRow: { id: string } | null = null;
+    let lookupError: unknown = null;
+    if (!error && !updated) {
+      const lookup = await admin.from('sales_leads').select('id').eq('id', id).maybeSingle();
+      currentRow = lookup.data;
+      lookupError = lookup.error;
+    }
+    const failure = classifyOptimisticUpdate({ updateError: error, updatedRow: updated, lookupError, currentRow });
+    if (failure) {
+      if (failure.error === 'unavailable') return err(error || lookupError, 'owner.lead.status_update');
+      if (failure.error === 'not_found') return { error: 'This lead no longer exists. Refresh the page.', code: 'not_found' };
+      return { error: failure.message, code: failure.error };
+    }
 
-    await audit(admin, profile.id, 'lead.status_updated', 'sales_lead', updated.id, { status });
+    await audit(admin, profile.id, 'lead.status_updated', 'sales_lead', id, { status });
     revalidatePath('/dashboard/owner');
     return { message: 'Lead status updated.' };
   } catch (e) {

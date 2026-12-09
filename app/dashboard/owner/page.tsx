@@ -12,7 +12,7 @@ export default async function OwnerDashboardPage() {
  try {
   const { admin } = await requireOwnerAdminClient();
   const [leads,inventory,appointments,articles,staff,settings,roles] = await Promise.all([
-   admin.from('sales_leads').select('id,customer_name,email,phone,interest,source,status,created_at').order('created_at',{ascending:false}).limit(1000),
+   admin.from('sales_leads').select('id,customer_name,email,phone,interest,source,status,created_at,updated_at').order('created_at',{ascending:false}).limit(1000),
    admin.from('vehicle_inventory').select('id,model,variant,color,stock_code,quantity,indicative_price,status,updated_at').order('model').limit(1000),
    admin.from('service_appointments').select('id,customer_name,phone,model,service_date,service_slot,status,notes').order('service_date',{ascending:true}).limit(1000),
    admin.from('content_articles').select('id,title,slug,excerpt,content,category,status,author_name,created_at').order('created_at',{ascending:false}).limit(1000),
