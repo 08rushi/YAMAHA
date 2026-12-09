@@ -14,6 +14,21 @@ The two mismatched version IDs still need an explicit migration-history mapping 
 
 The [operational migration](../../../supabase/migrations/20261105082906_staff_operational_workflows.sql) remains unapplied. Besides schema and grants, it creates an appointment trigger, backfills job cards from existing appointments and updates the Service Advisor role label. Its backfill and trigger can copy appointment notes into job-card complaints. Review data handling and rehearse the upgrade and rollback before any approved rollout.
 
+## EX-14 production workshop backfill preview
+
+On 2026-12-10, read-only production aggregates found six candidate appointments. The job-card table and appointment insert trigger were absent at the check. The proposed migration would generate one job card per candidate at this snapshot.
+
+| Existing appointment status | Projected job status | Job cards |
+|---|---|---:|
+| Requested | Queued | 2 |
+| Confirmed | Queued | 2 |
+| In progress | In progress | 1 |
+| Completed | Completed | 1 |
+
+All six appointments would copy nonempty notes into the job complaint. None had whitespace-only notes or null values for the required name, phone, model or date. Only aggregate counts were retrieved. The role-label update would match one Service Advisor row. Its label already matches, so the current SQL would still refresh its timestamp.
+
+Before rehearsal, decide whether existing notes should be copied and confirm the intended status mapping for new appointments. The insert trigger preserves only cancelled status and queues all other new appointments. Later appointment status changes do not synchronize job cards. Rehearse the appointment trigger and backfill with the customer request RPC, including one job per appointment and rollback on failure. No job cards, roles or schema were changed by the preview.
+
 ## Historical local schema audit
 
 Audit date: 2026-11-15. This describes the cumulative **local migration design**, not the current deployed schema. No database query, migration, seed or rollback script was executed. Historical observations of nine production tables/four policies/two definer functions must not be generalized to the seven additional operational tables.
