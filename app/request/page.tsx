@@ -10,7 +10,30 @@ export default function RequestPage() {
  const [minimumDate, setMinimumDate] = useState<string>();
  useEffect(() => { setMinimumDate(getTodayInIndia()); }, []);
  const [type,setType]=useState<RequestType>('Test Ride'),[model,setModel]=useState('Yamaha YZF-R15M'),[name,setName]=useState(''),[email,setEmail]=useState(''),[phone,setPhone]=useState(''),[date,setDate]=useState(''),[notes,setNotes]=useState(''),[reference,setReference]=useState(''),[error,setError]=useState(''),[pending,setPending]=useState(false);
- async function submit(event:React.FormEvent<HTMLFormElement>){event.preventDefault();setError('');setPending(true);try{const result=await createPublicRequestAction({type,model,name,email,phone,date,notes});if(result.error){setError(result.error);return;}setReference(result.reference||'REQUEST-RECEIVED');}catch{setError('We could not save your request right now. Please try again.');}finally{setPending(false);}}
+ async function submit(event:React.FormEvent<HTMLFormElement>) {
+  event.preventDefault();
+  setError('');
+  setPending(true);
+  const fallbackError = 'We could not save your request right now. Please try again.';
+  try {
+   const result = await createPublicRequestAction({type,model,name,email,phone,date,notes});
+   if (result?.error) {
+    setError(result.error);
+    return;
+   }
+   const savedReference = result?.reference;
+   if (result?.success !== true || typeof savedReference !== 'string' ||
+       savedReference.length !== 12 || !/^YMH-[0-9A-F]{8}$/.test(savedReference)) {
+    setError(fallbackError);
+    return;
+   }
+   setReference(savedReference);
+  } catch {
+   setError(fallbackError);
+  } finally {
+   setPending(false);
+  }
+ }
  return <main className={styles.page}><header className={styles.header}><Link href="/" className={styles.brand}>YAMAHA <span>SHOWROOM</span></Link><Link href="/login?portal=customer" className={styles.loginLink}>Customer portal →</Link></header>
  <section className={styles.intro}><p>SHOWROOM REQUEST FORM</p><h1>Tell us what you need.</h1><span>Send a showroom enquiry about test rides, service bookings, finance consultations, spare parts, or accessories.</span></section>
  <section className={styles.notice}><strong>Request submission</strong><span>When you submit, we save your enquiry for showroom staff to review. A booking requires showroom confirmation.</span></section>
