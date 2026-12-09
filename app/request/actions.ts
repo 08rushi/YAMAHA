@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { checkRateLimit, getClientIpFromHeaders, maskIdentifier } from '@/lib/security/rateLimiter';
 import { isValidServiceDate } from '@/utils/appointmentSlots';
+import { getAuthenticatedProfile } from '@/lib/auth/authorization';
 
 export type PublicRequestInput = {
   type: 'Test Ride' | 'Service Booking' | 'Finance Consultation' | 'Spare Parts' | 'Accessories';
@@ -104,6 +105,16 @@ export async function createPublicRequestAction(input: PublicRequestInput) {
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
   });
 
+  // An authenticated submitter is the only proof of account ownership here.
+  // An unavailable session lookup must not break anonymous enquiries.
+  let customerId: string | null = null;
+  try {
+    const profile = await getAuthenticatedProfile();
+    if (profile?.role === 'customer' && profile.is_active) customerId = profile.id;
+  } catch {
+    // Keep the lead unlinked; never infer identity from submitted contact details.
+  }
+
   const details = [
     'Request type: ' + type,
     'Vehicle: ' + model,
@@ -121,6 +132,7 @@ export async function createPublicRequestAction(input: PublicRequestInput) {
       source: 'website_request_form',
       status: 'new',
       notes: details,
+      ...(customerId ? { customer_id: customerId, customer_link_provenance: 'authenticated_submission' } : {}),
     })
     .select('id,created_at')
     .single();

@@ -27,20 +27,20 @@ export type OwnerCustomerSearchResult = ActionResult & {
 };
 export type OwnerCustomerProfileResult = ActionResult & { customer: OwnerCustomerSummary | null };
 
-export type OwnerActivityCursor = { at: string; kind: 'record' | 'appointment'; id: string };
+export type OwnerActivityCursor = { at: string; kind: 'record' | 'appointment' | 'lead'; id: string };
 export type OwnerCustomerActivityItem = {
   event_id: string;
   event_kind: OwnerActivityCursor['kind'];
   event_at: string;
-  provenance: 'unlinked_record' | 'linked_request' | 'linked_record' | 'linked_appointment';
+  provenance: 'unlinked_record' | 'linked_request' | 'linked_record' | 'linked_appointment' | 'authenticated_submission';
   record_type: 'service_history' | 'invoice' | 'service_request' | 'account_notice' | null;
   title: string | null;
   appointment_id: string | null;
   model: string | null;
   service_date: string | null;
   service_slot: string | null;
-  status: 'requested' | 'confirmed' | 'in_progress' | 'completed' | 'cancelled' | null;
-  source: 'customer_portal' | 'walk_in' | 'phone' | 'website_lead' | null;
+  status: 'requested' | 'confirmed' | 'in_progress' | 'completed' | 'cancelled' | 'new' | 'contacted' | 'qualified' | 'converted' | 'closed' | null;
+  source: 'customer_portal' | 'walk_in' | 'phone' | 'website_lead' | 'website_request_form' | null;
 };
 export type OwnerCustomerActivityInput = { customerId: string; cursor?: OwnerActivityCursor | null };
 export type OwnerCustomerActivityResult = ActionResult & {
@@ -49,11 +49,11 @@ export type OwnerCustomerActivityResult = ActionResult & {
   pageSize: number;
 };
 
-const EVENT_KINDS = ['record', 'appointment'];
-const PROVENANCES = ['unlinked_record', 'linked_request', 'linked_record', 'linked_appointment'];
+const EVENT_KINDS = ['record', 'appointment', 'lead'];
+const PROVENANCES = ['unlinked_record', 'linked_request', 'linked_record', 'linked_appointment', 'authenticated_submission'];
 const RECORD_TYPES = ['service_history', 'invoice', 'service_request', 'account_notice'];
-const APPOINTMENT_STATUSES = ['requested', 'confirmed', 'in_progress', 'completed', 'cancelled'];
-const SOURCES = ['customer_portal', 'walk_in', 'phone', 'website_lead'];
+const ACTIVITY_STATUSES = ['requested', 'confirmed', 'in_progress', 'completed', 'cancelled', 'new', 'contacted', 'qualified', 'converted', 'closed'];
+const SOURCES = ['customer_portal', 'walk_in', 'phone', 'website_lead', 'website_request_form'];
 const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
 
 function validTimestamp(value: unknown): value is string {
@@ -77,7 +77,7 @@ function activityFrom(value: unknown): OwnerCustomerActivityItem {
     (row.record_type !== null && !RECORD_TYPES.includes(row.record_type as string)) ||
     !optional('title') || !optional('appointment_id') || !optional('model') ||
     !optional('service_date') || !optional('service_slot') ||
-    (row.status !== null && !APPOINTMENT_STATUSES.includes(row.status as string)) ||
+    (row.status !== null && !ACTIVITY_STATUSES.includes(row.status as string)) ||
     (row.source !== null && !SOURCES.includes(row.source as string))) {
     throw new TypeError('Invalid customer activity result');
   }
