@@ -1,11 +1,14 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { getTodayInIndia } from '@/utils/appointmentSlots';
 import styles from './page.module.css';
 import { createPublicRequestAction } from './actions';
 type RequestType = 'Test Ride' | 'Service Booking' | 'Finance Consultation' | 'Spare Parts' | 'Accessories';
 const requestTypes: RequestType[] = ['Test Ride', 'Service Booking', 'Finance Consultation', 'Spare Parts', 'Accessories'];
 export default function RequestPage() {
+ const [minimumDate, setMinimumDate] = useState<string>();
+ useEffect(() => { setMinimumDate(getTodayInIndia()); }, []);
  const [type,setType]=useState<RequestType>('Test Ride'),[model,setModel]=useState('Yamaha YZF-R15M'),[name,setName]=useState(''),[email,setEmail]=useState(''),[phone,setPhone]=useState(''),[date,setDate]=useState(''),[notes,setNotes]=useState(''),[reference,setReference]=useState(''),[error,setError]=useState(''),[pending,setPending]=useState(false);
  async function submit(event:React.FormEvent<HTMLFormElement>){event.preventDefault();setError('');setPending(true);try{const result=await createPublicRequestAction({type,model,name,email,phone,date,notes});if(result.error){setError(result.error);return;}setReference(result.reference||'REQUEST-RECEIVED');}catch{setError('We could not save your request right now. Please try again.');}finally{setPending(false);}}
  return <main className={styles.page}><header className={styles.header}><Link href="/" className={styles.brand}>YAMAHA <span>SHOWROOM</span></Link><Link href="/login?portal=customer" className={styles.loginLink}>Customer portal →</Link></header>
@@ -17,7 +20,7 @@ export default function RequestPage() {
  <label>Full name *<input value={name} onChange={e=>setName(e.target.value)} required maxLength={120} autoComplete="name" placeholder="Your name"/></label>
  <label>Email address *<input value={email} onChange={e=>setEmail(e.target.value)} required type="email" maxLength={254} autoComplete="email" placeholder="you@example.com"/></label>
  <label>Mobile number *<input value={phone} onChange={e=>setPhone(e.target.value)} required type="tel" pattern="[6-9][0-9]{9}" title="Enter a valid 10-digit Indian mobile number" placeholder="10-digit mobile number" autoComplete="tel"/></label>
- <label>Preferred date{type==='Service Booking'?' *':''}<input value={date} onChange={e=>setDate(e.target.value)} type="date" min={new Date().toISOString().slice(0,10)} required={type==='Service Booking'}/></label>
+ <label>Preferred date{type==='Service Booking'?' *':''}<input value={date} onChange={e=>setDate(e.target.value)} onFocus={() => setMinimumDate(getTodayInIndia())} type="date" min={minimumDate} required={type==='Service Booking'}/></label>
  <label className={styles.full}>Additional details<textarea value={notes} onChange={e=>setNotes(e.target.value)} maxLength={1000} rows={4} placeholder="Preferred time, variant, service symptoms, parts needed, or questions…"/></label>
  </div>{error&&<p className={styles.error} role="alert">{error}</p>}<button className={styles.primary} type="submit" disabled={pending}>{pending?'Submitting request…':'Submit request'} <span>→</span></button><p className={styles.small}>Your contact details will be used by showroom staff to follow up on this request. No booking is confirmed until the showroom responds.</p></form>}
  <footer className={styles.footer}><Link href="/">← Back to showroom</Link><span>Showroom enquiry form</span></footer></main>;
