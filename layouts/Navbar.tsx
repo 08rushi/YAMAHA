@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import styles from './Navbar.module.css';
 import { useScrollPosition } from '@/hooks/useScrollPosition';
 import { Button } from '@/components/ui/Button';
+import { Modal } from '@/components/ui/Modal';
 import { MegaMenu } from '@/components/mega-menu/MegaMenu';
 import { YamahaLogo } from '@/components/ui/YamahaLogo';
 import { FiMenu, FiX, FiUser } from 'react-icons/fi';
@@ -18,6 +19,7 @@ interface NavbarProps {
 export const Navbar: React.FC<NavbarProps> = ({ onOpenTestRide }) => {
   const { scrolled } = useScrollPosition();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const pathname = usePathname();
 
   const navCategories = [
@@ -76,7 +78,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenTestRide }) => {
 
               <Button
                 variant={scrolled ? 'primary' : 'whiteOutline'}
-                onClick={onOpenTestRide}
+                onClick={onOpenTestRide ?? (() => setPreviewOpen(true))}
                 className={styles.bookRideBtn}
               >
                 Book Test Ride
@@ -100,6 +102,9 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenTestRide }) => {
         onClose={() => setMobileMenuOpen(false)}
         activeTab="Motorcycles"
       />
+      {!onOpenTestRide && (
+        <Modal isOpen={previewOpen} onClose={() => setPreviewOpen(false)} />
+      )}
     </>
   );
 };
