@@ -47,3 +47,8 @@
 .detailItem dt{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#8d9cb3}
 .detailItem dd{margin:0;font-size:13px;color:#eef2fa;overflow-wrap:anywhere}
 .detailItem code{font-family:var(--font-mono,ui-monospace,monospace);font-size:12px}
+.activitySection{margin-top:20px;padding-top:16px;border-top:1px solid #222d3e}
+.activitySection h3{margin:0 0 12px;font-size:15px}
+.activityList{display:grid;gap:12px;list-style:none;margin:0 0 14px;padding:0}
+.activityItem{display:grid;gap:5px;padding:12px;border:1px solid #2c3a55;border-radius:10px;overflow-wrap:anywhere}
+.activityItem small{color:#aab8cd}

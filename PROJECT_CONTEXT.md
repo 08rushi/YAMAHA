@@ -1,7 +1,7 @@
 # Yamaha Dealer Management System — Master Project Context & Plan
 
 **Purpose:** Canonical onboarding and continuity document for developers and AI agents. Read this before planning or changing project code.
-**Last reviewed:** 2026-12-07 (Owner/customer relationship update; older sections retain their review dates)
+**Last reviewed:** 2026-12-09 (Owner/customer relationship update; older sections retain their review dates)
 **Repository:** https://github.com/08rushi/YAMAHA
 **Product:** Yamaha Motorcycle Showroom & Service Dealer Management System
 **Initial market:** India; initial showroom context is Pune, Maharashtra.
@@ -17,7 +17,7 @@ We are building a web-based Yamaha motorcycle showroom website and dealer manage
 
 This is intended to become more than a static marketing website. The public showroom experience is the customer acquisition and information layer; authenticated dashboards are the dealership operations layer. Both should ultimately use reliable persisted data and controlled access rather than hardcoded demo data.
 
-Implementation is staged. Some customer and staff workflows have been implemented in the ChatGPT workspace and connected to a live Supabase project. The Antigravity workspace currently contains a more developed visual prototype but remains mock-data-driven and is not integrated with the backend. These are separate workspaces and must not be treated as one synchronized codebase.
+Implementation is staged. Customer, staff and Owner workflows now have Supabase-backed code. The ChatGPT and Antigravity workspaces shared commit `e3863be` before the current uncommitted OWN-03 work; their working trees remain separate and must be checked independently. Some public preview controls and later operational modules are still incomplete.
 
 ## 2. Product Purpose & Business Outcomes
 
@@ -219,16 +219,17 @@ Do not mix this Yamaha schema with unrelated projects or schemas.
    - The former 20261029180500_service_appointment_relationships.sql is preserved under docs/drafts and was not applied.
    - A corrected forward migration, 20261206095114_customer_service_relationships.sql, was applied to the user-approved main Yamaha database. It adds nullable customer/appointment links, nullable source, matching-customer integrity, customer-owned appointment reads, and an updated atomic request RPC.
    - Remote migration 20261206095356 tightens appointment reads to active customer profiles. Its exact SQL is now preserved locally under the matching version.
-   - Six pre-existing appointments retained null customer and source fields. Transaction-scoped checks confirmed linked requests, cross-customer denial, and profile-delete behavior with all test writes rolled back. A deliberate second-insert failure test and browser session checks remain open.
+   - Six pre-existing appointments retained null customer and source fields. Transaction-scoped checks confirmed linked requests, cross-customer denial, profile-delete behavior and a deliberate second-insert failure with all test writes rolled back. Browser session checks remain open.
 
 8. **Owner customer activity (2026-12-07 update)**
-   - The Owner-only customer search RPC and guarded server actions support six-field profile search/detail. The Antigravity branch has implemented the first read-only Customers UI slice; authenticated browser acceptance is pending.
+   - The Owner-only customer search RPC and guarded server actions support six-field profile search/detail. The read-only Customers UI passed signed-in Owner browser checks on December 9; wrong-role acceptance remains open.
    - Remote migration 20261206100945 adds a bounded activity read over verified customer records and appointments, with service-role-only execution. Its local filename and SQL match the remote migration. The guarded Owner action returns up to 25 safe events with a keyset cursor.
-   - A rollback-only main-database check passed pagination, linked-request deduplication and cross-customer isolation; the six existing appointments and zero records remained unchanged. Lead activity is excluded until a verified customer identity relationship exists. See docs/OWNER_DEVELOPMENT_ROADMAP.md for the contract and next UI plan task.
+   - A rollback-only main-database check passed pagination, linked-request deduplication and cross-customer isolation; the six existing appointments and zero records remained unchanged.
+   - **December 9 lead-link update:** the user approved linking public enquiries only to the verified signed-in Customer submitter. Remote migration 20261209020727 adds nullable lead ownership/provenance and a bounded Owner lead activity event. Eight existing leads remain unlinked. A rollback-only 27-lead pagination and isolation check passed. The reviewed activity UI and backend files are integrated in both workspaces. Signed-in Owner browser search, profile and empty-activity checks passed; signed-in enquiry and wrong-role runtime checks remain open. See docs/OWNER_DEVELOPMENT_ROADMAP.md.
 
 9. **Tests and documentation**
    - tests/appointment-slots.test.mjs and tests/customer-service-request.mjs exist.
-   - A PostgreSQL rollback integration script exists under tests/integration/; its deliberate second-insert failure check has not been executed against a database.
+   - A PostgreSQL rollback integration script exists under tests/integration/; a narrower rollback-only variant proved the deployed RPC's second-insert failure behavior on December 9, 2026.
    - docs/technical-debt-and-follow-ups.md tracks deferred work and evidence.
    - docs/antigravity-next-task.md contains a scoped review task for the other workspace.
 
@@ -244,7 +245,7 @@ Do not mix this Yamaha schema with unrelated projects or schemas.
 - These are historical results, not a guarantee that later unreviewed changes still pass. Re-run checks before release.
 
 ### Known open items / release blockers
-- Execute the relationship RPC's deliberate second-insert failure test on an approved safe target and confirm no orphan appointment remains.
+- Complete the remaining authenticated browser checks for customer-owned reads and role isolation; the relationship RPC's second-insert rollback was proven on December 9, 2026.
 - Verify the customer-owned appointment read path and role isolation with real authenticated sessions.
 - Add tests that exercise production server actions/RPC behavior rather than only reimplementing validation logic.
 - Reconcile six customer slots vs eight staff/owner slots with the showroom's actual operating policy.
@@ -261,7 +262,7 @@ Do not mix this Yamaha schema with unrelated projects or schemas.
 **Role:** UI implementation/refinement prototype workspace.
 
 ### Verified state from the latest review
-- **December 7 correction:** The historical prototype inventory below predates later work. The Antigravity branch now has Supabase-backed Owner dashboard code plus uncommitted OWN-01 and read-only OWN-03 customer UI edits; those edits have passed source checks but still need authenticated browser acceptance. Inspect that workspace directly before relying on its state.
+- **December 9 correction:** The historical prototype inventory below predates later work. The Antigravity branch has Supabase-backed Owner dashboard code and the read-only OWN-03 customer UI. Signed-in Owner browser checks passed in the ChatGPT workspace; inspect Antigravity's branch and runtime independently before relying on its state.
 - Next.js 16.4.3 / React 19 application with public showroom pages and dashboard UI.
 - TypeScript check passed.
 - Next.js production build passed; 14 static pages were generated.

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 
 import ActionFeedback from '../ActionFeedback';
 import { statusLabel } from '../statusLabels';
 import Modal from './Modal';
+import CustomerActivity from './CustomerActivity';
 import styles from './OwnerDashboard.module.css';
 import {
   getOwnerCustomerProfileAction,
@@ -28,6 +29,7 @@ export default function CustomerDirectorySection({ configured, formatDate }: Pro
   const [profileResult, setProfileResult] = useState<OwnerCustomerProfileResult | null>(null);
   const listRequestIdRef = useRef(0);
   const profileRequestIdRef = useRef(0);
+  const profileOpenerRef = useRef<HTMLButtonElement | null>(null);
 
   const runSearch = useCallback(async (rawQuery: string, page: number) => {
     if (!configured) return;
@@ -83,13 +85,19 @@ export default function CustomerDirectorySection({ configured, formatDate }: Pro
   }
 
   function closeProfileModal() {
+    const opener = profileOpenerRef.current;
+    profileOpenerRef.current = null;
     profileRequestIdRef.current += 1;
     setSelectedCustomerId(null);
     setProfilePending(false);
     setProfileResult(null);
+    requestAnimationFrame(() => {
+      if (opener?.isConnected) opener.focus();
+    });
   }
 
-  async function openCustomerProfile(customerId: string) {
+  async function openCustomerProfile(customerId: string, opener: HTMLButtonElement) {
+    profileOpenerRef.current = opener;
     const requestId = ++profileRequestIdRef.current;
     setSelectedCustomerId(customerId);
     setProfilePending(true);
@@ -234,7 +242,7 @@ export default function CustomerDirectorySection({ configured, formatDate }: Pro
                       <button
                         type="button"
                         className={styles.subtleButton}
-                        onClick={() => void openCustomerProfile(customer.id)}
+                        onClick={(event) => void openCustomerProfile(customer.id, event.currentTarget)}
                       >
                         View profile
                       </button>
@@ -300,6 +308,7 @@ export default function CustomerDirectorySection({ configured, formatDate }: Pro
             </p>
           )}
           {!profilePending && profileResult?.customer && (
+            <>
             <dl className={styles.detailList}>
               <div className={styles.detailItem}>
                 <dt>Full name</dt>
@@ -335,6 +344,12 @@ export default function CustomerDirectorySection({ configured, formatDate }: Pro
                 </dd>
               </div>
             </dl>
+            <CustomerActivity
+              key={profileResult.customer.id}
+              customerId={profileResult.customer.id}
+              formatDate={formatDate}
+            />
+            </>
           )}
         </Modal>
       )}

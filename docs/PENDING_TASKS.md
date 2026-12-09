@@ -1,6 +1,6 @@
 # Yamaha Dealer Management System — Pending Tasks
 
-**Last reviewed:** 2026-11-05
+**Last reviewed:** 2026-12-09 (BE-02 rollback proof; other entries retain earlier review dates)
 **Workspace reference:** C:\Core\YAMAHA(chatGpt)
 **Branch observed:** feature/YAMAHA/chatGpt
 **Purpose:** Central execution-oriented list of unfinished work, decisions and release-readiness activities.
@@ -14,13 +14,14 @@
 - **Blocked:** Cannot safely proceed until a dependency, environment or business decision is resolved.
 - **Needs decision:** Requires confirmation from the showroom owner/product owner.
 - **Ready for review:** Draft or implementation exists but requires validation.
+- **Completed:** Acceptance check passed and evidence recorded.
 
 ## 1. Immediate priorities — backend correctness and security
 
 | ID | Priority | Task | Status | Dependency |
 |---|---|---|---|---|
 | BE-01 | Critical | Validate the draft service-appointment relationship migration against a disposable local/test Supabase database. | Ready for review | Disposable database/environment |
-| BE-02 | Critical | Execute tests/integration/customer-service-request-rollback.sql against a disposable PostgreSQL/Supabase database and verify the appointment insert is rolled back when the customer-record insert fails. | Blocked | BE-01 / disposable database |
+| BE-02 | Critical | Prove a failed customer-record insert leaves no appointment in the deployed customer request RPC. | Completed | December 9 rollback-only main-DB test; see Owner roadmap OWN-02. |
 | BE-03 | High | Add tests that exercise the actual production customer service-request server action and/or deployed RPC, rather than only reimplementing validation behavior in tests. | Pending | Test strategy and safe test environment |
 | BE-04 | High | Review and verify authorization boundaries for customer, staff and owner server actions, including negative tests for unauthorized access. | Pending | Current action-by-action code review |
 | BE-05 | High | Review customer-owned appointment and customer-record access after the relational migration is validated; ensure RLS and grants remain least-privilege. | Blocked | BE-01 |

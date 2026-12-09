@@ -1,6 +1,6 @@
 # Technical Debt & Deferred Follow-ups
 
-Last updated: 2026-11-05
+Last updated: 2026-12-09 (customer request rollback proof; other sections retain earlier review dates)
 
 This file tracks intentionally deferred improvements and audit follow-ups so they are not lost between tasks. Update the status and add evidence when an item is completed. Do not treat an item as approved for production changes without reviewing its scope first.
 
@@ -15,12 +15,12 @@ This file tracks intentionally deferred improvements and audit follow-ups so the
 - **Acceptance criteria:** Expected validation failures have clear messages; unexpected failures remain generic; logs retain enough diagnostic detail without exposing secrets to users.
 
 ### 2. Add service-request tests that exercise production code
-- **Status:** Partially complete; integration coverage pending
+- **Status:** Database rollback proven; action-level coverage pending
 - **Priority:** High
-- **Current test artifacts:** `tests/customer-service-request.mjs` (native `node:test`, 4 passing tests) and `tests/integration/customer-service-request-rollback.sql` (PostgreSQL integration test script prepared; not yet executed).
-- **Verified limitation:** The native suite passes, but it reimplements validation/transaction behavior and does not import `submitServiceRequestCustomerAction` or execute the deployed PostgreSQL function. Its rollback test is a simulation, not database rollback evidence. Antigravity's Vitest test and setup files were removed because Vitest is not a project dependency and the imports caused `tsc --noEmit` to fail.
-- **Integration script details:** The SQL script injects a failure on the `customer_records` service-request insert and checks that the corresponding appointment insert is absent. It wraps its temporary trigger and test in a transaction and ends with `ROLLBACK`. Run only against a disposable local/test Supabase database with an active test customer; never run against production. The local Supabase/Docker environment was unavailable during this task, so the script has not been executed or validated against a live test database.
-- **Next steps:** Run the SQL integration script against a disposable local/test Supabase instance and verify it passes. Add genuine action-level tests using an approved test runner or repository-supported conventions. Do not install dependencies without review.
+- **Current test artifacts:** `tests/customer-service-request.mjs` (native `node:test`, 4 previously passing tests) and `tests/integration/customer-service-request-rollback.sql` (reference PostgreSQL integration script). A narrower rollback-only variant was executed against the user-approved main Yamaha database on December 9.
+- **Verified limitation:** The native suite reimplements validation/transaction behavior and does not import `submitServiceRequestCustomerAction`. Its rollback test is a simulation; the separate December 9 database check now proves deployed RPC rollback. Antigravity's Vitest test and setup files were removed because Vitest is not a project dependency and the imports caused `tsc --noEmit` to fail.
+- **Integration evidence:** The December 9 rollback-only check used a transaction-scoped trigger targeting one synthetic request. The deployed RPC propagated the forced record-insert failure; zero matching appointments and records remained inside the transaction. After rollback, six existing appointments and zero records remained, with no test trigger. The reference SQL file itself was not executed verbatim.
+- **Next steps:** Add genuine action-level tests using repository-supported conventions when that work is scoped. Do not install dependencies without review.
 - **Acceptance criteria:** Production action behavior is tested, deployed SQL rollback is proven by a real PostgreSQL transaction test, and `npx tsc --noEmit --incremental false` passes.
 
 ### 3. Review service-request schema constraints and relationships
@@ -35,7 +35,7 @@ This file tracks intentionally deferred improvements and audit follow-ups so the
   - Existing indexes support appointment date/status and customer record customer/created-date lookups. No triggers were returned for these two tables.
 - **Decision:** No production schema changes made. Preserve six customer slots and eight staff/owner slots; this policy is now centralized in `utils/appointmentSlots.ts`. Relationship changes are prepared as an unapplied migration draft.
 - **Completed (2026-10-29):** Added shared slot constants and validators used by customer, staff, and owner UI/actions. Added `tests/appointment-slots.test.mjs` (7 passing tests). Public website demo session bands remain separate because they submit sales leads rather than appointments.
-- **Follow-up (2026-12-06):** The former relationship draft is preserved at `docs/drafts/20261029180500_service_appointment_relationships.sql`. The corrected forward migration `supabase/migrations/20261206095114_customer_service_relationships.sql` is applied to the user-approved main Yamaha database. Six legacy appointments remain unlinked; transaction-scoped linked-request, ownership, cross-link and profile-delete checks passed with writes rolled back. The deliberate second-insert failure test and real browser sessions remain open. Do not add duplicate-booking uniqueness or capacity limits before business rules are confirmed.
+- **Follow-up (2026-12-09):** The former relationship draft is preserved at `docs/drafts/20261029180500_service_appointment_relationships.sql`. The corrected forward migration `supabase/migrations/20261206095114_customer_service_relationships.sql` is applied to the user-approved main Yamaha database. Six legacy appointments remain unlinked; transaction-scoped linked-request, ownership, cross-link, profile-delete and deliberate second-insert failure checks passed with writes rolled back. Real browser sessions remain open. Do not add duplicate-booking uniqueness or capacity limits before business rules are confirmed.
 - **Acceptance criteria:** Documented relationship model, one canonical slot policy, and verified constraints that preserve walk-in appointments.
 
 ## Supabase security follow-ups

@@ -19,6 +19,12 @@ const activityRow = {
   service_date: '2026-12-02', service_slot: '10:00-11:00', status: 'requested',
   source: 'customer_portal', notes: 'never return', phone: 'never return',
 };
+const leadRow = {
+  ...activityRow, event_kind: 'lead', provenance: 'authenticated_submission',
+  record_type: null, title: 'Test Ride — Test Model', appointment_id: null,
+  model: null, service_date: null, service_slot: null, status: 'new',
+  source: 'website_request_form',
+};
 
 async function harness() {
   const state = {
@@ -224,4 +230,21 @@ test('activity treats SQL errors and malformed results as safe unavailable respo
   assert.doesNotMatch(JSON.stringify({ failed, logs: state.logs }), /private notes/);
   state.activityResult = { data: Array.from({ length: 27 }, () => activityRow), error: null };
   assert.equal((await actions.getOwnerCustomerActivityAction({ customerId })).code, 'unavailable');
+});
+
+test('verified lead events keep the existing safe activity shape and support lead cursors', async () => {
+  const { state, actions } = await harness();
+  state.profile = { role: 'owner', is_active: true };
+  state.activityResult = { data: [leadRow], error: null };
+  const result = await actions.getOwnerCustomerActivityAction({ customerId });
+  assert.equal(result.items[0].event_kind, 'lead');
+  assert.equal(result.items[0].provenance, 'authenticated_submission');
+  assert.deepEqual(Object.keys(result.items[0]).sort(),
+    ['event_id', 'event_kind', 'event_at', 'provenance', 'record_type', 'title',
+      'appointment_id', 'model', 'service_date', 'service_slot', 'status', 'source'].sort());
+  assert.doesNotMatch(JSON.stringify(result), /notes|phone|email/);
+  await actions.getOwnerCustomerActivityAction({ customerId, cursor: {
+    at: leadRow.event_at, kind: 'lead', id: leadRow.event_id,
+  } });
+  assert.equal(state.rpcs[1].params.p_before_kind, 'lead');
 });
