@@ -59,7 +59,7 @@ async function harness() {
     Object.assign(state, {
       role, active: true, user: role !== null, profileExists: true, roleExists: true,
       isSystem: undefined, permissions: undefined,
-      privilegedClients: 0, writes: [], rpcs: [], invalidations: [], ownerMutation: undefined, audits: [], ownerReads: [],
+      privilegedClients: 0, writes: [], rpcs: [], invalidations: [], ownerMutation: undefined, ownerReport: undefined, audits: [], ownerReads: [],
       updateResult: { data: { id: 'customer-a' }, error: null },
       ...options,
     });
@@ -140,6 +140,18 @@ async function harness() {
     '@supabase/supabase-js': { createClient() {
       state.privilegedClients++;
       if (state.ownerMutation) return ownerMutationClient;
+      if (state.ownerReport) return {
+        from(table) {
+          assert.ok(Object.hasOwn(state.ownerReport, table), `unexpected report table: ${table}`);
+          const query = {
+            select() { return query; },
+            order() { return query; },
+            neq() { return query; },
+            async limit() { return { data: state.ownerReport[table], error: null }; },
+          };
+          return query;
+        },
+      };
       // Other allowed controls stop at the privileged client boundary.
       throw new Error('OFFLINE_PRIVILEGED_BOUNDARY');
     } },
@@ -219,6 +231,25 @@ export async function runAuthorizationCases() {
     const data = actionForm(); data.set('email', 'staff@example.invalid'); data.set('role', 'mechanic');
     await assert.rejects(h.modules.inviteStaffAction({}, data), /OFFLINE_PRIVILEGED_BOUNDARY/);
     assert.equal(h.state.privilegedClients, 1);
+  });
+  await check('Owner report: CSV uses CRLF between rows and preserves embedded punctuation', async () => {
+    h.reset('owner', { ownerReport: {
+      sales_leads: [{ customer_name: 'Sample, "Lead"\nSecond line', email: null, phone: '+9000000001', interest: '=example', status: 'new', created_at: '2026-11-15' }],
+      vehicle_inventory: [{ model: 'Example', variant: 'Standard', color: 'Blue', stock_code: 'DEMO-1', quantity: 3, status: 'available' }],
+      service_appointments: [{ customer_name: 'Sample appointment', phone: '9000000002', model: 'Example', service_date: '2026-11-16', service_slot: '10:00-11:00', status: 'confirmed' }],
+      content_articles: [{ title: 'Example article', category: 'Showroom News', status: 'draft', author_name: 'Example Author', created_at: '2026-11-15', published_at: null }],
+      user_profiles: [{ full_name: null, email: 'sample@example.invalid', role: 'mechanic', is_active: false, created_at: '2026-11-15' }],
+    } });
+    const result = await h.modules.owner.exportOwnerReportAction();
+    assert.equal(result.error, undefined);
+    assert.equal(result.csv, [
+      '"section","field_1","field_2","field_3","field_4","field_5","field_6"',
+      `"lead","Sample, ""Lead""\nSecond line","","'+9000000001","'=example","new","2026-11-15"`,
+      '"inventory","Example","Standard","Blue","DEMO-1","3","available"',
+      '"appointment","Sample appointment","9000000002","Example","2026-11-16","10:00-11:00","confirmed"',
+      '"article","Example article","Showroom News","draft","Example Author","2026-11-15",""',
+      '"staff","","sample@example.invalid","mechanic","inactive","2026-11-15",""',
+    ].join('\r\n'));
   });
   const staffTarget = { id: 'staff-a', role: 'service_advisor', updated_at: '2026-11-15T10:00:00.123456+00:00' };
   function updateStaffAccess(overrides = {}, expectedUpdatedAt = staffTarget.updated_at) {
