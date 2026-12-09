@@ -1,12 +1,31 @@
 # YAMAHA Multi-Agent Engineering Rulebook
 
 **Status:** Team operating agreement — effective immediately  
-**Repository:** https://github.com/08rushi/YAMA  
+**Repository:** https://github.com/08rushi/YAMAHA
 **Integration branch:** `YAMAHA/PreDevelop`  
 **Applies to:** ChatGPT, Antigravity, Guest, and any additional agent or developer  
 **Primary objective:** Deliver one coherent, reviewable codebase without lost work, accidental overwrites, duplicated tasks, unsafe merges, or unreviewed integration.
 
 ---
+
+## Current-branch delivery workflow
+
+This workflow applies in `D:/Project/YAMAHA` on `feature/YAMAHA/chatGpt`. Sections 1?14 govern separate-workspace integration into `YAMAHA/PreDevelop`. On the current feature branch, the Team Lead approves and publishes each finished task directly to its matching upstream.
+
+| Role | Responsibility |
+|---|---|
+| Team Lead | Own the queue, confirm dependencies and file reservations, review final changes and evidence, and publish approved tasks. |
+| Frontend | Own public and dashboard UI tasks, including responsive, keyboard and loading/error behavior. Consume the agreed server contract. |
+| Backend | Own server actions, authorization, data contracts and migration analysis. Rehearse database changes on approved disposable targets. |
+| Testing | Independently verify acceptance, regressions and failure cases. Record commands, results and limits of the evidence. |
+
+1. The Team Lead assigns one roadmap ID, one implementation owner, a file scope, dependencies and exit checks. Read-only discovery can run concurrently. Concurrent edits require disjoint file scopes.
+2. The owner delivers a scoped diff or verification evidence and reports exact checks, failures and outstanding dependencies. Testing validates the result independently.
+3. The Team Lead reviews the actual diff and evidence and records **Approved** or **Changes requested**. For requested changes, the same owner corrects the findings, Testing reruns the affected checks, and the Team Lead reviews the revised result.
+4. For approved work, only the Team Lead publishes. Fetch the current upstream and stop publication if it advanced. Inspect the exact staged paths and diff for unrelated work, secrets and temporary files. Run `git diff --cached --check`, commit one task, push explicitly to the current branch, and verify the upstream contains the commit. Do not switch branches, rewrite history or force-push.
+5. Record approval, test evidence and the commit reference in the handoff or task register. An investigation without changes can close with evidence. A task missing acceptance evidence stays blocked. Advance to the next eligible task after publishing or recording the dependency.
+
+Code changes require the repository TypeScript and build gates, focused tests and diff checks. Documentation-only tasks require scoped diff and link checks. Production, deployment and fixture operations retain their separate approval requirements.
 
 ## 1. Non-negotiable principles
 

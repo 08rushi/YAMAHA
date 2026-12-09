@@ -1,5 +1,32 @@
 # YAMAHA Team Task Register
 
+## Current branch assignments
+
+**Workspace** `D:/Project/YAMAHA` ? **Branch** `feature/YAMAHA/chatGpt` ? **Coordinator and publisher** Team Lead
+
+| Roadmap ID | Owner | Scoped work | State and next dependency |
+|---|---|---|---|
+| EX-01 | Testing | Verify staging configuration and Auth callback readiness. | Offline configuration and action suite passed 103 tests. Runtime acceptance needs a reachable staging app, matching keys and configured Auth redirects. |
+| EX-02 | Backend | Reconcile migration history and schema with the local SQL inventory. | Ten local migrations inventoried. Staging comparison needs approved read-only metadata access or a verified export. |
+| EX-11 | Frontend | Trace public enquiry entry points, disclosures and persistence paths. | Source trace reviewed. Runtime routing and staff visibility need approved staging. |
+| EX-03?09 | Testing | Verify fixtures, customer and Owner permissions, activity and appointment workflows. | Queued behind the roadmap dependencies. |
+| EX-10 and EX-12 | Team Lead | Record showroom booking decisions and verified public claims. | Requires owner decisions or evidence. |
+| EX-13?17 and EX-19?20 | Backend | Review audit handling and verify booking, workshop and financial integrity. | Queued behind schema and business prerequisites. |
+| EX-18 and EX-21?23 | Testing | Verify abuse controls, recovery, monitoring and release acceptance. | Queued behind environment and release prerequisites. |
+
+### Review decisions and scoped follow-ups
+
+- **EX-01 and EX-02** Partial evidence accepted. Runtime staging checks and migration comparison remain open.
+- **EX-11** Source evidence accepted. The desktop Request link opens the persisted lead form. Catalogue, finance, workshop, parts and accessories previews use local UI state. No customer request was submitted during review.
+- **EX-11a ? Frontend** Add a mobile route to the lead form and verify it is reachable by keyboard and touch.
+- **EX-11b ? Frontend** Correct inactive test-ride navigation on Blogs and 404. Verify each visible control opens the approved flow.
+- **EX-11c ? Frontend** Align requester confirmation and WhatsApp fallback copy with the stored lead and preview behavior. Verify fallback destinations from non-home pages.
+- **EX-11d ? Frontend** Align the public service date input minimum with server-side India time. Verify both sides of India midnight.
+
+See the [execution queue](reports/codex-audit/PROJECT_ROADMAP.md#execution-queue) for exit checks and the [current-branch workflow](TEAM_WORKING_RULEBOOK.md#current-branch-delivery-workflow) for review and publication.
+
+## Historical cross-workspace assignments
+
 **Created:** 2026-11-05  
 **Coordinator:** ChatGPT  
 **Integration target:** `YAMAHA/PreDevelop` (PR only; no direct pushes)  
