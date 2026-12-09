@@ -28,7 +28,7 @@
 - **EX-11c2 / Frontend** Published in `e93e095`. Fixture checks covered the three fallback destinations, popover closure and the verified chat handler. No live message was sent.
 - **EX-11d / Backend** Published in `0c25951`. Twelve appointment tests and a component check covered the date picker at India midnight.
 
-- **EX-13 / Backend** [Current source checkpoint](reports/codex-audit/AUTHORIZATION_MATRIX.md#ex-13-current-source-checkpoint) records Owner and staff authorization, audit gaps and pending policy decisions. The 78 focused unit and mocked-action tests passed. Staff-access safeguards shipped in `0a14b57`. Lead, inventory and article updates now also confirm a returned row before audit and success. Owner inventory version checks remain a separate follow-up.
+- **EX-13 / Backend** [Current source checkpoint](reports/codex-audit/AUTHORIZATION_MATRIX.md#ex-13-current-source-checkpoint) records Owner and staff authorization, audit gaps and pending policy decisions. The 78 focused unit and mocked-action tests passed. Staff-access safeguards shipped in `0a14b57`. Lead, inventory and article updates now also confirm a returned row before audit and success. Owner inventory edits now require the loaded stock version and distinguish conflicts from missing rows.
 
 See the [execution queue](reports/codex-audit/PROJECT_ROADMAP.md#execution-queue) for exit checks and the [current-branch workflow](TEAM_WORKING_RULEBOOK.md#current-branch-delivery-workflow) for review and publication.
 

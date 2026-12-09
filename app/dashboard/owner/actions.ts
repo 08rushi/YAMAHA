@@ -4,6 +4,7 @@ import { requireOwnerAdminClient } from '@/lib/owner/admin';
 import { recordAuditEvent } from '@/lib/audit/auditLogger';
 import { isStaffServiceSlot, isValidServiceDate, isAppointmentStatus, isValidStatusTransition, type AppointmentStatus } from '@/utils/appointmentSlots';
 import { failureResult, createReferenceId, type ActionResult } from '@/lib/actions/action-result';
+import { classifyOptimisticUpdate } from '@/lib/actions/optimistic-update';
 export interface OwnerActionState extends ActionResult {}
 function val(d:FormData,k:string,n=500){return String(d.get(k)??'').trim().slice(0,n);}
 function err(error:unknown,action:string):OwnerActionState{return failureResult({action,error});}
@@ -39,13 +40,27 @@ export async function updateInventoryAction(_s: OwnerActionState, d: FormData): 
     if (!id || !['available', 'reserved', 'sold', 'inactive'].includes(status) || !Number.isInteger(quantity) || quantity < 0) {
       return { error: 'Choose a valid status and non-negative quantity.' };
     }
+    const expectedUpdatedAt = d.get('expected_updated_at');
+    if (typeof expectedUpdatedAt !== 'string' || !expectedUpdatedAt.trim() || expectedUpdatedAt.length > 80) {
+      return { error: 'Refresh the inventory and try again.', code: 'validation' };
+    }
     const { data: updated, error } = await admin.from('vehicle_inventory')
       .update({ status, quantity, updated_by: profile.id, updated_at: new Date().toISOString() })
-      .eq('id', id).select('id').maybeSingle();
-    if (error) throw error;
-    if (!updated) return { error: 'This inventory item no longer exists. Refresh the page.', code: 'not_found' };
+      .eq('id', id).eq('updated_at', expectedUpdatedAt).select('id').maybeSingle();
+    let currentRow: { id: string } | null = null;
+    let lookupError: unknown = null;
+    if (!error && !updated) {
+      const lookup = await admin.from('vehicle_inventory').select('id').eq('id', id).maybeSingle();
+      currentRow = lookup.data;
+      lookupError = lookup.error;
+    }
+    const failure = classifyOptimisticUpdate({ updateError: error, updatedRow: updated, lookupError, currentRow });
+    if (failure) {
+      if (failure.error === 'unavailable') return err(error || lookupError, 'owner.inventory.update');
+      return { error: failure.message, code: failure.error };
+    }
 
-    await audit(admin, profile.id, 'inventory.updated', 'vehicle_inventory', updated.id, { status, quantity });
+    await audit(admin, profile.id, 'inventory.updated', 'vehicle_inventory', id, { status, quantity });
     revalidatePath('/dashboard/owner');
     return { message: 'Inventory updated.' };
   } catch (e) {
