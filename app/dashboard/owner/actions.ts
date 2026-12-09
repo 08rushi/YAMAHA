@@ -8,9 +8,50 @@ export interface OwnerActionState extends ActionResult {}
 function val(d:FormData,k:string,n=500){return String(d.get(k)??'').trim().slice(0,n);}
 function err(error:unknown,action:string):OwnerActionState{return failureResult({action,error});}
 async function audit(db:any,actor:string,action:string,type:string,id?:string,details:Record<string,unknown>={}){return recordAuditEvent(db,{actorId:actor,action,entityType:type,entityId:id,details});}
-export async function updateLeadStatusAction(_s:OwnerActionState,d:FormData):Promise<OwnerActionState>{try{const {admin,profile}=await requireOwnerAdminClient();const id=val(d,'id',80),status=val(d,'status',30);if(!id||!['new','contacted','qualified','converted','closed'].includes(status))return{error:'Choose a valid lead status.'};const {error}=await admin.from('sales_leads').update({status,updated_at:new Date().toISOString()}).eq('id',id);if(error)throw error;await audit(admin,profile.id,'lead.status_updated','sales_lead',id,{status});revalidatePath('/dashboard/owner');return{message:'Lead status updated.'};}catch(e){return err(e,'owner.lead.status_update');}}
+export async function updateLeadStatusAction(_s: OwnerActionState, d: FormData): Promise<OwnerActionState> {
+  try {
+    const { admin, profile } = await requireOwnerAdminClient();
+    const id = val(d, 'id', 80);
+    const status = val(d, 'status', 30);
+    if (!id || !['new', 'contacted', 'qualified', 'converted', 'closed'].includes(status)) {
+      return { error: 'Choose a valid lead status.' };
+    }
+    const { data: updated, error } = await admin.from('sales_leads')
+      .update({ status, updated_at: new Date().toISOString() })
+      .eq('id', id).select('id').maybeSingle();
+    if (error) throw error;
+    if (!updated) return { error: 'This lead no longer exists. Refresh the page.', code: 'not_found' };
+
+    await audit(admin, profile.id, 'lead.status_updated', 'sales_lead', updated.id, { status });
+    revalidatePath('/dashboard/owner');
+    return { message: 'Lead status updated.' };
+  } catch (e) {
+    return err(e, 'owner.lead.status_update');
+  }
+}
 export async function createInventoryAction(_s:OwnerActionState,d:FormData):Promise<OwnerActionState>{try{const {admin,profile}=await requireOwnerAdminClient();const model=val(d,'model',100),stock_code=val(d,'stock_code',50),quantity=Number(val(d,'quantity',8)),priceText=val(d,'indicative_price',20),indicative_price=priceText?Number(priceText):null;if(!model||!stock_code||!Number.isInteger(quantity)||quantity<0||(indicative_price!==null&&(!Number.isFinite(indicative_price)||indicative_price<0)))return{error:'Enter a model, unique stock code, non-negative quantity and valid optional price.'};const {data,error}=await admin.from('vehicle_inventory').insert({model,variant:val(d,'variant',100),color:val(d,'color',80),stock_code,quantity,indicative_price,updated_by:profile.id}).select('id').single();if(error)throw error;await audit(admin,profile.id,'inventory.created','vehicle_inventory',data.id,{model,stock_code});revalidatePath('/dashboard/owner');return{message:'Inventory item added.'};}catch(e){return err(e,'owner.inventory.create');}}
-export async function updateInventoryAction(_s:OwnerActionState,d:FormData):Promise<OwnerActionState>{try{const {admin,profile}=await requireOwnerAdminClient();const id=val(d,'id',80),status=val(d,'status',30),quantity=Number(val(d,'quantity',8));if(!id||!['available','reserved','sold','inactive'].includes(status)||!Number.isInteger(quantity)||quantity<0)return{error:'Choose a valid status and non-negative quantity.'};const {error}=await admin.from('vehicle_inventory').update({status,quantity,updated_by:profile.id,updated_at:new Date().toISOString()}).eq('id',id);if(error)throw error;await audit(admin,profile.id,'inventory.updated','vehicle_inventory',id,{status,quantity});revalidatePath('/dashboard/owner');return{message:'Inventory updated.'};}catch(e){return err(e,'owner.inventory.update');}}
+export async function updateInventoryAction(_s: OwnerActionState, d: FormData): Promise<OwnerActionState> {
+  try {
+    const { admin, profile } = await requireOwnerAdminClient();
+    const id = val(d, 'id', 80);
+    const status = val(d, 'status', 30);
+    const quantity = Number(val(d, 'quantity', 8));
+    if (!id || !['available', 'reserved', 'sold', 'inactive'].includes(status) || !Number.isInteger(quantity) || quantity < 0) {
+      return { error: 'Choose a valid status and non-negative quantity.' };
+    }
+    const { data: updated, error } = await admin.from('vehicle_inventory')
+      .update({ status, quantity, updated_by: profile.id, updated_at: new Date().toISOString() })
+      .eq('id', id).select('id').maybeSingle();
+    if (error) throw error;
+    if (!updated) return { error: 'This inventory item no longer exists. Refresh the page.', code: 'not_found' };
+
+    await audit(admin, profile.id, 'inventory.updated', 'vehicle_inventory', updated.id, { status, quantity });
+    revalidatePath('/dashboard/owner');
+    return { message: 'Inventory updated.' };
+  } catch (e) {
+    return err(e, 'owner.inventory.update');
+  }
+}
 export async function createAppointmentAction(_s:OwnerActionState,d:FormData):Promise<OwnerActionState>{try{const {admin,profile}=await requireOwnerAdminClient();const customer_name=val(d,'customer_name',120),phone=val(d,'phone',30),model=val(d,'model',100),service_date=val(d,'service_date',10),service_slot=val(d,'service_slot',30);if(!customer_name||!/^([6-9][0-9]{9})$/.test(phone)||!model||!isValidServiceDate(service_date)||!isStaffServiceSlot(service_slot))return{error:'Complete the required fields and choose a valid showroom service slot.'};const {data,error}=await admin.from('service_appointments').insert({customer_name,phone,model,service_date,service_slot,notes:val(d,'notes',1000)}).select('id').single();if(error)throw error;await audit(admin,profile.id,'appointment.created','service_appointment',data.id);revalidatePath('/dashboard/owner');return{message:'Appointment created.'};}catch(e){return err(e,'owner.appointment.create');}}
 export async function updateAppointmentAction(_s: OwnerActionState, d: FormData): Promise<OwnerActionState> {
   try {
@@ -32,7 +73,27 @@ export async function updateAppointmentAction(_s: OwnerActionState, d: FormData)
   } catch (e) { return err(e, 'owner.appointment.update'); }
 }
 export async function createArticleAction(_s:OwnerActionState,d:FormData):Promise<OwnerActionState>{try{const {admin,profile}=await requireOwnerAdminClient();const title=val(d,'title',180),content=val(d,'content',20000),category=val(d,'category',50),status=val(d,'status',20),excerpt=val(d,'excerpt',500),slug=title.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,170);if(!title||!content||!slug||!['Showroom News','Maintenance Guide','Official Release'].includes(category)||!['draft','published'].includes(status))return{error:'Enter title, body, category and publication status.'};const {data,error}=await admin.from('content_articles').insert({title,slug,excerpt,content,category,status,published_at:status==='published'?new Date().toISOString():null,author_name:profile.full_name||profile.email,created_by:profile.id}).select('id').single();if(error){if(error.code==='23505')return{error:'An article with a similar title already exists. Choose a unique title.'};throw error;}await audit(admin,profile.id,status==='published'?'article.published':'article.drafted','content_article',data.id);revalidatePath('/dashboard/owner');return{message:status==='published'?'Article published to the management database.':'Draft saved.'};}catch(e){return err(e,'owner.article.create');}}
-export async function updateArticleStatusAction(_s:OwnerActionState,d:FormData):Promise<OwnerActionState>{try{const {admin,profile}=await requireOwnerAdminClient();const id=val(d,'id',80),status=val(d,'status',20);if(!id||!['draft','published','archived'].includes(status))return{error:'Choose a valid article status.'};const {error}=await admin.from('content_articles').update({status,published_at:status==='published'?new Date().toISOString():null,updated_at:new Date().toISOString()}).eq('id',id);if(error)throw error;await audit(admin,profile.id,'article.status_updated','content_article',id,{status});revalidatePath('/dashboard/owner');return{message:'Article status updated.'};}catch(e){return err(e,'owner.article.status_update');}}
+export async function updateArticleStatusAction(_s: OwnerActionState, d: FormData): Promise<OwnerActionState> {
+  try {
+    const { admin, profile } = await requireOwnerAdminClient();
+    const id = val(d, 'id', 80);
+    const status = val(d, 'status', 20);
+    if (!id || !['draft', 'published', 'archived'].includes(status)) {
+      return { error: 'Choose a valid article status.' };
+    }
+    const { data: updated, error } = await admin.from('content_articles')
+      .update({ status, published_at: status === 'published' ? new Date().toISOString() : null, updated_at: new Date().toISOString() })
+      .eq('id', id).select('id').maybeSingle();
+    if (error) throw error;
+    if (!updated) return { error: 'This article no longer exists. Refresh the page.', code: 'not_found' };
+
+    await audit(admin, profile.id, 'article.status_updated', 'content_article', updated.id, { status });
+    revalidatePath('/dashboard/owner');
+    return { message: 'Article status updated.' };
+  } catch (e) {
+    return err(e, 'owner.article.status_update');
+  }
+}
 export async function saveShowroomSettingsAction(_s:OwnerActionState,d:FormData):Promise<OwnerActionState>{try{const {admin,profile}=await requireOwnerAdminClient();const display_name=val(d,'display_name',150);if(!display_name)return{error:'Showroom display name is required.'};const {error}=await admin.from('showroom_settings').upsert({id:1,display_name,contact_email:val(d,'contact_email',254)||null,contact_phone:val(d,'contact_phone',30)||null,address:val(d,'address',500)||null,opening_hours:val(d,'opening_hours',300)||null,updated_by:profile.id,updated_at:new Date().toISOString()},{onConflict:'id'});if(error)throw error;await audit(admin,profile.id,'showroom.settings_updated','showroom_settings','1');revalidatePath('/dashboard/owner');return{message:'Showroom settings saved. Verify owner-supplied details before publishing.'};}catch(e){return err(e,'owner.settings.save');}}
 export async function updateStaffAccessAction(_s: OwnerActionState, d: FormData): Promise<OwnerActionState> {
   try {
