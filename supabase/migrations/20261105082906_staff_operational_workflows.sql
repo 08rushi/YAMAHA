@@ -339,7 +339,7 @@ begin
     scheduled_for, status, created_by
   ) values (
     new.id, new.customer_name, new.phone, new.model,
-    coalesce(nullif(new.notes, ''), 'General service request'),
+    'Service details pending advisor review',
     new.service_date,
     case new.status
       when 'cancelled' then 'cancelled'

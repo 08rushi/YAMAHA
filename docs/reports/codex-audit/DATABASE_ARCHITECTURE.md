@@ -12,7 +12,7 @@ On 2026-12-09, a read-only query retrieved the full recorded SQL body of each of
 
 The two mismatched version IDs still need an explicit migration-history mapping before automated rollout. Do not replay these already-applied scripts based on their local names. Replaying the role seed can overwrite catalogue permissions, and replaying the October RPC can replace the current linked-request implementation. This comparison covered stored SQL only. No migration was executed and no schema, migration history or business rows were changed. PostgreSQL 17 documents the optional keyword in [GRANT](https://www.postgresql.org/docs/17/sql-grant.html) and [REVOKE](https://www.postgresql.org/docs/17/sql-revoke.html).
 
-The [operational migration](../../../supabase/migrations/20261105082906_staff_operational_workflows.sql) remains unapplied. Besides schema and grants, it creates an appointment trigger, backfills job cards from existing appointments and updates the Service Advisor role label. Its backfill and trigger can copy appointment notes into job-card complaints. Review data handling and rehearse the upgrade and rollback before any approved rollout.
+The [operational migration](../../../supabase/migrations/20261105082906_staff_operational_workflows.sql) remains unapplied. Besides schema and grants, it creates an appointment trigger, backfills job cards from existing appointments and updates the Service Advisor role label. The original draft copied appointment notes into job-card complaints. The revised backfill and trigger use generic complaints. Review data handling and rehearse the upgrade and rollback before any approved rollout.
 
 ## EX-14 production workshop backfill preview
 
@@ -27,7 +27,7 @@ On 2026-12-10, read-only production aggregates found six candidate appointments.
 
 All six appointments would copy nonempty notes into the job complaint. None had whitespace-only notes or null values for the required name, phone, model or date. Only aggregate counts were retrieved. The role-label update would match one Service Advisor row. Its label already matches, so the current SQL would still refresh its timestamp.
 
-Before rehearsal, decide whether existing notes should be copied and confirm the intended status mapping for new appointments. The insert trigger preserves only cancelled status and queues all other new appointments. Later appointment status changes do not synchronize job cards. Rehearse the appointment trigger and backfill with the customer request RPC, including one job per appointment and rollback on failure. No job cards, roles or schema were changed by the preview.
+At the time of this preview, the original trigger preserved only cancelled status and queued all other new appointments. The approved rules below supersede that design. Later appointment status changes do not synchronize job cards. Rehearse the appointment trigger and backfill with the customer request RPC, including one job per appointment and rollback on failure. No job cards, roles or schema were changed by the preview.
 
 ## EX-14 workshop cutover decisions
 
@@ -40,11 +40,11 @@ On 2026-12-10, the project owner approved a generic complaint for the six existi
 | Completed | Completed |
 | Cancelled | Cancelled |
 
-The unapplied migration now uses a generic backfill complaint. Its insert trigger still copies nonempty notes for future appointments. Appointment notes can contain customer intake text or later advisor and Owner notes. The mechanics' dashboard displays complaints on open unassigned jobs before claim. The existing advisor job creation action creates a separate job and provides no complaint review flow for an existing linked job.
+The project owner also approved generic complaints for future appointments. Both the backfill and insert trigger now leave appointment notes on their original records. Appointment notes can contain customer intake text or later advisor and Owner notes. The mechanics' dashboard displays complaints on open unassigned jobs before claim. The existing advisor job creation action creates a separate job and provides no complaint review flow for an existing linked job.
 
-The backfill uses the nonempty generic complaint `Service details pending advisor review`. The new-job trigger uses the approved initial status mapping. Copying notes on future inserts and enabling advisor edits to a linked complaint remain separate decisions. An initial status mapping does not define synchronization of later changes.
+Both paths use the nonempty generic complaint `Service details pending advisor review`. The new-job trigger uses the approved initial status mapping. Enabling advisors to add a reviewed complaint to a linked job remains a separate decision. An initial status mapping does not define synchronization of later changes.
 
-Rehearsal should verify generic complaints without changing source notes, both paths for each appointment status, and one job per appointment. The existing customer request must retain its rollback behavior when the trigger fails. The local migration source implements the two decisions. Source checks passed and database rehearsal remains open. Production was not changed.
+Rehearsal should verify generic complaints without changing source notes, both paths for each appointment status, and one job per appointment. The existing customer request must retain its rollback behavior when the trigger fails. The local migration source implements the approved complaint and status rules. Source checks passed and database rehearsal remains open. Production was not changed.
 
 ## Historical local schema audit
 
