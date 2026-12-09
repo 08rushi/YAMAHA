@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import styles from './WhatsAppSticky.module.css';
 import { FaWhatsapp } from 'react-icons/fa';
@@ -15,12 +16,6 @@ export const WhatsAppSticky: React.FC = () => {
   if (!SHOWROOM_DETAILS.isVerified && pathname === '/login') {
     return null;
   }
-
-  const handleScrollTo = (id: string) => {
-    setIsOpen(false);
-    const el = document.getElementById(id);
-    el?.scrollIntoView({ behavior: 'smooth' });
-  };
 
   const handleWhatsAppChat = (message: string) => {
     const link = getWhatsAppLink(`Hello Yamaha Showroom! ${message}`);
@@ -59,32 +54,35 @@ export const WhatsAppSticky: React.FC = () => {
                   <div className={styles.noticeHeading}>
                     <FiInfo size={14} /> Showroom Notice
                   </div>
-                  Direct WhatsApp messaging will be activated once the showroom business line is confirmed. You can browse motorcycles, submit a financing enquiry, or check visiting hours below.
+                  The showroom WhatsApp line is awaiting confirmation. You can browse motorcycles, preview financing, or check visiting hours.
                 </div>
 
-                <button
+                <Link
+                  href="/motorcycles"
                   className={styles.optionBtn}
-                  onClick={() => handleScrollTo('categories')}
+                  onClick={() => setIsOpen(false)}
                 >
                   <span>🏍️ Explore Motorcycles</span>
                   <FiChevronRight size={16} />
-                </button>
+                </Link>
 
-                <button
+                <Link
+                  href="/#finance"
                   className={styles.optionBtn}
-                  onClick={() => handleScrollTo('finance')}
+                  onClick={() => setIsOpen(false)}
                 >
-                  <span>💰 Financing Enquiry</span>
+                  <span>💰 Preview Financing</span>
                   <FiChevronRight size={16} />
-                </button>
+                </Link>
 
-                <button
+                <Link
+                  href="/#dealers"
                   className={styles.optionBtn}
-                  onClick={() => handleScrollTo('dealers')}
+                  onClick={() => setIsOpen(false)}
                 >
                   <span>📍 Showroom & Hours</span>
                   <FiChevronRight size={16} />
-                </button>
+                </Link>
               </>
             ) : (
               <>
