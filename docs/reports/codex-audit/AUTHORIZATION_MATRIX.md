@@ -1,5 +1,33 @@
 # Authorization matrix and review
 
+## EX-13 current source checkpoint
+
+Reviewed 2026-12-09. The review examined the current source. All 78 focused unit and mocked-action tests passed. This evidence covers source authorization and error handling. Live sessions, production mutations and database transaction behavior remain untested in this checkpoint.
+
+| Mutation group | Current source checks and audit behavior |
+|---|---|
+| Owner leads, vehicle stock, appointments, articles and settings | [Owner actions](../../../app/dashboard/owner/actions.ts) load an active Owner before service-role access. Creates with returned IDs and appointment status updates confirm the write. Lead, inventory and article status updates can report success and audit an ID that matched zero rows. Writes attempt a separate audit insert. |
+| Owner staff access and roles | [Staff access](../../../app/dashboard/owner/actions.ts#L37) rejects self, Owner and Customer targets and requires a catalogued staff role. Its final update does not check the target's previously observed role or version or require a returned row. [Role actions](../../../app/dashboard/owner/role-actions.ts) protect reserved roles and grantable permissions. Permission updates use a version check. Role deletion checks current assignment before the separate delete, so concurrent assignment still needs a data-integrity rule. All attempt a separate audit insert. |
+| Owner report and staff invitations | [CSV export](../../../app/dashboard/owner/actions.ts#L38) is Owner-only, includes customer contact data and has no audit event. [Invitations](../../../app/login/actions.ts#L110) require an active Owner and a catalogued staff role. Auth invite precedes the profile upsert, and neither outcome writes an audit event. Provisioning failure can leave an invite without the requested staff role. The [local signup trigger](../../../supabase/migrations/20261016223741_auth_customer_access.sql#L47) defaults profiles to Customer. |
+| Sales consultant and service advisor | The four [staff actions](../../../app/dashboard/staff/actions.ts) use active fixed-role checks. Lead updates and claims restrict assignments to unassigned or self. Appointment status changes check the current status in the write. Both lead actions and both appointment actions attempt audit after their writes. |
+| Operational staff | The [operational actions](../../../app/dashboard/staff/operational-actions.ts) guard advisor workshop creation, mechanic work and parts use, inventory stock, finance applications, and accounting invoices/payments by active role. Mechanic updates scope to self-assigned open jobs and stock updates use versions. These actions do not call the shared audit helper. Seven operational tables are [absent from production](PROJECT_ROADMAP.md#production-database-baseline). Vehicle stock uses an existing table and requires its own audit policy decision. |
+
+The [shared logger](../../../lib/audit/auditLogger.ts) detects returned errors and exceptions and logs redacted diagnostics. The Owner, role and staff wrappers discard its outcome, so an audit outage can leave a committed change with an ordinary success response. Staff operational guards use fixed roles. Catalogue permissions are a separate authorization contract. Commit `1a50710` clarified this behavior in Owner settings: a management write can succeed even if the audit insert fails. TypeScript, build and the 78 focused tests passed.
+
+The historical public request row below reflects November 15. The [current request action](../../../app/request/actions.ts) links a lead to the verified active Customer submitter when signed in. Anonymous submissions and unavailable identity lookups leave the lead unlinked. The submitted name, email and phone are contact details.
+
+### Audit decisions pending
+
+- Ordinary lead, content and appointment edits are candidates for best-effort audit with redacted failure monitoring. For a committed critical change with an audit failure, report that the change succeeded and audit recording is unavailable. Retrying the mutation alone cannot repair the audit.
+- Decide which access grants, role changes, inventory adjustments and financial writes must commit with their audit event in one transaction. Decide whether sensitive CSV exports require an audit event before release of the file. Any database implementation requires separate approval.
+- Define idempotent invitation reconciliation and an audit event for completed or partial provisioning. The Auth email and profile write are separate operations. Avoid automatic destructive compensation.
+
+### Next scoped task: staff access update
+
+Require a confirmed return row and constrain the final update by the observed target role and version. Treat a missing or stale row as a conflict, skip audit and preserve the protection for Owner and Customer accounts. On a confirmed write, keep success semantics if the audit fails and surface a safe warning. Cover forbidden callers, protected targets, a stale or missing row, and committed success during a mocked audit failure. Source-only scope follows approval. Catalogue concurrency across role deletion, invitations and assignment remains a separate task.
+
+## Historical authorization audit
+
 Audit date: 2026-11-15. Verified source only; no live policy or action replay. All guards load current profile state from the database rather than trusting portal selection or user-editable metadata.
 
 ## Roles, sessions and routes

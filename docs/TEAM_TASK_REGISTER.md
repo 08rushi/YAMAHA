@@ -12,7 +12,8 @@
 | EX-06 | Testing | Run read-only Owner/wrong-role checks with existing authorized sessions. | Next. Record missing role or data cases without adding fixtures. |
 | EX-03 to EX-05 and EX-07 to EX-09 | Testing | Verify customer permissions, activity and appointment workflows. | Existing sessions/read paths first. Fixture accounts and production writes require separate approval. |
 | EX-10 and EX-12 | Team Lead | Record showroom booking decisions and verified public claims. | Requires owner decisions or evidence. |
-| EX-13 to EX-17 and EX-19 to EX-20 | Backend | Review audit handling and verify booking, workshop and financial integrity. | Queued behind schema and business prerequisites. |
+| EX-13 | Backend | Review privileged action guards and audit failure behavior. | Source review complete. Audit policy needs a decision. Next proposed slice is staff access validation and concurrency. |
+| EX-14 to EX-17 and EX-19 to EX-20 | Backend | Verify booking, workshop and financial integrity. | Queued behind schema and business prerequisites. |
 | EX-18 and EX-21 to EX-23 | Testing | Verify abuse controls, recovery, monitoring and release acceptance. | Queued behind environment and release prerequisites. |
 
 ### Review decisions and scoped follow-ups
@@ -26,6 +27,8 @@
 - **EX-11c1 follow-up / Frontend** Published in `f0f9e54`. The saved confirmation requires a valid persisted reference. Eight focused tests, separate component response checks, TypeScript, build and diff verification passed. The server honeypot keeps its generic acknowledgement.
 - **EX-11c2 / Frontend** Published in `e93e095`. Fixture checks covered the three fallback destinations, popover closure and the verified chat handler. No live message was sent.
 - **EX-11d / Backend** Published in `0c25951`. Twelve appointment tests and a component check covered the date picker at India midnight.
+
+- **EX-13 / Backend** [Current source checkpoint](reports/codex-audit/AUTHORIZATION_MATRIX.md#ex-13-current-source-checkpoint) records Owner and staff authorization, audit gaps and pending policy decisions. The 78 focused unit and mocked-action tests passed. The proposed next change confirms the Owner staff-access update before auditing and preserves the committed result if audit fails.
 
 See the [execution queue](reports/codex-audit/PROJECT_ROADMAP.md#execution-queue) for exit checks and the [current-branch workflow](TEAM_WORKING_RULEBOOK.md#current-branch-delivery-workflow) for review and publication.
 
