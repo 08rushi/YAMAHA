@@ -109,6 +109,7 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ isOpen, onClose }) => {
               <span className={styles.colHeading}>Services & Ownership</span>
               <ul className={styles.menuList}>
                 {[
+                  { name: 'Showroom Request', link: '/request' },
                   { name: 'Book Yamaha Service', link: '/services' },
                   { name: 'Vehicle Financing Enquiry', link: '/#finance' },
                   { name: 'Accessories & Riding Gear', link: '/accessories' },
