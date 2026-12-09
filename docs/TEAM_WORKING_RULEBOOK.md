@@ -10,7 +10,7 @@
 
 ## Current-branch delivery workflow
 
-This workflow applies in `D:/Project/YAMAHA` on `feature/YAMAHA/chatGpt`. Sections 1?14 govern separate-workspace integration into `YAMAHA/PreDevelop`. On the current feature branch, the Team Lead approves and publishes each finished task directly to its matching upstream.
+This workflow applies in `D:/Project/YAMAHA` on `feature/YAMAHA/chatGpt`. Sections 1 to 14 govern separate-workspace integration into `YAMAHA/PreDevelop`. On the current feature branch, the Team Lead approves and publishes each finished task directly to its matching upstream.
 
 | Role | Responsibility |
 |---|---|

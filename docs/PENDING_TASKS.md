@@ -1,6 +1,6 @@
 # Yamaha Dealer Management System — Pending Tasks
 
-**Last reviewed:** 2026-12-09 (BE-02 rollback proof; other entries retain earlier review dates)
+**Last reviewed:** 2026-12-09 (execution queue and backend status refreshed)
 **Workspace reference:** C:\Core\YAMAHA(chatGpt)
 **Branch observed:** feature/YAMAHA/chatGpt
 **Purpose:** Central execution-oriented list of unfinished work, decisions and release-readiness activities.
@@ -16,22 +16,24 @@
 - **Ready for review:** Draft or implementation exists but requires validation.
 - **Completed:** Acceptance check passed and evidence recorded.
 
+Start with the [current execution queue](reports/codex-audit/PROJECT_ROADMAP.md#execution-queue) for task order and exit checks. The IDs below remain references for related work.
+
 ## 1. Immediate priorities — backend correctness and security
 
 | ID | Priority | Task | Status | Dependency |
 |---|---|---|---|---|
-| BE-01 | Critical | Validate the draft service-appointment relationship migration against a disposable local/test Supabase database. | Ready for review | Disposable database/environment |
+| BE-01 | Critical | Rehearse the applied forward customer relationship migrations on a disposable database. | Ready for review | EX-02 and disposable database. The superseded draft remains archived. |
 | BE-02 | Critical | Prove a failed customer-record insert leaves no appointment in the deployed customer request RPC. | Completed | December 9 rollback-only main-DB test; see Owner roadmap OWN-02. |
 | BE-03 | High | Add tests that exercise the actual production customer service-request server action and/or deployed RPC, rather than only reimplementing validation behavior in tests. | Pending | Test strategy and safe test environment |
 | BE-04 | High | Review and verify authorization boundaries for customer, staff and owner server actions, including negative tests for unauthorized access. | Pending | Current action-by-action code review |
-| BE-05 | High | Review customer-owned appointment and customer-record access after the relational migration is validated; ensure RLS and grants remain least-privilege. | Blocked | BE-01 |
-| BE-06 | High | Align staff/owner appointment date validation with the customer/RPC Asia/Kolkata date rule and test behavior around India midnight. | Pending | Code review; confirm expected timezone policy |
+| BE-05 | High | Verify customer-owned appointment and customer-record reads with real sessions. | Ready for runtime verification | EX-05. Relationship migration and active-customer policy are applied. |
+| BE-06 | High | Verify staff and Owner date validation at India midnight. | Implemented, verify in runtime | Shared India-time date validation exists. Exercise boundary cases in staging. |
 | BE-07 | Medium | Add safe user-facing mapping for known RPC validation errors while keeping unexpected database errors generic and never exposing raw PostgREST/SQL messages. | Deferred | Confirm approved user-facing messages |
-| BE-08 | Medium | Review the draft migration source default/backfill semantics so historical appointments are not inaccurately classified. | Ready for review | Inspect actual live data and owner decision |
+| BE-08 | Medium | Preserve unknown source and ownership on legacy appointments. | Completed for the applied migration | Six legacy appointments retained null customer and source. |
 | BE-09 | Critical | Review and reduce staff/owner dependence on service-role database access; prefer user-scoped clients with least-privilege RLS or narrowly scoped RPCs where practical. | Pending | Action-by-action authorization review; no production policy changes without approval |
-| BE-10 | High | Fix audit-event handling so Supabase insert errors are detected and handled without leaking sensitive details. | Pending | Inspect staff and owner audit helpers; define failure policy |
-| BE-11 | High | Define and enforce an appointment status-transition state machine for staff and owner actions. | Pending | Confirm permitted transitions and role permissions first |
-| BE-12 | High | Add server-side rate limiting or an approved equivalent abuse-control strategy to public enquiry submission. | Pending | Review deployment/runtime constraints; honeypot alone is insufficient |
+| BE-10 | High | Define which mutations require an atomic audit write and verify failure behavior. | Partially implemented | Central audit error detection exists. See EX-13. |
+| BE-11 | High | Verify existing appointment transition checks against approved policy and concurrent writes. | Partially implemented | Transition rules exist. See EX-10 and EX-15. |
+| BE-12 | High | Validate and, if necessary, strengthen public enquiry rate limiting for the deployment topology. | Partially implemented | In-memory limiting exists. See EX-18. |
 | BE-13 | High | Add meaningful tests for actual server actions, role authorization, audit failure handling and public enquiry abuse controls. | Pending | Must exercise production code in a safe test environment |
 
 ## 2. Business-rule decisions
@@ -50,7 +52,7 @@
 | ID | Priority | Task | Status | Notes |
 |---|---|---|---|---|
 | WF-01 | High | Validate the complete customer service-request lifecycle from authenticated submission through staff visibility and customer history. | In progress | Atomic request RPC exists; verify end-to-end behavior and relational links. |
-| WF-02 | High | Confirm how a customer service appointment maps to its customer record and, where applicable, a workshop job card. | Ready for review | Draft migration proposes relational links; job-card relationship requires verification/design. |
+| WF-02 | High | Verify a linked customer appointment can become a workshop job and customer-visible history. | Partially implemented | Appointment-to-record links are applied. Workshop linkage depends on EX-14 and EX-16. |
 | WF-03 | High | Review staff/service-advisor appointment and job-card workflows against the intended operating process. | Pending | Verify permitted status transitions and server-side checks. |
 | WF-04 | High | Review owner workflows for enquiry/customer/service visibility and ensure displayed metrics are based on real persisted data. | Pending | Separate mock/placeholder figures from verified database values. |
 | WF-05 | Medium | Define and implement enquiry persistence/routing for public test-ride, finance, vehicle, service, spare-parts and accessories forms where not already connected. | Pending | Audit each form individually; do not assume demo confirmation means a lead was saved or sent. |
@@ -107,17 +109,9 @@
 - [ ] Run git diff --check.
 - [ ] Review the complete diff and confirm unrelated user changes remain untouched.
 
-## 8. Recommended execution order
+## 8. Execution order
 
-1. Resolve access to a disposable database; validate the draft migration and real rollback test (BE-01, BE-02).
-2. Finalize slot/timezone policy and review schema/backfill semantics (BR-01, BR-02, BE-06, BE-08).
-3. Complete production-action/RPC and authorization tests (BE-03, BE-04, BE-05).
-4. Validate customer, staff and owner service workflows end-to-end (WF-01 to WF-04).
-5. Resolve the highest-risk action/security findings: service-role/RLS boundaries, audit error handling, appointment status transitions and public enquiry abuse controls (BE-09 to BE-12).
-6. Create the Antigravity-to-backend integration map and data contracts (INT-01, INT-02).
-7. Integrate UI incrementally and replace mock auth/data safely (INT-03, INT-04, INT-06).
-8. Verify public business data and form behavior (BR-03 to BR-06, PUB-01 to PUB-07).
-9. Complete operational/release readiness (OPS-01 to OPS-10).
+Follow the [master execution queue](reports/codex-audit/PROJECT_ROADMAP.md#execution-queue). Staging setup and migration comparison are first. Public entry-point review can proceed in parallel.
 
 ## 9. Working rules for this task list
 
