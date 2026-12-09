@@ -50,7 +50,7 @@ function actionForm() {
 async function harness() {
   const state = {};
   const context = vm.createContext({
-    FormData, Error, console: { error() {}, warn() {} },
+    FormData, Error, console: { error(...args) { state.errorLogs.push(args); }, warn() {} },
     process: { env: { NEXT_PUBLIC_SUPABASE_URL: 'https://offline.invalid', SUPABASE_SERVICE_ROLE_KEY: 'offline-test-value' } },
     fetch() { throw new Error('Network forbidden in authorization tests'); },
   });
@@ -60,7 +60,7 @@ async function harness() {
       role, active: true, user: role !== null, profileExists: true, roleExists: true,
       isSystem: undefined, permissions: undefined,
       privilegedClients: 0, writes: [], rpcs: [], invalidations: [], ownerMutation: undefined, ownerReport: undefined, audits: [], ownerReads: [],
-      invitationSteps: undefined,
+      invitationSteps: undefined, errorLogs: [],
       updateResult: { data: { id: 'customer-a' }, error: null },
       ...options,
     });
@@ -260,6 +260,13 @@ export async function runAuthorizationCases() {
     assert.equal(result.error, 'The invitation was created, but staff access setup did not complete. Ask the system administrator to review this account before sending another invitation.');
     assert.equal(result.message, undefined);
     assert.deepEqual(h.state.invitationSteps, ['create invitation', 'set up staff profile']);
+    assert.match(result.referenceId, /^ERR-[A-HJ-NP-Z2-9]{8}$/);
+    assert.equal(h.state.errorLogs.length, 1);
+    const [event, details] = h.state.errorLogs[0];
+    assert.equal(event, 'ACTION_FAILED');
+    assert.equal(details.referenceId, result.referenceId);
+    assert.equal(details.action, 'auth.staff_invitation.profile_setup');
+    assert.deepEqual(Object.keys(details).sort(), ['action', 'referenceId']);
   });
   await check('Owner report: CSV uses CRLF between rows and preserves embedded punctuation', async () => {
     h.reset('owner', { ownerReport: {

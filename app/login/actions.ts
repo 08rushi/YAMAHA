@@ -3,10 +3,11 @@
 import { createClient } from '@supabase/supabase-js';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
+import { createReferenceId } from '@/lib/actions/action-result';
 import { createSupabaseServerClient, isSupabaseConfigured } from '@/lib/supabase/server';
 import { dashboardPathForRole, getAuthenticatedProfile, type AccountRole } from '@/lib/auth/authorization';
 
-export interface AuthActionState { error?: string; message?: string; }
+export interface AuthActionState { error?: string; message?: string; referenceId?: string; }
 const genericSignInError = 'Unable to sign in with those details. Check your email and password, and ensure your account is active.';
 
 const authUnavailableError = 'Sign-in is temporarily unavailable because the authentication service cannot be reached. Please try again later or contact the showroom.';
@@ -138,7 +139,14 @@ if (error || !data.user) {
   const { error: profileError } = await admin.from('user_profiles').upsert({
     id: data.user.id, email: data.user.email ?? email, full_name: fullName, role, is_active: true,
   }, { onConflict: 'id' });
-  if (profileError) return { error: 'The invitation was created, but staff access setup did not complete. Ask the system administrator to review this account before sending another invitation.' };
+  if (profileError) {
+    const referenceId = createReferenceId();
+    console.error('ACTION_FAILED', { action: 'auth.staff_invitation.profile_setup', referenceId });
+    return {
+      error: 'The invitation was created, but staff access setup did not complete. Ask the system administrator to review this account before sending another invitation.',
+      referenceId,
+    };
+  }
   revalidatePath('/dashboard/owner');
   return { message: `Invitation sent to ${email} with the ${roleDefinition.label} role.` };
 }
