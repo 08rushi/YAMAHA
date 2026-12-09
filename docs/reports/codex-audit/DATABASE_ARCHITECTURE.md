@@ -29,6 +29,23 @@ All six appointments would copy nonempty notes into the job complaint. None had 
 
 Before rehearsal, decide whether existing notes should be copied and confirm the intended status mapping for new appointments. The insert trigger preserves only cancelled status and queues all other new appointments. Later appointment status changes do not synchronize job cards. Rehearse the appointment trigger and backfill with the customer request RPC, including one job per appointment and rollback on failure. No job cards, roles or schema were changed by the preview.
 
+## EX-14 workshop cutover decisions
+
+On 2026-12-10, the project owner approved a generic complaint for the six existing appointments in the production preview. Keep the original notes on the appointments. The owner also approved one initial status mapping for both backfill and new appointment inserts.
+
+| Appointment status | Initial job status |
+|---|---|
+| Requested or confirmed | Queued |
+| In progress | In progress |
+| Completed | Completed |
+| Cancelled | Cancelled |
+
+The current migration source still copies nonempty notes during both backfill and the insert trigger. Appointment notes can contain customer intake text or later advisor and Owner notes. The mechanics' dashboard displays complaints on open unassigned jobs before claim. The existing advisor job creation action creates a separate job and provides no complaint review flow for an existing linked job.
+
+The approved backfill should use a nonempty generic complaint such as `Service details pending advisor review`. The new-job trigger should use the approved initial status mapping. Copying notes on future inserts and enabling advisor edits to a linked complaint remain separate decisions. An initial status mapping does not define synchronization of later changes.
+
+Rehearsal should verify generic complaints without changing source notes, both paths for each appointment status, and one job per appointment. The existing customer request must retain its rollback behavior when the trigger fails. This checkpoint records decisions only. The migration files and production database were not changed.
+
 ## Historical local schema audit
 
 Audit date: 2026-11-15. This describes the cumulative **local migration design**, not the current deployed schema. No database query, migration, seed or rollback script was executed. Historical observations of nine production tables/four policies/two definer functions must not be generalized to the seven additional operational tables.
