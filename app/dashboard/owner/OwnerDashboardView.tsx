@@ -41,7 +41,35 @@ export default function OwnerDashboardView(p:Props){
  const today=todayInIST(),newLeads=p.leads.filter(x=>x.status==='new').length,available=p.inventory.filter(x=>x.status==='available').reduce((n,x)=>n+x.quantity,0),upcoming=p.appointments.filter(x=>x.service_date>=today&&!['completed','cancelled'].includes(x.status)).length,published=p.articles.filter(x=>x.status==='published').length;
  const filteredLeads=useMemo(()=>p.leads.filter(x=>[x.customer_name,x.email,x.phone,x.interest,x.status].some(v=>(v??'').toLowerCase().includes(query.toLowerCase()))),[p.leads,query]);
  const filteredInventory=useMemo(()=>p.inventory.filter(x=>[x.model,x.variant,x.color,x.stock_code,x.status].some(v=>(v??'').toLowerCase().includes(query.toLowerCase()))),[p.inventory,query]);
- async function exportReport(){setPending(true);setReportState({});try{const r=await exportOwnerReportAction();if(r.error){setReportState({error:r.error,referenceId:r.referenceId,code:r.code});return;}const blob=new Blob([r.csv??''],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='yamaha-dms-owner-report-'+today+'.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);setReportState({message:'CSV report downloaded.'});}catch{setReportState({error:'Export could not be completed.'});}finally{setPending(false);}}
+ async function exportReport() {
+  setPending(true);
+  setReportState({});
+  try {
+   const result = await exportOwnerReportAction();
+   if (result.error) {
+    setReportState({error:result.error,referenceId:result.referenceId,code:result.code});
+    return;
+   }
+   if (typeof result.csv !== 'string' || !result.csv.trim()) {
+    setReportState({error:'Export could not be completed.'});
+    return;
+   }
+   const blob = new Blob([result.csv], {type:'text/csv;charset=utf-8;'});
+   const url = URL.createObjectURL(blob);
+   const link = document.createElement('a');
+   link.href = url;
+   link.download = 'yamaha-dms-owner-report-'+today+'.csv';
+   document.body.appendChild(link);
+   link.click();
+   link.remove();
+   URL.revokeObjectURL(url);
+   setReportState({message:'CSV report downloaded.'});
+  } catch {
+   setReportState({error:'Export could not be completed.'});
+  } finally {
+   setPending(false);
+  }
+ }
  const goto=(id:Section)=>{setModal(null);setSection(id);setQuery('');};
  return <main className={styles.ownerMain}><a className={styles.skipLink} href="#owner-main-content">Skip to dashboard content</a><div className={styles.appShell}>
  <aside className={styles.sidebar} aria-label="Owner dashboard"><a className={styles.brand} href="/"><span className={styles.brandMark} aria-hidden="true">Y</span><span><strong>YAMAHA DMS</strong><small>Owner workspace</small></span></a><nav className={styles.sideNav} aria-label="Owner sections"><p className={styles.navCaption}>MANAGEMENT</p>{nav.map(n=><button key={n.id} type="button" className={section===n.id?styles.navActive:styles.navButton} onClick={()=>goto(n.id)} aria-current={section===n.id?'page':undefined}><span className={styles.navGlyph} aria-hidden="true">{n.glyph}</span>{n.label}</button>)}</nav><div className={styles.sidebarBottom}><span className={styles.secureDot}/>Protected owner access<form action={signOutAction}><button type="submit" className={styles.signOutButton}>Sign out</button></form><a href="/">← Public showroom</a></div></aside>
