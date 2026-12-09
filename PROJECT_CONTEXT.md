@@ -150,7 +150,7 @@ Do not add integrations, paid services, business rules or production database ch
 
 ### Deployment direction
 - Vercel is the intended hosting direction for the Next.js application.
-- Supabase is the intended managed database/auth platform.
+- The main Yamaha Supabase project is the sole hosted database. The former staging project is historical and unused. Follow the [environment guide](docs/ENVIRONMENT_CONFIGURATION.md) and [active execution queue](docs/reports/codex-audit/PROJECT_ROADMAP.md#execution-queue).
 - Deployment, environment configuration, domain, production migrations, backups and monitoring require explicit release planning and verification.
 
 ## 6. Data Model & Core Domain Concepts
@@ -188,7 +188,7 @@ Do not mix this Yamaha schema with unrelated projects or schemas.
 2. **Supabase integration**
    - Supabase client/server integration is present.
    - Connected live Supabase project reference: ckbqnhgvdbakwdpveepe.
-   - Treat this as a live environment. Use read-only inspection by default.
+   - Use read-only production inspection by default. The December 9 [metadata baseline](docs/reports/codex-audit/PROJECT_ROADMAP.md#production-database-baseline) records nine applied migrations, ten RLS-enabled public tables and the deployed customer links. Operational tables remain absent. Historical migration equivalence and live rate-limit object provenance remain open.
 
 3. **Atomic customer service-request submission**
    - A deployed PostgreSQL RPC named public.submit_customer_service_request(...) exists.
@@ -309,7 +309,7 @@ Rules:
 - Treat the connected Supabase project as live/production unless explicitly confirmed otherwise.
 - Default to read-only database inspection.
 - Never apply migrations, run DDL/DML, alter RLS policies/grants, delete records or change auth settings without explicit approval for the exact operation and target environment.
-- Test migrations and rollback scripts on a disposable local/test database first.
+- Rehearse migrations, rollback scripts and restore on an approved disposable local environment. Leave execution open if that environment is unavailable.
 - Do not create Supabase branches or paid resources without discussing cost and receiving approval.
 - Keep SUPABASE_SERVICE_ROLE_KEY server-only. Never put it in a client component or a NEXT_PUBLIC variable.
 - Keep RLS enabled where intended and use least-privilege policies/grants.

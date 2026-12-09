@@ -1,6 +1,6 @@
 # Environment Configuration: Local, Staging, Production
 
-**Status:** Prepared 2026-11-06 by Guest. Contains no credentials. Staging keys have not been supplied.
+**Current decision (2026-12-09):** The main Yamaha Supabase project is the sole hosted database. The staging project and deployment instructions below are historical references. The existing startup guard and configuration remain as documented.
 **Do not** put real keys in this file, in `.env.example`, or in any commit.
 
 ## 1. Projects
@@ -8,8 +8,10 @@
 | Environment | Supabase project | Reference | URL |
 |---|---|---|---|
 | Local development | production (`yamaha-dealership`) | `ckbqnhgvdbakwdpveepe` | `https://ckbqnhgvdbakwdpveepe.supabase.co` |
-| Deployed staging | staging | `yfojteobttzdctkcetow` | `https://yfojteobttzdctkcetow.supabase.co` |
+| Historical staging (unused) | staging | `yfojteobttzdctkcetow` | `https://yfojteobttzdctkcetow.supabase.co` |
 | Production | production (`yamaha-dealership`) | `ckbqnhgvdbakwdpveepe` | `https://ckbqnhgvdbakwdpveepe.supabase.co` |
+
+Use existing authorized sessions and read-only metadata for production checks. Account creation, test submissions, Auth setting changes and database mutations require approval for the exact operation. Migration and restore rehearsals use an approved disposable local environment.
 
 ## 2. Variables the application reads
 
@@ -42,7 +44,7 @@ NEXT_PUBLIC_APP_ENV=production
 ```
 This is the deliberate operating configuration: local development in every workspace uses the live `yamaha-dealership` project. Any create, update, delete, signup, invitation, or workflow action performed locally may change production data immediately. Keep `.env.local` gitignored and never commit or expose the service-role key.
 
-### 3.2 Deployed staging, connected to staging
+### 3.2 Historical staging configuration
 Set in the hosting provider's environment settings (not a file), scoped to the staging deployment only.
 
 ```
@@ -117,7 +119,7 @@ Local Supabase stacks and other hosted projects are **not** accepted for `stagin
 - `next start` (self-hosted or a local production run) checks again at startup against the real process environment.
 - The correct production configuration still builds: `NEXT_PUBLIC_APP_ENV=production` with the production URL passes (verified by a real `next build`).
 - An unconfigured build (no marker, no URL), which is what the verification build in `AGENTS.md` does, still passes.
-- **Behavior change:** local workspaces now set `NEXT_PUBLIC_APP_ENV=production` and use the production URL. The development guard explicitly permits this target, and build/start validation confirms that the marker and URL match.
+- The hosted production scope requires `NEXT_PUBLIC_APP_ENV=production` paired with the main URL. The development guard ignores the marker. A local presence-only check found the main URL configured and the marker absent. A local build/start with that URL must satisfy the matrix above.
 - Error messages name the environment variables but never print the URL, a project reference or a key.
 
 ### 5.4 Limits
@@ -126,13 +128,13 @@ Local Supabase stacks and other hosted projects are **not** accepted for `stagin
 - It does not check `NEXT_PUBLIC_SITE_URL`.
 
 ## 6. Hosting checklist (Vercel or similar)
-1. Production scope: production URL, keys, site URL and `NEXT_PUBLIC_APP_ENV=production` only.
-2. Staging or Preview scope: staging URL, keys, site URL and `NEXT_PUBLIC_APP_ENV=staging` only.
-3. Never copy the production service-role key into any other scope or into a local file.
-4. After changing any `NEXT_PUBLIC_*` value, redeploy so it is rebuilt.
-5. Register each deployed origin in the matching Supabase Auth settings.
+1. Configure only the Production hosting scope for the main database. Set the matching URL and keys, production site URL and `NEXT_PUBLIC_APP_ENV=production`.
+2. Leave hosted previews unconfigured for public-page checks. A preview run in a local workspace can use an approved disposable Supabase instance with the `local` marker. The former hosted staging setup is historical.
+3. Keep the production service-role key in the Production hosting scope.
+4. After changing a `NEXT_PUBLIC_*` value, redeploy so the build includes it.
+5. Verify the production origin in the main project's Auth Site URL and callback allowlist. Auth changes require separate approval.
 
 ## 7. Open items
-- Staging publishable key and service-role key: **not supplied**.
-- Staging deployment origin and production origin: **not known**.
-- Supabase Auth Site URL and redirect list for both projects: **not verified**.
+- Hosted Production settings and the production site origin still need verification.
+- Confirm that the hosted publishable and service-role keys match the main project without exposing key values.
+- Verify the main project's Auth Site URL and callback allowlist, then verify existing authorized sessions where available.

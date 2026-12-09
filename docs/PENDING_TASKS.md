@@ -1,6 +1,6 @@
 # Yamaha Dealer Management System — Pending Tasks
 
-**Last reviewed:** 2026-12-09 (execution queue and backend status refreshed)
+**Last reviewed:** 2026-12-09 (single hosted production target and verification gates)
 **Workspace reference:** C:\Core\YAMAHA(chatGpt)
 **Branch observed:** feature/YAMAHA/chatGpt
 **Purpose:** Central execution-oriented list of unfinished work, decisions and release-readiness activities.
@@ -27,7 +27,7 @@ Start with the [current execution queue](reports/codex-audit/PROJECT_ROADMAP.md#
 | BE-03 | High | Add tests that exercise the actual production customer service-request server action and/or deployed RPC, rather than only reimplementing validation behavior in tests. | Pending | Test strategy and safe test environment |
 | BE-04 | High | Review and verify authorization boundaries for customer, staff and owner server actions, including negative tests for unauthorized access. | Pending | Current action-by-action code review |
 | BE-05 | High | Verify customer-owned appointment and customer-record reads with real sessions. | Ready for runtime verification | EX-05. Relationship migration and active-customer policy are applied. |
-| BE-06 | High | Verify staff and Owner date validation at India midnight. | Implemented, verify in runtime | Shared India-time date validation exists. Exercise boundary cases in staging. |
+| BE-06 | High | Verify staff and Owner date validation at India midnight. | Implemented, verify in runtime | Shared India-time date validation exists. Exercise boundary cases offline and in approved runtime checks. |
 | BE-07 | Medium | Add safe user-facing mapping for known RPC validation errors while keeping unexpected database errors generic and never exposing raw PostgREST/SQL messages. | Deferred | Confirm approved user-facing messages |
 | BE-08 | Medium | Preserve unknown source and ownership on legacy appointments. | Completed for the applied migration | Six legacy appointments retained null customer and source. |
 | BE-09 | Critical | Review and reduce staff/owner dependence on service-role database access; prefer user-scoped clients with least-privilege RLS or narrowly scoped RPCs where practical. | Pending | Action-by-action authorization review; no production policy changes without approval |
@@ -111,7 +111,7 @@ Start with the [current execution queue](reports/codex-audit/PROJECT_ROADMAP.md#
 
 ## 8. Execution order
 
-Follow the [master execution queue](reports/codex-audit/PROJECT_ROADMAP.md#execution-queue). Staging setup and migration comparison are first. Public entry-point review can proceed in parallel.
+Follow the [master execution queue](reports/codex-audit/PROJECT_ROADMAP.md#execution-queue). Production metadata inventory is complete. Existing-session Auth and role checks and source authorization review are next. Production writes need separate approval, and migration and restore rehearsals remain open until a disposable local target is available.
 
 ## 9. Working rules for this task list
 

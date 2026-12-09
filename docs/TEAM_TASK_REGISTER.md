@@ -6,21 +6,24 @@
 
 | Roadmap ID | Owner | Scoped work | State and next dependency |
 |---|---|---|---|
-| EX-01 | Testing | Verify staging configuration and Auth callback readiness. | Offline configuration and action suite passed 103 tests. Runtime acceptance needs a reachable staging app, matching keys and configured Auth redirects. |
-| EX-02 | Backend | Reconcile migration history and schema with the local SQL inventory. | Ten local migrations inventoried. Staging comparison needs approved read-only metadata access or a verified export. |
-| EX-11 | Frontend | Trace public enquiry entry points, disclosures and persistence paths. | Source review and public UI fixes complete. Runtime lead routing and staff visibility need approved staging. |
-| EX-03 to EX-09 | Testing | Verify fixtures, customer and Owner permissions, activity and appointment workflows. | Queued behind the roadmap dependencies. |
+| EX-01 | Testing | Check production project pairing and Auth callback origins without configuration changes. | Next. Offline configuration and action suite passed 103 tests. Use existing authorized sessions for runtime checks. |
+| EX-02 | Backend | Record production migration and schema metadata. | Inventory complete. Nine applied versions and ten RLS-enabled public tables. SQL equivalence and rehearsal remain open. |
+| EX-11 | Frontend | Trace public enquiry entry points, disclosures and persistence paths. | Source review and UI fixes complete. Use existing evidence for routing where possible. New lead submissions require separate approval. |
+| EX-06 | Testing | Run read-only Owner/wrong-role checks with existing authorized sessions. | Next. Record missing role or data cases without adding fixtures. |
+| EX-03 to EX-05 and EX-07 to EX-09 | Testing | Verify customer permissions, activity and appointment workflows. | Existing sessions/read paths first. Fixture accounts and production writes require separate approval. |
 | EX-10 and EX-12 | Team Lead | Record showroom booking decisions and verified public claims. | Requires owner decisions or evidence. |
 | EX-13 to EX-17 and EX-19 to EX-20 | Backend | Review audit handling and verify booking, workshop and financial integrity. | Queued behind schema and business prerequisites. |
 | EX-18 and EX-21 to EX-23 | Testing | Verify abuse controls, recovery, monitoring and release acceptance. | Queued behind environment and release prerequisites. |
 
 ### Review decisions and scoped follow-ups
 
-- **EX-01 and EX-02** Partial evidence accepted. Runtime staging checks and migration comparison remain open.
+- **EX-01 and EX-02** Production is the sole hosted database. The [production inventory](reports/codex-audit/PROJECT_ROADMAP.md#production-database-baseline) is complete. Auth readiness, historical SQL equivalence, and disposable rehearsal remain open.
+- **EX-01** A local presence-only check found the main project URL and a configured site-origin value. Browser key pairing, hosted settings and existing-session checks remain unverified. The local service-role key and environment marker were absent at that check.
 - **EX-11** Source evidence accepted. The desktop Request link opens the persisted lead form. Catalogue, finance, workshop, parts and accessories previews use local UI state. No customer request was submitted during review.
 - **EX-11a / Frontend** Published in `0493e20`. Touch and keyboard reached the request form and closed the drawer at 390 px.
 - **EX-11b / Frontend** Published in `fd9638f`. Pointer and keyboard opened and closed the existing test-ride preview on Blogs and 404. The homepage callback also passed.
 - **EX-11c1 / Frontend** Published in `9cc59a6`. Mocked initial, failed and saved states confirmed the enquiry copy and reference without submitting a live lead.
+- **EX-11c1 follow-up / Frontend** Published in `f0f9e54`. The saved confirmation requires a valid persisted reference. Eight focused tests, separate component response checks, TypeScript, build and diff verification passed. The server honeypot keeps its generic acknowledgement.
 - **EX-11c2 / Frontend** Published in `e93e095`. Fixture checks covered the three fallback destinations, popover closure and the verified chat handler. No live message was sent.
 - **EX-11d / Backend** Published in `0c25951`. Twelve appointment tests and a component check covered the date picker at India midnight.
 

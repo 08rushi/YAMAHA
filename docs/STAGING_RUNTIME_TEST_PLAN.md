@@ -1,7 +1,7 @@
 # Staging Runtime Integration Test Plan
 
 **Prepared:** 2026-11-06 by Guest **Target:** staging project `yfojteobttzdctkcetow` only
-**Status:** PLAN ONLY. Nothing in this document has been executed. Do not run any step until the blockers in section 1 are cleared and you have approved the data policy in section 2.
+**Historical case inventory (2026-12-09):** The user selected a single hosted production database. The former staging target and setup steps below are inactive references. Use the [current execution queue](reports/codex-audit/PROJECT_ROADMAP.md#execution-queue) for acceptance. Existing authorized production sessions may support read-only cases. Production fixtures, mutations and Auth changes require separate approval for the exact operation and target.
 
 ## 1. Blockers (nothing below can run until these are resolved)
 
