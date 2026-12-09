@@ -138,7 +138,7 @@ if (error || !data.user) {
   const { error: profileError } = await admin.from('user_profiles').upsert({
     id: data.user.id, email: data.user.email ?? email, full_name: fullName, role, is_active: true,
   }, { onConflict: 'id' });
-  if (profileError) return { error: 'The invite was created, but staff role provisioning did not complete. Keep access closed and reconcile this account before use.' };
+  if (profileError) return { error: 'The invitation was created, but staff access setup did not complete. Ask the system administrator to review this account before sending another invitation.' };
   revalidatePath('/dashboard/owner');
   return { message: `Invitation sent to ${email} with the ${roleDefinition.label} role.` };
 }

@@ -12,7 +12,7 @@ const results = JSON.parse(execFileSync(process.execPath, [
 ], { cwd: fileURLToPath(new URL('../', import.meta.url)), encoding: 'utf8', timeout: 30000 }));
 
 test('authorization harness reports all expected case groups', () => {
-  assert.equal(results.length, 85);
+  assert.equal(results.length, 86);
   assert.equal(new Set(results.map(result => result.name)).size, results.length);
 });
 for (const result of results) {

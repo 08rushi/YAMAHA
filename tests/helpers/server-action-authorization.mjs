@@ -60,6 +60,7 @@ async function harness() {
       role, active: true, user: role !== null, profileExists: true, roleExists: true,
       isSystem: undefined, permissions: undefined,
       privilegedClients: 0, writes: [], rpcs: [], invalidations: [], ownerMutation: undefined, ownerReport: undefined, audits: [], ownerReads: [],
+      invitationSteps: undefined,
       updateResult: { data: { id: 'customer-a' }, error: null },
       ...options,
     });
@@ -152,6 +153,24 @@ async function harness() {
           return query;
         },
       };
+      if (state.invitationSteps) return {
+        auth: { admin: { async inviteUserByEmail(email) {
+          state.invitationSteps.push('create invitation');
+          return { data: { user: { id: 'invited-staff', email } }, error: null };
+        } } },
+        from(table) {
+          if (table === 'app_roles') return {
+            select() { return this; },
+            eq() { return this; },
+            async maybeSingle() { return { data: { role_key: 'mechanic', label: 'Mechanic' }, error: null }; },
+          };
+          assert.equal(table, 'user_profiles');
+          return { async upsert() {
+            state.invitationSteps.push('set up staff profile');
+            return { error: { message: 'PRIVATE_PROFILE_DETAIL' } };
+          } };
+        },
+      };
       // Other allowed controls stop at the privileged client boundary.
       throw new Error('OFFLINE_PRIVILEGED_BOUNDARY');
     } },
@@ -231,6 +250,16 @@ export async function runAuthorizationCases() {
     const data = actionForm(); data.set('email', 'staff@example.invalid'); data.set('role', 'mechanic');
     await assert.rejects(h.modules.inviteStaffAction({}, data), /OFFLINE_PRIVILEGED_BOUNDARY/);
     assert.equal(h.state.privilegedClients, 1);
+  });
+  await check('staff invitation: setup failure after creation asks the owner to review before retry', async () => {
+    h.reset('owner', { invitationSteps: [] });
+    const form = actionForm();
+    form.set('email', 'staff@example.invalid');
+    form.set('role', 'mechanic');
+    const result = await h.modules.inviteStaffAction({}, form);
+    assert.equal(result.error, 'The invitation was created, but staff access setup did not complete. Ask the system administrator to review this account before sending another invitation.');
+    assert.equal(result.message, undefined);
+    assert.deepEqual(h.state.invitationSteps, ['create invitation', 'set up staff profile']);
   });
   await check('Owner report: CSV uses CRLF between rows and preserves embedded punctuation', async () => {
     h.reset('owner', { ownerReport: {
