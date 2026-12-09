@@ -40,11 +40,11 @@ On 2026-12-10, the project owner approved a generic complaint for the six existi
 | Completed | Completed |
 | Cancelled | Cancelled |
 
-The current migration source still copies nonempty notes during both backfill and the insert trigger. Appointment notes can contain customer intake text or later advisor and Owner notes. The mechanics' dashboard displays complaints on open unassigned jobs before claim. The existing advisor job creation action creates a separate job and provides no complaint review flow for an existing linked job.
+The unapplied migration now uses a generic backfill complaint. Its insert trigger still copies nonempty notes for future appointments. Appointment notes can contain customer intake text or later advisor and Owner notes. The mechanics' dashboard displays complaints on open unassigned jobs before claim. The existing advisor job creation action creates a separate job and provides no complaint review flow for an existing linked job.
 
-The approved backfill should use a nonempty generic complaint such as `Service details pending advisor review`. The new-job trigger should use the approved initial status mapping. Copying notes on future inserts and enabling advisor edits to a linked complaint remain separate decisions. An initial status mapping does not define synchronization of later changes.
+The backfill uses the nonempty generic complaint `Service details pending advisor review`. The new-job trigger uses the approved initial status mapping. Copying notes on future inserts and enabling advisor edits to a linked complaint remain separate decisions. An initial status mapping does not define synchronization of later changes.
 
-Rehearsal should verify generic complaints without changing source notes, both paths for each appointment status, and one job per appointment. The existing customer request must retain its rollback behavior when the trigger fails. This checkpoint records decisions only. The migration files and production database were not changed.
+Rehearsal should verify generic complaints without changing source notes, both paths for each appointment status, and one job per appointment. The existing customer request must retain its rollback behavior when the trigger fails. The local migration source implements the two decisions. Source checks passed and database rehearsal remains open. Production was not changed.
 
 ## Historical local schema audit
 

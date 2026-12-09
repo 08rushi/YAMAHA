@@ -341,7 +341,12 @@ begin
     new.id, new.customer_name, new.phone, new.model,
     coalesce(nullif(new.notes, ''), 'General service request'),
     new.service_date,
-    case when new.status = 'cancelled' then 'cancelled' else 'queued' end,
+    case new.status
+      when 'cancelled' then 'cancelled'
+      when 'completed' then 'completed'
+      when 'in_progress' then 'in_progress'
+      else 'queued'
+    end,
     auth.uid()
   )
   on conflict (appointment_id) where appointment_id is not null do nothing;
@@ -364,7 +369,7 @@ insert into public.workshop_job_cards(
   appointment_id, customer_name, phone, vehicle_model, complaint, scheduled_for, status
 )
 select a.id, a.customer_name, a.phone, a.model,
-       coalesce(nullif(a.notes, ''), 'General service request'),
+       'Service details pending advisor review',
        a.service_date,
        case a.status
          when 'cancelled' then 'cancelled'
