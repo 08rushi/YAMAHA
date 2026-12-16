@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import vm from 'node:vm';
@@ -10,15 +11,15 @@ const input = {
 };
 
 async function harness() {
-  const state = { profile: null, authFailure: false, writes: [], invalidations: [], ip: '192.0.2.1' };
+  const state = { profile: null, authFailure: false, writes: [], invalidations: [], ip: '192.0.2.1', logs: [],
+    saveResult: { data: { id: '11111111-1111-4111-8111-111111111111', created_at: '2026-12-09T00:00:00Z' }, error: null } };
   const query = {
     insert(payload) { state.writes.push(payload); return query; },
     select() { return query; },
-    async single() {
-      return { data: { id: '11111111-1111-4111-8111-111111111111', created_at: '2026-12-09T00:00:00Z' }, error: null };
-    },
+    async single() { return state.saveResult; },
   };
   const stubs = {
+    'node:crypto': { randomBytes },
     '@supabase/supabase-js': { createClient() { return { from(table) { assert.equal(table, 'sales_leads'); return query; } }; } },
     'next/cache': { revalidatePath(path) { state.invalidations.push(path); } },
     'next/headers': { async headers() { return new Headers({ 'x-forwarded-for': state.ip }); } },
@@ -31,7 +32,7 @@ async function harness() {
     },
   };
   const context = vm.createContext({
-    Headers, console: { error() {}, warn() {} },
+    Headers, console: { error(...args) { state.logs.push(args); }, warn() {} },
     process: { env: { NODE_ENV: 'production', NEXT_PUBLIC_SUPABASE_URL: 'https://offline.invalid', SUPABASE_SERVICE_ROLE_KEY: 'offline-key' } },
   });
   const entry = new vm.SourceTextModule(
@@ -42,8 +43,13 @@ async function harness() {
     stripTypeScriptTypes(readFileSync(new URL('../lib/security/rateLimiter.ts', import.meta.url), 'utf8')),
     { context, identifier: '@/lib/security/rateLimiter' },
   );
+  const actionResult = new vm.SourceTextModule(
+    stripTypeScriptTypes(readFileSync(new URL('../lib/actions/action-result.ts', import.meta.url), 'utf8')),
+    { context, identifier: '@/lib/actions/action-result' },
+  );
   await entry.link((specifier) => {
     if (specifier === rateLimiter.identifier) return rateLimiter;
+    if (specifier === actionResult.identifier) return actionResult;
     assert.ok(Object.hasOwn(stubs, specifier), `Unexpected import: ${specifier}`);
     const values = stubs[specifier];
     return new vm.SyntheticModule(Object.keys(values), function () {
@@ -85,6 +91,29 @@ test('an unavailable optional Auth lookup preserves anonymous enquiry submission
   const result = await submit(input);
   assert.equal(result.success, true);
   assert.equal(Object.hasOwn(state.writes[0], 'customer_id'), false);
+});
+
+test('a database save failure returns a traceable error without logging private row data', async () => {
+  const { state, submit } = await harness();
+  state.saveResult = { data: null, error: { code: '23514', message: 'Private row contains a phone number' } };
+  const result = await submit(input);
+  assert.equal(result.success, undefined);
+  assert.match(result.referenceId, /^ERR-[A-Z2-9]{8}$/);
+  assert.equal(state.invalidations.length, 0);
+  assert.equal(state.logs.length, 1);
+  assert.equal(state.logs[0][1].referenceId, result.referenceId);
+  assert.equal(state.logs[0][1].dbCode, '23514');
+  assert.doesNotMatch(JSON.stringify([state.logs, result]), /Private row|9000000001/);
+});
+
+test('an incomplete save response never produces an enquiry reference', async () => {
+  const { state, submit } = await harness();
+  state.saveResult = { data: { id: '11111111-invalid' }, error: null };
+  const result = await submit(input);
+  assert.equal(result.reference, undefined);
+  assert.match(result.error, /could not confirm the save/);
+  assert.equal(state.invalidations.length, 0);
+  assert.equal(state.logs[0][1].action, 'public_request.confirm');
 });
 
 test('the sixth enquiry from the same IP is blocked before storage even with a different phone', async () => {

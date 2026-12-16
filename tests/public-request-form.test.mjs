@@ -75,9 +75,9 @@ test('the public enquiry form ignores an overlapping submit and allows retry aft
   assert.equal(calls.length, 1);
   await overlappingSubmit;
 
-  finishFirst({ error: 'Synthetic save failure' });
+  finishFirst({ error: 'Synthetic save failure', referenceId: 'ERR-12345678' });
   await firstSubmit;
-  assert.ok(updates.includes('Synthetic save failure'));
+  assert.ok(updates.includes('Synthetic save failure Reference ERR-12345678.'));
 
   nextResult = { success: true, reference: 'YMH-ABCDEF12' };
   await submit();

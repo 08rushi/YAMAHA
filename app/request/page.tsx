@@ -21,12 +21,13 @@ export default function RequestPage() {
   try {
    const website = String(new FormData(event.currentTarget).get('website') ?? '');
    const result = await createPublicRequestAction({type,model,name,email,phone,date,notes,website});
-   if (result?.error) {
-    setError(result.error);
+   if (result && 'error' in result && result.error) {
+    const referenceId = 'referenceId' in result ? result.referenceId : undefined;
+    setError(referenceId ? `${result.error} Reference ${referenceId}.` : result.error);
     return;
    }
-   const savedReference = result?.reference;
-   if (result?.success !== true || typeof savedReference !== 'string' ||
+   const savedReference = result && 'success' in result && result.success === true ? result.reference : undefined;
+   if (typeof savedReference !== 'string' ||
        savedReference.length !== 12 || !/^YMH-[0-9A-F]{8}$/.test(savedReference)) {
     setError(fallbackError);
     return;

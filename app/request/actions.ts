@@ -6,6 +6,7 @@ import { headers } from 'next/headers';
 import { checkRateLimit, getClientIpFromHeaders, maskIdentifier } from '@/lib/security/rateLimiter';
 import { isValidServiceDate } from '@/utils/appointmentSlots';
 import { getAuthenticatedProfile } from '@/lib/auth/authorization';
+import { unexpectedActionResult } from '@/lib/actions/action-result';
 
 export type PublicRequestInput = {
   type: 'Test Ride' | 'Service Booking' | 'Finance Consultation' | 'Spare Parts' | 'Accessories';
@@ -37,7 +38,9 @@ const allowedModels = new Set([
 ]);
 
 export async function createPublicRequestAction(input: PublicRequestInput) {
-  if (process.env.NODE_ENV === 'production' && !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !secret) {
     return { error: 'The request service is temporarily unavailable. Please try again later.' };
   }
 
@@ -95,12 +98,6 @@ export async function createPublicRequestAction(input: PublicRequestInput) {
     };
   }
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !secret) {
-    return { error: 'Request storage is not configured. Set SUPABASE_SERVICE_ROLE_KEY on the server.' };
-  }
-
   const admin = createClient(url, secret, {
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
   });
@@ -137,9 +134,12 @@ export async function createPublicRequestAction(input: PublicRequestInput) {
     .select('id,created_at')
     .single();
 
-  if (error || !data) {
-    console.error('[createPublicRequestAction] Could not persist request:', error?.message ?? 'No row returned');
-    return { error: 'We could not save your request. Please try again.' };
+  if (error) {
+    return unexpectedActionResult({ action: 'public_request.save', error });
+  }
+  if (typeof data?.id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(data.id)) {
+    const failure = unexpectedActionResult({ action: 'public_request.confirm', error: new Error('Invalid enquiry identifier') });
+    return { ...failure, error: 'We could not confirm the save. Check with the showroom before submitting again.' };
   }
 
   revalidatePath('/dashboard/owner');
