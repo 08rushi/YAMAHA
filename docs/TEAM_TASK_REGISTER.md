@@ -33,6 +33,10 @@
 
 On December 16, the locally configured publishable key received HTTP 200 from the production Supabase Auth settings endpoint. Email Auth was enabled. The local callback is `http://localhost:3000/auth/callback`, and the local environment has no service-role key. The hosted Site URL and redirect allowlist still need verification. Staff dashboard acceptance also needs an authorized session and an app environment with the server-side service-role key.
 
+### EX-05 Customer access checkpoint
+
+On December 16, read-only production checks confirmed that the appointment read policy checks ownership and active Customer status. Authenticated users have no appointment-notes read grant, and anonymous users have no customer-history read grant. The history policy checks ownership only. It lacks the active Customer check required by EX-05. Align the history policy with the appointment policy after approval, then verify active, inactive, other-customer and anonymous cases. Production had no appointments or history linked to active Customers and no inactive Customer profiles at the time of the check, so positive and inactive cases need synthetic fixtures.
+
 ### EX-06 Owner authorization checkpoint
 
 On December 16, a read-only production check confirmed that anonymous and authenticated database roles lack execute privileges on both Owner directory functions. The service role received a search result array and an empty activity result for an unmatched customer ID. All 11 local Owner action tests passed, including rejection of missing, wrong-role and inactive profiles before privileged reads. Browser route and storage checks still require authorized sessions.
