@@ -1,5 +1,11 @@
 # Testing and deployment verification status
 
+## December 16 public browser smoke check
+
+Chrome passed the public enquiry check against the local Next.js production build at 1280 px and 390 px. The form had associated labels, the date minimum loaded, choosing Service Booking with the keyboard made the date required, and Tab moved from the notes field to Submit without entering the hidden field. The mobile form fit the viewport and its submit button rendered. The Owner, staff, and Customer dashboards redirected signed-out visitors to login.
+
+The browser run did not submit any enquiries. Current signed-in Customer, Owner, and staff acceptance still requires authorized sessions.
+
 ## December 16 dependency upgrade
 
 Updated the manifest and lockfile together. The workspace versions now match the lockfile for all 20 direct dependencies. Next.js is at 16.5.2, React and React DOM at 19.3.1, Supabase JS at 2.120.1, Vite at 8.4.4, Motion at 15.0.3, and React Router DOM at 7.18.7. The Node type package uses the Node 22 line to match the verification runtime. Packages already at the selected stable version were retained.
