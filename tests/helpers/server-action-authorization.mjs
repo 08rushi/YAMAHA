@@ -60,7 +60,7 @@ async function harness() {
       role, active: true, user: role !== null, profileExists: true, roleExists: true,
       isSystem: undefined, permissions: undefined,
       privilegedClients: 0, writes: [], rpcs: [], invalidations: [], ownerMutation: undefined, ownerReport: undefined, audits: [], ownerReads: [],
-      invitationSteps: undefined, paymentRpcResult: undefined, errorLogs: [],
+      invitationSteps: undefined, paymentRpcResult: undefined, ownerReportCounts: {}, errorLogs: [],
       updateResult: { data: { id: 'customer-a' }, error: null },
       ...options,
     });
@@ -153,10 +153,14 @@ async function harness() {
         from(table) {
           assert.ok(Object.hasOwn(state.ownerReport, table), `unexpected report table: ${table}`);
           const query = {
-            select() { return query; },
+            select(_fields, options) { assert.equal(options?.count, 'exact'); return query; },
             order() { return query; },
             neq() { return query; },
-            async limit() { return { data: state.ownerReport[table], error: null }; },
+            async limit() {
+              const data = state.ownerReport[table];
+              const count = Object.hasOwn(state.ownerReportCounts, table) ? state.ownerReportCounts[table] : data.length;
+              return { data, count, error: null };
+            },
           };
           return query;
         },
@@ -616,6 +620,26 @@ export async function runAuthorizationCases() {
       '"article","Example article","Showroom News","draft","Example Author","2026-11-15",""',
       '"staff","","sample@example.invalid","mechanic","inactive","2026-11-15",""',
     ].join('\r\n'));
+  });
+  await check('Owner report: blocks an incomplete CSV when the database returns fewer rows than counted', async () => {
+    h.reset('owner', {
+      ownerReport: { sales_leads: [], vehicle_inventory: [], service_appointments: [], content_articles: [], user_profiles: [] },
+      ownerReportCounts: { service_appointments: 1 },
+    });
+    const result = await h.modules.owner.exportOwnerReportAction();
+    assert.equal(result.code, 'unavailable');
+    assert.equal(result.csv, undefined);
+    assert.match(result.error, /export limit for service appointments/);
+  });
+  await check('Owner report: blocks an unverified CSV when an exact count is missing', async () => {
+    h.reset('owner', {
+      ownerReport: { sales_leads: [], vehicle_inventory: [], service_appointments: [], content_articles: [], user_profiles: [] },
+      ownerReportCounts: { sales_leads: null },
+    });
+    const result = await h.modules.owner.exportOwnerReportAction();
+    assert.equal(result.code, 'unavailable');
+    assert.equal(result.csv, undefined);
+    assert.match(result.referenceId, /^ERR-/);
   });
   const staffTarget = { id: 'staff-a', role: 'service_advisor', updated_at: '2026-11-15T10:00:00.123456+00:00' };
   function updateStaffAccess(overrides = {}, expectedUpdatedAt = staffTarget.updated_at) {

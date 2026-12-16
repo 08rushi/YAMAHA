@@ -4,14 +4,14 @@
 
 ## Whole-project progress
 
-**41.2% complete and 58.8% remaining** across the full roadmap, including planned reporting, notifications, and AI work. This is an equal-task progress estimate. Completed tasks receive one point, partial work or work needing verification receives half, and pending or blocked tasks receive zero. The numerator is 53.5 points out of 130.
+**41.5% complete and 58.5% remaining** across the full roadmap, including planned reporting, notifications, and AI work. This is an equal-task progress estimate. Completed tasks receive one point, partial work or work needing verification receives half, and pending or blocked tasks receive zero. The numerator is 54 points out of 130.
 
 | Status | Tasks |
 |---|---:|
 | Complete | 13 |
-| Partially complete | 80 |
+| Partially complete | 81 |
 | Needs verification | 1 |
-| Pending | 35 |
+| Pending | 34 |
 | Blocked | 1 |
 
 The priority is to verify signed-in Customer, Owner, and staff workflows. The [dependency upgrade](TESTING_STATUS.md#december-16-dependency-upgrade) resolved the documented version mismatches and npm advisory findings. Booking capacity, workshop completion, audit and billing decisions, concurrent writes, hosted monitoring, restore rehearsal, and release approval remain open.
@@ -295,7 +295,7 @@ Acceptance: Reports are accurate over full datasets, performant and authorized; 
 | P11-05 | Financial analytics | P3 | Verified operations/financial data; phases 5-9 | PENDING | BUSINESS_WORKFLOWS.md section 16; owner/page.tsx:14; OwnerDashboardView.tsx:33 | Not executed for this capability; TESTING_STATUS.md | Financial analytics: Reports are accurate over full datasets, performant and authorized; pagination/aggregation verified. |
 | P11-06 | Staff performance | P3 | Verified operations/financial data; phases 5-9 | PENDING | BUSINESS_WORKFLOWS.md section 16; owner/page.tsx:14; OwnerDashboardView.tsx:33 | Not executed for this capability; TESTING_STATUS.md | Staff performance: Reports are accurate over full datasets, performant and authorized; pagination/aggregation verified. |
 | P11-07 | Operational alerts | P3 | Verified operations/financial data; phases 5-9 | PARTIALLY COMPLETED | BUSINESS_WORKFLOWS.md section 16; owner/page.tsx:14; OwnerDashboardView.tsx:33 | Not executed for this capability; TESTING_STATUS.md | Operational alerts: Reports are accurate over full datasets, performant and authorized; pagination/aggregation verified. |
-| P11-08 | Efficient server-side aggregation and pagination | P3 | Verified operations/financial data; phases 5-9 | PENDING | BUSINESS_WORKFLOWS.md section 16; owner/page.tsx:14; OwnerDashboardView.tsx:33 | Not executed for this capability; TESTING_STATUS.md | Efficient server-side aggregation and pagination: Reports are accurate over full datasets, performant and authorized; pagination/aggregation verified. |
+| P11-08 | Efficient server-side aggregation and pagination | P3 | Verified operations and financial data | PARTIALLY COMPLETED | The Owner CSV verifies exact counts for each query and refuses incomplete exports. | Local tests cover missing counts and partial database responses. | Implement and verify full-dataset reporting and paginated exports. |
 
 ## Phase 12 - AI-powered capabilities
 
