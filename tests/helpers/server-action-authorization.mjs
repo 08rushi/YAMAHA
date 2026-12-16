@@ -105,6 +105,7 @@ async function harness() {
       const query = {
         select(value) { projection = value; return query; },
         eq(key, value) { filters.push([key, value]); return query; },
+        or(value) { filters.push(['or', value]); return query; },
         update(value) { payload = value; return query; },
         async insert(value) {
           assert.equal(table, 'owner_audit_events');
@@ -215,6 +216,39 @@ export async function runAuthorizationCases() {
     try { await fn(); results.push({ name }); }
     catch (error) { results.push({ name, error: error.stack || String(error) }); }
   }
+  const claimForm = actionForm();
+  claimForm.set('id', 'lead-a');
+  const claimLead = h.modules.staff.claimSalesLeadAction;
+  const claimFilters = [['id', 'lead-a'], ['or', 'assigned_to.is.null,assigned_to.eq.customer-a']];
+
+  await check('sales lead claim: unassigned lead is claimed with an assignment predicate and audit', async () => {
+    h.reset('sales_consultant', { ownerMutation: { currentRow: { id: 'lead-a', assigned_to: null }, updatedRow: { id: 'lead-a' } } });
+    assert.equal((await claimLead({}, claimForm)).message, 'Lead assigned to you.');
+    assert.equal(h.state.writes.length, 1);
+    assert.deepEqual(h.state.writes[0].filters, claimFilters);
+    assert.equal(h.state.writes[0].payload.assigned_to, 'customer-a');
+    assert.equal(h.state.audits.length, 1);
+    assert.equal(h.state.audits[0].action, 'sales.lead_claimed');
+    assert.deepEqual(h.state.invalidations, ['/dashboard/staff']);
+  });
+
+  await check('sales lead claim: an assigned lead cannot be claimed by another consultant', async () => {
+    h.reset('sales_consultant', { ownerMutation: { currentRow: { id: 'lead-a', assigned_to: 'consultant-b' } } });
+    assert.match((await claimLead({}, claimForm)).error, /already claimed/);
+    assert.equal(h.state.writes.length, 0);
+    assert.equal(h.state.audits.length, 0);
+    assert.equal(h.state.invalidations.length, 0);
+  });
+
+  await check('sales lead claim: a concurrent assignment returns a conflict without audit', async () => {
+    h.reset('sales_consultant', { ownerMutation: { currentRow: { id: 'lead-a', assigned_to: null }, updatedRow: null } });
+    assert.match((await claimLead({}, claimForm)).error, /claimed by another consultant/);
+    assert.equal(h.state.writes.length, 1);
+    assert.deepEqual(h.state.writes[0].filters, claimFilters);
+    assert.equal(h.state.audits.length, 0);
+    assert.equal(h.state.invalidations.length, 0);
+  });
+
   for (const [role, action, auditAction, dashboard] of [
     ['owner', h.modules.owner.updateAppointmentAction, 'appointment.status_updated', '/dashboard/owner'],
     ['service_advisor', h.modules.staff.updateServiceAppointmentStatusAction, 'service.appointment_updated', '/dashboard/staff'],
