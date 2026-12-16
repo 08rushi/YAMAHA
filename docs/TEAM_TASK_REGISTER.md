@@ -43,6 +43,10 @@ The batch now includes two active Customer Auth accounts, `qa-20261216-7e91-a@ex
 
 On December 16, a read-only production check confirmed that anonymous and authenticated database roles lack execute privileges on both Owner directory functions. The service role received a search result array and an empty activity result for an unmatched customer ID. All 11 local Owner action tests passed, including rejection of missing, wrong-role and inactive profiles before privileged reads. Browser route and storage checks still require authorized sessions.
 
+### EX-08 Owner activity pagination checkpoint
+
+On December 16, the [rollback regression](../tests/integration/owner-customer-activity-pagination.sql) verified 30 activity events sharing one timestamp. The first RPC response included 25 events and a lookahead. The next page returned the remaining five without gaps or duplicates. A linked enquiry appeared only for its Customer, while an anonymous enquiry with the same email did not appear in Customer activity. Signed-in Owner pagination and application-level enquiry submission remain pending.
+
 ### Production QA fixtures
 
 On December 16, production QA batch `QA-20261216-7E91` added five unassigned website enquiries, a historical appointment and its linked workshop card, a spare part and usage records, an inactive vehicle inventory record, a finance application, an invoice with one line and two payment rows, and an unpublished article draft. The enquiries use an `example.invalid` address and a non-dialable placeholder number. The records remain available for dashboard testing.
