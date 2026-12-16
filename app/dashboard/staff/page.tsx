@@ -45,7 +45,7 @@ export default async function StaffDashboardPage() {
         return <MechanicDashboard profile={profile} jobs={jobs.data ?? []} parts={parts.data ?? []} loadError={loadMessage([jobs.error, parts.error], 'The workshop job-card workspace is not enabled yet.', 'Workshop records could not be loaded. Please try again.')} />;
       }
       if (profile.role === 'finance_manager') {
-        const applications = await admin.from('finance_applications').select('id,customer_name,phone,vehicle_model,lender_name,requested_amount,down_payment,tenure_months,status,notes,created_at').order('created_at', { ascending: false }).limit(500);
+        const applications = await admin.from('finance_applications').select('id,customer_name,phone,vehicle_model,lender_name,requested_amount,down_payment,tenure_months,status,notes,created_at,updated_at').order('created_at', { ascending: false }).limit(500);
         return <FinanceManagerDashboard profile={profile} applications={applications.data ?? []} loadError={loadMessage([applications.error], 'The finance applications workspace is not enabled yet.', 'Finance applications could not be loaded. Please try again.')} />;
       }
       const invoices = await admin.from('invoices').select('id,invoice_number,customer_name,phone,invoice_type,status,issue_date,due_date,subtotal,tax_amount,total_amount,payments(id,amount,payment_date,method,status)').order('issue_date', { ascending: false }).limit(500);

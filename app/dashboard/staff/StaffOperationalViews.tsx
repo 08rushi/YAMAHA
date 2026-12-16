@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import Link from 'next/link';
 import StaffActionForm from './StaffActionForm';
 import { signOutAction } from '@/app/login/actions';
@@ -24,7 +24,7 @@ type Profile = { id: string; email: string; full_name: string | null; role: stri
 type Vehicle = { id: string; model: string; variant: string; color: string; stock_code: string; quantity: number; indicative_price: number | null; status: string; updated_at: string };
 type Part = { id: string; part_code: string; name: string; category: string; unit_price: number; stock_quantity: number; reorder_level: number; updated_at: string };
 type Job = { id: string; customer_name: string; phone: string; vehicle_model: string; registration_number: string | null; complaint: string; diagnosis: string | null; status: string; priority: string; scheduled_for: string | null; mechanic_notes: string | null; assigned_mechanic: string | null };
-type Finance = { id: string; customer_name: string; phone: string; vehicle_model: string; lender_name: string | null; requested_amount: number; down_payment: number; tenure_months: number; status: string; notes: string | null; created_at: string };
+type Finance = { id: string; customer_name: string; phone: string; vehicle_model: string; lender_name: string | null; requested_amount: number; down_payment: number; tenure_months: number; status: string; notes: string | null; created_at: string; updated_at: string };
 type Payment = { id: string; amount: number; payment_date: string; method: string; status: string };
 type Invoice = { id: string; invoice_number: string; customer_name: string; phone: string | null; invoice_type: string; status: string; issue_date: string; due_date: string | null; subtotal: number; tax_amount: number; total_amount: number; payments: Payment[] };
 
@@ -74,8 +74,8 @@ function ConcurrencyToken({ updatedAt }: { updatedAt?: string }) {
   return updatedAt ? <input type="hidden" name="expected_updated_at" value={updatedAt} /> : null;
 }
 
-function TextArea({ label, name, required = false }: { label: string; name: string; required?: boolean }) {
-  return <label className={styles.field}><span>{label}</span><textarea name={name} rows={3} required={required} /></label>;
+function TextArea({ label, name, required = false, defaultValue }: { label: string; name: string; required?: boolean; defaultValue?: string }) {
+  return <label className={styles.field}><span>{label}</span><textarea name={name} rows={3} required={required} defaultValue={defaultValue} /></label>;
 }
 
 export function InventoryManagerDashboard({ profile, vehicles, parts, loadError }: { profile: Profile; vehicles: Vehicle[]; parts: Part[]; loadError?: string }) {
@@ -117,7 +117,7 @@ export function FinanceManagerDashboard({ profile, applications, loadError }: { 
       <Section title="New finance application" description="Record a customer finance requirement."><StaffActionForm action={createFinanceApplicationAction} submitLabel="Create application" className={styles.form}><Field label="Customer name" name="customer_name" required /><Field label="Phone" name="phone" required /><Field label="Email" name="email" type="email" /><Field label="Vehicle model" name="vehicle_model" required /><Field label="Finance partner / lender" name="lender_name" /><Field label="Requested amount (₹)" name="requested_amount" type="number" min="1" step="1000" required /><Field label="Down payment (₹)" name="down_payment" type="number" min="0" step="1000" defaultValue={0} /><Field label="Tenure (months)" name="tenure_months" type="number" min="1" defaultValue={36} /></StaffActionForm></Section>
       <Section title="Application pipeline" description="Current application status distribution."><div className={styles.pipeline}>{['new','documents_pending','submitted','under_review','approved','rejected','disbursed'].map(status => <div key={status}><span>{statusLabel(status)}</span><strong>{applications.filter(a=>a.status===status).length}</strong></div>)}</div></Section>
     </div>
-    <Section title="Finance applications" description="Update lender progress and internal follow-up notes.">{applications.length ? <div className={styles.cardList}>{applications.map(a => <article className={styles.jobCard} key={a.id}><div className={styles.jobTop}><div><h3>{a.customer_name} · {a.vehicle_model}</h3><p>{a.phone} · {a.lender_name || 'Lender not selected'}</p></div><span className={styles.status}>{statusLabel(a.status)}</span></div><div className={styles.financialLine}><span>Requested <strong>{money(a.requested_amount)}</strong></span><span>Down payment <strong>{money(a.down_payment)}</strong></span><span>Tenure <strong>{a.tenure_months} months</strong></span></div><StaffActionForm action={updateFinanceApplicationAction} submitLabel="Update application" className={styles.form}><input type="hidden" name="id" value={a.id} /><SelectField label="Application status" name="status" options={['new','documents_pending','submitted','under_review','approved','rejected','disbursed','cancelled']} defaultValue={a.status} /><TextArea label="Notes" name="notes" /></StaffActionForm></article>)}</div> : <Empty>No finance applications yet. Add a customer application to start the pipeline.</Empty>}</Section>
+    <Section title="Finance applications" description="Update lender progress and internal follow-up notes.">{applications.length ? <div className={styles.cardList}>{applications.map(a => <article className={styles.jobCard} key={a.id}><div className={styles.jobTop}><div><h3>{a.customer_name} · {a.vehicle_model}</h3><p>{a.phone} · {a.lender_name || 'Lender not selected'}</p></div><span className={styles.status}>{statusLabel(a.status)}</span></div><div className={styles.financialLine}><span>Requested <strong>{money(a.requested_amount)}</strong></span><span>Down payment <strong>{money(a.down_payment)}</strong></span><span>Tenure <strong>{a.tenure_months} months</strong></span></div><StaffActionForm action={updateFinanceApplicationAction} submitLabel="Update application" className={styles.form}><Fragment key={versionedKey(a.id, a.updated_at)}><input type="hidden" name="id" value={a.id} /><ConcurrencyToken updatedAt={a.updated_at} /><SelectField label="Application status" name="status" options={['new','documents_pending','submitted','under_review','approved','rejected','disbursed','cancelled']} defaultValue={a.status} /><TextArea label="Notes" name="notes" defaultValue={a.notes ?? ''} /></Fragment></StaffActionForm></article>)}</div> : <Empty>No finance applications yet. Add a customer application to start the pipeline.</Empty>}</Section>
   </main>;
 }
 

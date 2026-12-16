@@ -221,6 +221,49 @@ export async function runAuthorizationCases() {
   const claimLead = h.modules.staff.claimSalesLeadAction;
   const claimFilters = [['id', 'lead-a'], ['or', 'assigned_to.is.null,assigned_to.eq.customer-a']];
 
+  const financeForm = actionForm();
+  financeForm.set('id', 'finance-a');
+  financeForm.set('status', 'submitted');
+  const updateFinance = h.modules.operations.updateFinanceApplicationAction;
+  const financeFilters = [['id', 'finance-a'], ['updated_at', financeForm.get('expected_updated_at')]];
+
+  await check('finance update: uses the loaded version and preserves notes on a status-only save', async () => {
+    h.reset('finance_manager', { ownerMutation: { updatedRow: { id: 'finance-a' } } });
+    assert.equal((await updateFinance({}, financeForm)).message, 'Finance application updated.');
+    assert.deepEqual(h.state.writes[0].filters, financeFilters);
+    assert.equal(h.state.writes[0].payload.status, 'submitted');
+    assert.equal(Object.hasOwn(h.state.writes[0].payload, 'notes'), false);
+    assert.deepEqual(h.state.invalidations, ['/dashboard/staff']);
+  });
+
+  await check('finance update: a stale version returns a conflict and does not invalidate', async () => {
+    h.reset('finance_manager', { ownerMutation: { updatedRow: null } });
+    assert.equal((await updateFinance({}, financeForm)).code, 'conflict');
+    assert.deepEqual(h.state.writes[0].filters, financeFilters);
+    assert.equal(h.state.invalidations.length, 0);
+  });
+
+  await check('finance update: a missing version is rejected before writing', async () => {
+    const incomplete = new FormData();
+    incomplete.set('id', 'finance-a');
+    incomplete.set('status', 'submitted');
+    h.reset('finance_manager', { ownerMutation: {} });
+    assert.equal((await updateFinance({}, incomplete)).code, 'validation');
+    assert.equal(h.state.writes.length, 0);
+  });
+
+  await check('finance update: submitted notes can be replaced or explicitly cleared', async () => {
+    const withNotes = actionForm();
+    withNotes.set('id', 'finance-a');
+    withNotes.set('status', 'submitted');
+    for (const [input, expected] of [['  Lender called.  ', 'Lender called.'], ['', null]]) {
+      h.reset('finance_manager', { ownerMutation: { updatedRow: { id: 'finance-a' } } });
+      withNotes.set('notes', input);
+      assert.ok((await updateFinance({}, withNotes)).message);
+      assert.equal(h.state.writes[0].payload.notes, expected);
+    }
+  });
+
   await check('sales lead claim: unassigned lead is claimed with an assignment predicate and audit', async () => {
     h.reset('sales_consultant', { ownerMutation: { currentRow: { id: 'lead-a', assigned_to: null }, updatedRow: { id: 'lead-a' } } });
     assert.equal((await claimLead({}, claimForm)).message, 'Lead assigned to you.');

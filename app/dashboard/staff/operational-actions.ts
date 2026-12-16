@@ -185,12 +185,21 @@ export async function updateFinanceApplicationAction(
     const { admin } = await requireStaffAdminClient(['finance_manager']);
     const id = value(form, 'id', 60);
     const status = value(form, 'status', 30);
-    const notes = value(form, 'notes', 1500);
     if (!id || !['new','documents_pending','submitted','under_review','approved','rejected','disbursed','cancelled'].includes(status)) return { error: 'Choose a valid finance status.' };
+    const expectedUpdatedAt = form.get('expected_updated_at');
+    if (typeof expectedUpdatedAt !== 'string' || !expectedUpdatedAt.trim() || expectedUpdatedAt.length > 80) {
+      return { error: 'Refresh the finance application and try again.', code: 'validation' };
+    }
+    const notes = form.get('notes');
     const { data, error } = await admin.from('finance_applications').update({
-      status, notes: notes || null, updated_at: new Date().toISOString(),
-    }).eq('id', id).select('id').maybeSingle();
-    if (error || !data) return fail(error, 'staff.finance_application.update');
+      status,
+      ...(typeof notes === 'string' ? { notes: notes.trim().slice(0, 1500) || null } : {}),
+      updated_at: new Date().toISOString(),
+    }).eq('id', id).eq('updated_at', expectedUpdatedAt).select('id').maybeSingle();
+    if (error) return fail(error, 'staff.finance_application.update');
+    if (!data) {
+      return { error: 'This finance application changed or is no longer available. Refresh and try again.', code: 'conflict' };
+    }
     return done('Finance application updated.');
   } catch (error) { return fail(error, 'staff.finance_application.update'); }
 }
