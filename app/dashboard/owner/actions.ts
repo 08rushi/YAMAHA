@@ -263,8 +263,9 @@ export async function exportOwnerReportAction(): Promise<{ error?: string; csv?:
     for (const x of articles) rows.push(['article', x.title, x.category, x.status, x.author_name, x.created_at, x.published_at ?? '']);
     for (const x of staff) rows.push(['staff', x.full_name ?? '', x.email, x.role, x.is_active ? 'active' : 'inactive', x.created_at, '']);
     const csv = rows.map(row => row.map(value => {
-      const escaped = String(value ?? '').replace(/^[=+@\-]/, "'$&").replace(/"/g, '""');
-      return '"' + escaped + '"';
+      const cell = String(value ?? '');
+      const needsTextPrefix = /^\s*[=+@\-\uFF1D\uFF0B\uFF20\uFF0D]|^[^\S\r\n\t]*[\r\n\t]/u.test(cell);
+      return '"' + (needsTextPrefix ? "'" : '') + cell.replace(/"/g, '""') + '"';
     }).join(',')).join('\r\n');
     return { csv };
   } catch (error) {
