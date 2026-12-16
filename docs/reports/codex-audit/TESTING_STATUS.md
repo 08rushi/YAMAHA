@@ -1,6 +1,12 @@
 # Testing and deployment verification status
 
-## December 16 release build reproducibility
+## December 16 dependency upgrade
+
+Updated the manifest and lockfile together. The workspace versions now match the lockfile for all 20 direct dependencies. Next.js is at 16.5.2, React and React DOM at 19.3.1, Supabase JS at 2.120.1, Vite at 8.4.4, Motion at 15.0.3, and React Router DOM at 7.18.7. The Node type package uses the Node 22 line to match the verification runtime. Packages already at the selected stable version were retained.
+
+The full lockfile audit reported zero advisories. A clean `npm ci` in a temporary source copy preserved the lockfile and passed all 267 tests, TypeScript, and the Next.js production build. The workspace build also passed 17 HTTP smoke checks. The legacy Vite build passed with third-party `use client` warnings from Rolldown and wrote its output to a temporary directory.
+
+## December 16 pre-upgrade baseline
 
 The manifest and lockfile agree. Node 22.14.0 satisfies the declared engine requirements of the locked Windows x64 packages. Three direct dependencies differ from the installed tree used for the 267-test run and local production build:
 

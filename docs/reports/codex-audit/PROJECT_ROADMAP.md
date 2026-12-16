@@ -14,7 +14,7 @@
 | Pending | 35 |
 | Blocked | 1 |
 
-The priority is to verify a reproducible release build and signed-in Customer, Owner, and staff workflows. The [lockfile review](TESTING_STATUS.md#december-16-release-build-reproducibility) found three installed-version mismatches and three production dependency findings. Booking capacity, workshop completion, audit and billing decisions, concurrent writes, hosted monitoring, restore rehearsal, and release approval remain open.
+The priority is to verify signed-in Customer, Owner, and staff workflows. The [dependency upgrade](TESTING_STATUS.md#december-16-dependency-upgrade) resolved the documented version mismatches and npm advisory findings. Booking capacity, workshop completion, audit and billing decisions, concurrent writes, hosted monitoring, restore rehearsal, and release approval remain open.
 
 ## Current state
 
@@ -24,7 +24,7 @@ The priority is to verify a reproducible release build and signed-in Customer, O
 | Customer | Auth, profile and service portal are implemented. The relationship and active-customer read migrations are applied. The December 9 rollback-only test proved that a failed history insert leaves no appointment. Real-session isolation and the customer-to-staff status loop remain open. |
 | Owner | Search, profile and bounded activity are implemented. Production SQL verified linked activity and pagination. Earlier browser checks covered search, profile and focus restoration. Current signed-in pagination, wrong-role browser denial and enquiry submission remain open. |
 | Staff operations | Appointment and lead actions exist. Job cards, parts, finance, invoices and payments have local code. The operational migration was applied to production on December 16. Runtime workflow acceptance remains open. |
-| Verification | The December 16 audit passed 267 tests, TypeScript, a local production build and `git diff --check`. The workspace ran Next.js 16.3.0 while the manifest and lockfile specify 16.5.0. Re-run verification with the locked dependencies before release. |
+| Verification | The December 16 dependency upgrade passed 267 tests, TypeScript, a Next.js 16.5.2 production build and 17 HTTP smoke checks. The full npm lockfile audit reported zero advisories. Signed-in and hosted release checks remain open. |
 
 ## Production database baseline
 
