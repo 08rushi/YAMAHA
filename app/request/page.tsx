@@ -12,11 +12,12 @@ export default function RequestPage() {
  const [type,setType]=useState<RequestType>('Test Ride'),[model,setModel]=useState('Yamaha YZF-R15M'),[name,setName]=useState(''),[email,setEmail]=useState(''),[phone,setPhone]=useState(''),[date,setDate]=useState(''),[notes,setNotes]=useState(''),[reference,setReference]=useState(''),[error,setError]=useState(''),[pending,setPending]=useState(false);
  async function submit(event:React.FormEvent<HTMLFormElement>) {
   event.preventDefault();
+  const website = String(new FormData(event.currentTarget).get('website') ?? '');
   setError('');
   setPending(true);
   const fallbackError = 'We could not save your request right now. Please try again.';
   try {
-   const result = await createPublicRequestAction({type,model,name,email,phone,date,notes});
+   const result = await createPublicRequestAction({type,model,name,email,phone,date,notes,website});
    if (result?.error) {
     setError(result.error);
     return;
@@ -45,6 +46,6 @@ export default function RequestPage() {
  <label>Mobile number *<input value={phone} onChange={e=>setPhone(e.target.value)} required type="tel" pattern="[6-9][0-9]{9}" title="Enter a valid 10-digit Indian mobile number" placeholder="10-digit mobile number" autoComplete="tel"/></label>
  <label>Preferred date{type==='Service Booking'?' *':''}<input value={date} onChange={e=>setDate(e.target.value)} onFocus={() => setMinimumDate(getTodayInIndia())} type="date" min={minimumDate} required={type==='Service Booking'}/></label>
  <label className={styles.full}>Additional details<textarea value={notes} onChange={e=>setNotes(e.target.value)} maxLength={1000} rows={4} placeholder="Preferred time, variant, service symptoms, parts needed, or questions…"/></label>
- </div>{error&&<p className={styles.error} role="alert">{error}</p>}<button className={styles.primary} type="submit" disabled={pending}>{pending?'Submitting request…':'Submit request'} <span>→</span></button><p className={styles.small}>Showroom staff can use your contact details to follow up on this enquiry.</p></form>}
+ </div><input hidden name="website" type="text" autoComplete="off" tabIndex={-1} />{error&&<p className={styles.error} role="alert">{error}</p>}<button className={styles.primary} type="submit" disabled={pending}>{pending?'Submitting request…':'Submit request'} <span>→</span></button><p className={styles.small}>Showroom staff can use your contact details to follow up on this enquiry.</p></form>}
  <footer className={styles.footer}><Link href="/">← Back to showroom</Link><span>Showroom enquiry form</span></footer></main>;
 }
