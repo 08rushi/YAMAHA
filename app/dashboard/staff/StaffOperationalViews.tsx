@@ -6,6 +6,7 @@ import styles from './StaffOperationalViews.module.css';
 import { todayInIST } from '../istDate';
 import { statusLabel } from '../statusLabels';
 import { versionedKey } from '../versionKey';
+import { formatPaise, summarizeInvoices } from './invoiceAmounts';
 import {
   claimWorkshopJobCardAction,
   consumeJobCardPartAction,
@@ -19,7 +20,6 @@ import {
   updateVehicleStockAction,
   updateMechanicJobCardAction,
 } from './operational-actions';
-
 type Profile = { id: string; email: string; full_name: string | null; role: string };
 type Vehicle = { id: string; model: string; variant: string; color: string; stock_code: string; quantity: number; indicative_price: number | null; status: string; updated_at: string };
 type Part = { id: string; part_code: string; name: string; category: string; unit_price: number; stock_quantity: number; reorder_level: number; updated_at: string };
@@ -122,14 +122,48 @@ export function FinanceManagerDashboard({ profile, applications, loadError }: { 
 }
 
 export function AccountingManagerDashboard({ profile, invoices, loadError }: { profile: Profile; invoices: Invoice[]; loadError?: string }) {
-  const paid = invoices.reduce((sum, inv) => sum + inv.payments.filter(p=>p.status==='recorded').reduce((s,p)=>s+Number(p.amount),0), 0);
-  const billed = invoices.filter(i=>i.status!=='cancelled').reduce((s,i)=>s+Number(i.total_amount),0);
-  const outstanding = Math.max(0, billed - paid);
+  const { rows, billed, received, outstanding } = summarizeInvoices(invoices);
   return <main className={styles.page} id="operations-main" tabIndex={-1}>
     <Header profile={profile} eyebrow="Accounts / Receivables" title="Accounts & Billing" description="Issue invoices, record showroom receipts and monitor outstanding balances." />
     {loadError && <div className={styles.alert} role="alert">{loadError}</div>}
-    <div className={styles.metrics}><Metric label="Invoices issued" value={invoices.length} note="All invoice records" /><Metric label="Total billed" value={money(billed)} note="Excluding cancelled invoices" /><Metric label="Payments received" value={money(paid)} note="Recorded receipts" /><Metric label="Outstanding" value={money(outstanding)} note="Billed less recorded receipts" /></div>
+    <div className={styles.metrics}>
+      <Metric label="Invoice records" value={rows.length} note="Invoices in the register" />
+      <Metric label="Total billed" value={formatPaise(billed)} note="Excluding cancelled invoices" />
+      <Metric label="Payments received" value={formatPaise(received)} note="Recorded receipts for invoices shown" />
+      <Metric label="Outstanding" value={formatPaise(outstanding)} note="Unpaid balances on non-cancelled invoices" />
+    </div>
     <Section title="Create invoice" description="Issue a showroom invoice with one initial line item."><StaffActionForm action={createInvoiceAction} submitLabel="Create and issue invoice" className={styles.form}><div className={styles.formGrid}><Field label="Customer name" name="customer_name" required /><Field label="Phone" name="phone" /><SelectField label="Invoice type" name="invoice_type" options={['vehicle','service','parts','other']} /><Field label="Issue date" name="issue_date" type="date" required defaultValue={todayInIST()} /><Field label="Due date" name="due_date" type="date" /><Field label="Description" name="description" required /><Field label="Quantity" name="quantity" type="number" min="0.01" step="0.01" defaultValue={1} required /><Field label="Unit price (₹)" name="unit_price" type="number" min="0" step="0.01" required /><Field label="Tax rate (%)" name="tax_rate" type="number" min="0" max="100" step="0.01" defaultValue={0} /></div><TextArea label="Notes" name="notes" /></StaffActionForm></Section>
-    <Section title="Invoice register" description="Record payments against issued invoices and review balances.">{invoices.length ? <div className={styles.cardList}>{invoices.map(inv => { const received = inv.payments.filter(p=>p.status==='recorded').reduce((s,p)=>s+Number(p.amount),0); const balance = Math.max(0, Number(inv.total_amount)-received); return <article className={styles.jobCard} key={inv.id}><div className={styles.jobTop}><div><span className={styles.eyebrow}>{inv.invoice_number} · {inv.invoice_type}</span><h3>{inv.customer_name}</h3><p>{inv.phone || 'No phone'} · Issued {date(inv.issue_date)} · Due {date(inv.due_date)}</p></div><span className={styles.status}>{statusLabel(inv.status)}</span></div><div className={styles.financialLine}><span>Total <strong>{money(inv.total_amount)}</strong></span><span>Received <strong>{money(received)}</strong></span><span>Balance <strong>{money(balance)}</strong></span></div>{balance > 0 && inv.status !== 'cancelled' && <StaffActionForm paymentRequest action={recordInvoicePaymentAction} submitLabel="Record payment" className={styles.inlineForm}><input type="hidden" name="invoice_id" value={inv.id} /><Field label="Amount (₹)" name="amount" type="number" min="0.01" max={String(balance)} step="0.01" required /><Field label="Payment date" name="payment_date" type="date" defaultValue={todayInIST()} required /><SelectField label="Method" name="method" options={['upi','cash','card','bank_transfer','cheque','other']} /><Field label="Reference" name="reference" /></StaffActionForm>}</article>; })}</div> : <Empty>No invoices yet. Create an invoice to begin tracking receivables.</Empty>}</Section>
+    <Section title="Invoice register" description="Record payments against issued invoices and review balances.">
+      {rows.length ? (
+        <div className={styles.cardList}>
+          {rows.map(({ invoice, total, received, balance }) => (
+            <article className={styles.jobCard} key={invoice.id}>
+              <div className={styles.jobTop}>
+                <div>
+                  <span className={styles.eyebrow}>{invoice.invoice_number} · {invoice.invoice_type}</span>
+                  <h3>{invoice.customer_name}</h3>
+                  <p>{invoice.phone || 'No phone'} · Issued {date(invoice.issue_date)} · Due {date(invoice.due_date)}</p>
+                </div>
+                <span className={styles.status}>{statusLabel(invoice.status)}</span>
+              </div>
+              <div className={styles.financialLine}>
+                <span>Total <strong>{formatPaise(total)}</strong></span>
+                <span>Received <strong>{formatPaise(received)}</strong></span>
+                <span>Balance <strong>{formatPaise(balance)}</strong></span>
+              </div>
+              {balance > 0 && (
+                <StaffActionForm paymentRequest action={recordInvoicePaymentAction} submitLabel="Record payment" className={styles.inlineForm}>
+                  <input type="hidden" name="invoice_id" value={invoice.id} />
+                  <Field label="Amount (₹)" name="amount" type="number" min="0.01" max={(balance / 100).toFixed(2)} step="0.01" required />
+                  <Field label="Payment date" name="payment_date" type="date" defaultValue={todayInIST()} required />
+                  <SelectField label="Method" name="method" options={['upi','cash','card','bank_transfer','cheque','other']} />
+                  <Field label="Reference" name="reference" />
+                </StaffActionForm>
+              )}
+            </article>
+          ))}
+        </div>
+      ) : <Empty>No invoices yet. Create an invoice to begin tracking receivables.</Empty>}
+    </Section>
   </main>;
 }
