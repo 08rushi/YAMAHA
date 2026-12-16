@@ -18,6 +18,13 @@ function numberValue(form: FormData, key: string): number {
   const raw = value(form, key, 40);
   return raw === '' ? NaN : Number(raw);
 }
+function decimalValue(form: FormData, key: string): number {
+  const input = form.get(key);
+  const raw = typeof input === 'string' ? input.trim() : '';
+  if (raw.length > 40 || !/^(?:[0-9]+(?:\.[0-9]{0,2}0*)?|\.[0-9]{1,2}0*)$/.test(raw)) return NaN;
+  const amount = Number(raw);
+  return amount <= 9_999_999_999.99 ? amount : NaN;
+}
 function isCalendarDate(date: string): boolean {
   if (!/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(date)) return false;
   const parsed = new Date(`${date}T00:00:00.000Z`);
@@ -227,17 +234,20 @@ export async function createInvoiceAction(
     const issue_date = String(form.get('issue_date') ?? '').trim();
     const due_date = String(form.get('due_date') ?? '').trim();
     const description = value(form, 'description', 200);
-    const quantity = numberValue(form, 'quantity');
-    const unit_price = numberValue(form, 'unit_price');
-    const tax_rate = numberValue(form, 'tax_rate');
+    const quantity = decimalValue(form, 'quantity');
+    const unit_price = decimalValue(form, 'unit_price');
+    const tax_rate = decimalValue(form, 'tax_rate');
     const notes = value(form, 'notes', 1000);
     if (!isCalendarDate(issue_date)) return { error: 'Enter a valid invoice issue date.', code: 'validation' };
     if (due_date && (!isCalendarDate(due_date) || due_date < issue_date)) {
       return { error: 'Enter a valid due date on or after the issue date.', code: 'validation' };
     }
-    if (!customer_name || !['vehicle','service','parts','other'].includes(invoice_type) || !description ||
-        !Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(unit_price) || unit_price < 0 ||
-        !Number.isFinite(tax_rate) || tax_rate < 0 || tax_rate > 100) return { error: 'Enter valid invoice and line-item details.' };
+    if (!customer_name || !['vehicle','service','parts','other'].includes(invoice_type) || !description) {
+      return { error: 'Enter valid invoice and line-item details.', code: 'validation' };
+    }
+    if (!(quantity > 0) || !Number.isFinite(unit_price) || !Number.isFinite(tax_rate) || tax_rate > 100) {
+      return { error: 'Enter a positive quantity, a non-negative unit price and a tax rate from 0 to 100, with up to two decimal places.', code: 'validation' };
+    }
     const invoiceNumber = `UYA-${new Date().getFullYear()}-${Date.now().toString().slice(-6)}`;
     const { data: invoiceId, error } = await admin.rpc('create_invoice_with_item', {
       p_invoice_number: invoiceNumber, p_customer_name: customer_name, p_phone: phone,
@@ -245,7 +255,10 @@ export async function createInvoiceAction(
       p_due_date: due_date || null, p_description: description, p_quantity: quantity,
       p_unit_price: unit_price, p_tax_rate: tax_rate, p_notes: notes, p_created_by: profile.id,
     });
-    if (error) return { error: 'Invoice could not be created. Verify the invoice migration is applied and check the entered values.' };
+    if (error?.code === '22003') {
+      return { error: 'The invoice total is too large. Check the quantity, unit price and tax rate.', code: 'validation' };
+    }
+    if (error) return fail(error, 'staff.invoice.create');
     if (!isUuid(invoiceId)) {
       return { error: 'Invoice creation could not be confirmed. Review the invoice register before submitting again.', code: 'unavailable' };
     }
@@ -259,9 +272,7 @@ export async function recordInvoicePaymentAction(
   try {
     const { admin, profile } = await requireStaffAdminClient(['accounting_manager']);
     const invoice_id = value(form, 'invoice_id', 60);
-    const amountInput = form.get('amount');
-    const amountText = typeof amountInput === 'string' ? amountInput.trim() : '';
-    const amount = Number(amountText);
+    const amount = decimalValue(form, 'amount');
     const dateInput = form.get('payment_date');
     const payment_date = typeof dateInput === 'string' ? dateInput.trim() : '';
     const method = value(form, 'method', 30);
@@ -270,8 +281,7 @@ export async function recordInvoicePaymentAction(
     if (!isUuid(requestKey)) {
       return { error: 'Reload the invoice and try again.', code: 'validation' };
     }
-    if (amountText.length > 40 || !/^(?:[0-9]+(?:\.[0-9]{0,2}0*)?|\.[0-9]{1,2}0*)$/.test(amountText) ||
-        amount <= 0 || amount > 9_999_999_999.99) {
+    if (!(amount > 0)) {
       return { error: 'Enter a positive payment amount with up to two decimal places and no more than 10 digits before the decimal point.', code: 'validation' };
     }
     if (!isCalendarDate(payment_date)) {

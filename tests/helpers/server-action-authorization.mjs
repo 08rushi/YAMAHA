@@ -458,6 +458,48 @@ export async function runAuthorizationCases() {
     assert.equal(unconfirmed.message, undefined);
     assert.deepEqual(h.state.invalidations, ['/dashboard/staff', '/dashboard/staff']);
   });
+  await check('staff invoice: rejects precision loss and sends valid decimal values to the RPC', async () => {
+    h.reset('accounting_manager', {
+      paymentRpcResult: { data: '69aa3dfa-432a-45c8-8770-19d57bead700', error: null },
+    });
+    const create = h.modules.operations.createInvoiceAction;
+    const form = new FormData();
+    const fields = {
+      customer_name: 'Synthetic customer', invoice_type: 'service', issue_date: '2026-12-16',
+      description: 'Synthetic item', quantity: '1.25', unit_price: '40.100', tax_rate: '18.50',
+    };
+    for (const [key, value] of Object.entries(fields)) form.set(key, value);
+    for (const [key, value] of [
+      ['quantity', '0'], ['quantity', '1.251'], ['unit_price', '40.125'],
+      ['unit_price', '1e2'], ['unit_price', '10000000000'], ['tax_rate', '18.501'], ['tax_rate', '100.01'],
+    ]) {
+      form.set(key, value);
+      assert.equal((await create({}, form)).code, 'validation', `${key}: ${value}`);
+      form.set(key, fields[key]);
+    }
+    assert.equal(h.state.rpcs.length, 0);
+    assert.equal((await create({}, form)).message, 'Invoice created and issued.');
+    const { p_quantity, p_unit_price, p_tax_rate } = h.state.rpcs[0].params;
+    assert.deepEqual([p_quantity, p_unit_price, p_tax_rate], [1.25, 40.10, 18.5]);
+  });
+
+  await check('staff invoice: database numeric overflow returns a safe validation error', async () => {
+    h.reset('accounting_manager', {
+      paymentRpcResult: { data: null, error: { code: '22003', message: 'Private database detail' } },
+    });
+    const form = new FormData();
+    for (const [key, value] of Object.entries({
+      customer_name: 'Synthetic customer', invoice_type: 'service', issue_date: '2026-12-16',
+      description: 'Synthetic item', quantity: '2', unit_price: '9999999999.99', tax_rate: '0',
+    })) form.set(key, value);
+    const result = await h.modules.operations.createInvoiceAction({}, form);
+    assert.equal(result.code, 'validation');
+    assert.match(result.error, /invoice total is too large/);
+    assert.doesNotMatch(result.error, /Private database detail/);
+    assert.equal(h.state.rpcs.length, 1);
+    assert.equal(h.state.invalidations.length, 0);
+  });
+
   await check('staff payment: validate and forward the exact retry key to the payment RPC', async () => {
     h.reset('accounting_manager', {
       paymentRpcResult: { data: 'fc839264-4f4b-446d-b872-a5145aadc8ef', error: null },
