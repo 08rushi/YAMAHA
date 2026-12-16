@@ -28,8 +28,8 @@ const nextConfig = {
 };
 
 export default function config(phase) {
-  // Development server: staging or local Supabase only.
-  // Production build / server: NEXT_PUBLIC_APP_ENV must match the configured Supabase project.
+  // Development server: approved production Supabase or a local stack.
+  // Build/server: validate the project pairing and production Auth origin.
   // Any other phase is a no-op. Logic and rules live in lib/config/supabase-environment.mjs.
   enforceSupabaseEnvironment(phase, process.env);
   return nextConfig;

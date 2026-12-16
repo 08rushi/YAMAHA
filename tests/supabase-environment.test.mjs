@@ -225,12 +225,25 @@ describe('enforceSupabaseEnvironment selects the rule by Next.js phase', () => {
 
   it('production build and production server apply the deployment rule', () => {
     for (const phase of [BUILD, SERVER]) {
-      assert.doesNotThrow(() => enforceSupabaseEnvironment(phase, { NEXT_PUBLIC_APP_ENV: 'production', NEXT_PUBLIC_SUPABASE_URL: prodUrl }), phase);
+      assert.doesNotThrow(() => enforceSupabaseEnvironment(phase, { NEXT_PUBLIC_APP_ENV: 'production', NEXT_PUBLIC_SUPABASE_URL: prodUrl, NEXT_PUBLIC_SITE_URL: 'https://showroom.example' }), phase);
       assert.doesNotThrow(() => enforceSupabaseEnvironment(phase, { NEXT_PUBLIC_APP_ENV: 'staging', NEXT_PUBLIC_SUPABASE_URL: stagingUrl }), phase);
       assert.doesNotThrow(() => enforceSupabaseEnvironment(phase, {}), `${phase} unconfigured`);
       assert.throws(() => enforceSupabaseEnvironment(phase, { NEXT_PUBLIC_APP_ENV: 'staging', NEXT_PUBLIC_SUPABASE_URL: prodUrl }), /does not point at the staging/, phase);
       assert.throws(() => enforceSupabaseEnvironment(phase, { NEXT_PUBLIC_APP_ENV: 'production', NEXT_PUBLIC_SUPABASE_URL: stagingUrl }), /does not point at the production/, phase);
       assert.throws(() => enforceSupabaseEnvironment(phase, { NEXT_PUBLIC_SUPABASE_URL: prodUrl }), /NEXT_PUBLIC_APP_ENV is not/, phase);
+    }
+  });
+
+  it('requires a non-local HTTPS site origin for a production build and server', () => {
+    const env = { NEXT_PUBLIC_APP_ENV: ' Production ', NEXT_PUBLIC_SUPABASE_URL: prodUrl };
+    for (const phase of [BUILD, SERVER]) {
+      for (const url of [undefined, 'http://showroom.example', 'https://localhost', 'https://127.0.0.2',
+        'https://[::1]', 'https://showroom.example/auth/callback', 'https://showroom.example/?',
+        'https://showroom.example/#', 'https://private@showroom.example', 'https://showroom.example\\path']) {
+        assert.throws(() => enforceSupabaseEnvironment(phase, { ...env, NEXT_PUBLIC_SITE_URL: url }),
+          { message: 'NEXT_PUBLIC_SITE_URL must be a non-local HTTPS origin for production authentication redirects.' });
+      }
+      assert.doesNotThrow(() => enforceSupabaseEnvironment(phase, { ...env, NEXT_PUBLIC_SITE_URL: 'https://showroom.example/' }));
     }
   });
 
@@ -246,9 +259,10 @@ describe('next.config.mjs wiring', () => {
   const saved = {
     url: process.env.NEXT_PUBLIC_SUPABASE_URL,
     env: process.env.NEXT_PUBLIC_APP_ENV,
+    site: process.env.NEXT_PUBLIC_SITE_URL,
   };
   afterEach(() => {
-    for (const [key, value] of [['NEXT_PUBLIC_SUPABASE_URL', saved.url], ['NEXT_PUBLIC_APP_ENV', saved.env]]) {
+    for (const [key, value] of [['NEXT_PUBLIC_SUPABASE_URL', saved.url], ['NEXT_PUBLIC_APP_ENV', saved.env], ['NEXT_PUBLIC_SITE_URL', saved.site]]) {
       if (value === undefined) delete process.env[key];
       else process.env[key] = value;
     }
@@ -279,6 +293,7 @@ describe('next.config.mjs wiring', () => {
   it('allows a correctly configured production build and server', () => {
     process.env.NEXT_PUBLIC_APP_ENV = 'production';
     process.env.NEXT_PUBLIC_SUPABASE_URL = prodUrl;
+    process.env.NEXT_PUBLIC_SITE_URL = 'https://showroom.example';
     assert.equal(nextConfig(BUILD).reactStrictMode, true);
     assert.equal(nextConfig(SERVER).reactStrictMode, true);
   });

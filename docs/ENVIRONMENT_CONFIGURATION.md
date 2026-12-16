@@ -125,7 +125,7 @@ Local Supabase stacks and other hosted projects are **not** accepted for `stagin
 ### 5.4 Limits
 - It checks the URL only. It cannot tell whether the keys belong to the same project as the URL.
 - It cannot detect a wrong marker that happens to agree with the URL (for example, a staging marker on a staging URL that is accidentally used as "production"). Setting the right marker per host scope is a deployment responsibility (section 6).
-- It does not check `NEXT_PUBLIC_SITE_URL`.
+- When `NEXT_PUBLIC_APP_ENV=production`, build and startup require `NEXT_PUBLIC_SITE_URL` to be a non-local HTTPS origin without credentials, a path, a query, or a fragment. The guard cannot verify the hosted origin or Supabase redirect allowlist.
 
 ## 6. Hosting checklist (Vercel or similar)
 1. Configure only the Production hosting scope for the main database. Set the matching URL and keys, production site URL and `NEXT_PUBLIC_APP_ENV=production`.
