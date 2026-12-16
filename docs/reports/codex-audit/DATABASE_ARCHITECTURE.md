@@ -1,5 +1,28 @@
 # Database architecture
 
+## EX-14 production workshop rollout
+
+On 2026-12-16, the project owner authorized applying the workshop schema directly to Yamaha production. Supabase recorded the deployed migration as `20261216054221_staff_operational_workflows`. Its SQL uses local source `20261105082906_staff_operational_workflows.sql` with a deployment preflight and lock and statement timeouts. Record this version mapping before automated migration runs.
+
+Post-deployment verification found seven operational tables with RLS enabled and no direct SELECT, INSERT, UPDATE or DELETE privilege for anonymous or authenticated clients. All six appointments received one job with the generic complaint and the expected status. There are four queued, one in-progress and one completed job. The trigger is enabled. A transaction-scoped insert created one queued job without copying the synthetic note, and both fixture rows rolled back. Appointment and job totals remained six each.
+
+A production SQL smoke test under the authenticated role called the customer booking RPC with an active customer identity. It created a customer-owned appointment, its linked history record and one queued job with the generic complaint. The appointment retained the synthetic intake note. All three fixture rows rolled back. Final totals were six appointments, zero customer history records and six job cards. The mechanic dashboard job and parts projections also passed in a read-only production transaction under the service role. An active mechanic profile exists. Its query selected six job cards, including five open unassigned jobs, and found zero issuable parts. This verifies the database queries. A rollback-only service-role check also verified the mechanic claim and progress predicates on a synthetic job. The first claim, progress update and completion succeeded. A repeat claim, wrong-assignee update and edit after completion matched no rows. The fixture rolled back and six job cards remained. Signed-in browser acceptance remains open.
+
+A rollback-only parts-issue check under the service role confirmed that issuing two of three units records the quantity and unit price and leaves one unit in stock. A second request for two units failed without changing the remaining stock or issue count. The synthetic job, part and issue rolled back. Production totals remained zero spare parts, zero part issues and six job cards. Concurrent issuance and signed-in browser acceptance remain open.
+
+A rollback-only accounting check under the service role confirmed that the invoice RPC records the line item and calculates 200 subtotal, 36 tax and 236 total from synthetic inputs. A payment of 100 set partially paid, an attempted payment of 137 was rejected without adding a row, and a payment of 136 set paid. Rollback left zero invoices, invoice items and payments. This check covers the basic RPCs. Customer invoice visibility, retry deduplication, concurrent issuance and signed-in accounting acceptance remain open.
+
+EX-20 production retry check reproduced duplicate recording. Two identical requests for 40 against a 200 synthetic invoice, each with the same reference, returned different payment IDs. Two rows totaling 80 left a balance of 120 instead of 160. All fixtures rolled back. The payment reference is optional, so the follow-up is to design a request idempotency key that distinguishes retries from separate legitimate payments.
+
+## EX-20 payment retry contract
+
+Production applied the forward migration on 2026-12-16 as `20261216065917_payment_request_idempotency`, using local source `20261216120000_payment_request_idempotency.sql`. A rollback-only check under the service role confirmed that an identical retry returned the original payment ID, changed details with the same key were rejected, and a new key recorded a distinct payment. Retrying the final payment after settlement returned its original ID. Anonymous and authenticated roles lack direct RPC execute access. Fixture rollback left zero invoices and payments. The [rollback-only SQL regression](../../../tests/integration/payment-request-idempotency.sql) passed against the production RPC, including grants and payment totals. App deployment, signed-in acceptance and simultaneous retries remain open.
+
+- Give each payment submission a UUID request key. The form keeps its key while retrying an uncertain result and creates a fresh key after a confirmed save or when starting a different payment. The optional payment reference remains an accounting field.
+- Use a new service-role-only RPC with a required request key. Under the existing invoice row lock, look up the invoice and request key before checking the remaining balance. Return the original payment ID for a matching retry, including when the first payment settled the invoice. Reject reuse with different normalized payment details. Compare the stored amount, date, method, reference, notes and recording actor.
+- Enforce unique non-null request keys per invoice in PostgreSQL. Existing payment rows can retain null keys. Keep the earlier RPC available while deployed callers migrate, then review retiring it after checking usage. Switch the accounting form and server action together after the new RPC is available.
+- Verify identical and concurrent retries, retry after full settlement, reuse with changed details, distinct keys with identical payment details, and insufficient balance. Check both the payment row count and the resulting invoice balance.
+
 ## EX-14 historical production migration comparison
 
 On 2026-12-09, a read-only query retrieved the full recorded SQL body of each of these three applied production versions. Each history entry stored one statement-array element containing the migration body. Compared with the local files, all three pairs have identical SQL tokens after removing full-line comments, normalizing whitespace and accounting for the optional TABLE keyword in two app_roles privilege statements.
@@ -45,6 +68,26 @@ The project owner also approved generic complaints for future appointments. Both
 Both paths use the nonempty generic complaint `Service details pending advisor review`. The new-job trigger uses the approved initial status mapping. Enabling advisors to add a reviewed complaint to a linked job remains a separate decision. An initial status mapping does not define synchronization of later changes.
 
 Rehearsal should verify generic complaints without changing source notes, both paths for each appointment status, and one job per appointment. The existing customer request must retain its rollback behavior when the trigger fails. The local migration source implements the approved complaint and status rules. Source checks passed and database rehearsal remains open. Production was not changed.
+
+## EX-14 isolated rehearsal sequence
+
+The rehearsal uses disposable PostgreSQL with Supabase Auth roles and synthetic appointments. The Windows workspace check on 2026-12-16 found no local PostgreSQL installation, Docker or Podman command, or installed WSL distribution. Execution is pending an isolated database.
+
+1. For a fresh install, apply the local migration files once in filename order. Check the final workshop tables, appointment trigger, customer request RPC and role grants.
+2. For the upgrade, build a separate pre-workshop baseline from the nine recorded production versions. Use the equivalent local SQL for the two historical aliases listed above. Apply each pair once and preserve the production version identity in the rehearsal record. Keep the October RPC before its December replacement. Seed synthetic appointments in all five supported statuses, including nonempty intake notes.
+3. Apply only the pending workshop migration to the upgrade baseline. Confirm one linked job per appointment, the approved initial status in each case, the generic complaint and exact retention of the source notes. Repeat the status checks with newly inserted appointments after the trigger is installed. Verify that an existing linked job survives a repeated backfill.
+4. Run the customer service-request RPC once with normal fixtures and once with a forced job-insert error. Confirm the successful request produces an appointment, customer history record and job. Confirm the failed request leaves none of those rows. Verify workshop tables remain inaccessible directly to anonymous and authenticated clients.
+5. Restore the disposable baseline and compare the schema and fixture counts with the pre-upgrade snapshot. Record the result before considering a production rollout. The migration changes the existing Service Advisor row timestamp even when its label already matches, so include that row in the recovery comparison.
+
+The [rollback-only workshop check](../../../tests/integration/workshop-job-card-rehearsal.sql) covers the upgrade backfill and new appointment inserts in steps 2 and 3. Run it with psql on the pre-workshop baseline. The customer RPC and access checks in step 4 remain separate.
+
+The version mapping above is for rehearsal. Production migration history reconciliation remains a separately reviewed operation.
+
+## EX-14 production prerequisite check
+
+The project owner chose production as the only database target. Read-only catalog checks confirmed all five prerequisite tables and the customer request RPC are present. The seven operational tables, workshop insert trigger and operational migration history entry are absent. The Service Advisor label already matches.
+
+A read-only query evaluated both status expressions from the reviewed SQL against all five allowed appointment statuses. Both matched the approved mapping in every case. The six existing appointments would produce four queued, one in-progress and one completed job. This check did not execute the trigger or migration. This prerequisite check preceded the authorized production rollout documented above.
 
 ## Historical local schema audit
 

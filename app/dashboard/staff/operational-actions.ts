@@ -7,12 +7,21 @@ import { classifyOptimisticUpdate } from '@/lib/actions/optimistic-update';
 
 export interface OperationalActionState extends ActionResult {}
 
+function isUuid(value: unknown): value is string {
+  return typeof value === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
+}
+
 function value(form: FormData, key: string, max = 500): string {
   return String(form.get(key) ?? '').trim().slice(0, max);
 }
 function numberValue(form: FormData, key: string): number {
   const raw = value(form, key, 40);
   return raw === '' ? NaN : Number(raw);
+}
+function isCalendarDate(date: string): boolean {
+  if (!/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const parsed = new Date(`${date}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
 }
 function fail(error: unknown, action: string): OperationalActionState {
   return failureResult({ action, error });
@@ -194,25 +203,31 @@ export async function createInvoiceAction(
     const customer_name = value(form, 'customer_name', 120);
     const phone = value(form, 'phone', 20);
     const invoice_type = value(form, 'invoice_type', 20);
-    const issue_date = value(form, 'issue_date', 10);
-    const due_date = value(form, 'due_date', 10);
+    const issue_date = String(form.get('issue_date') ?? '').trim();
+    const due_date = String(form.get('due_date') ?? '').trim();
     const description = value(form, 'description', 200);
     const quantity = numberValue(form, 'quantity');
     const unit_price = numberValue(form, 'unit_price');
     const tax_rate = numberValue(form, 'tax_rate');
     const notes = value(form, 'notes', 1000);
-    if (!customer_name || !['vehicle','service','parts','other'].includes(invoice_type) ||
-        !/^\d{4}-\d{2}-\d{2}$/.test(issue_date) || !description ||
+    if (!isCalendarDate(issue_date)) return { error: 'Enter a valid invoice issue date.', code: 'validation' };
+    if (due_date && (!isCalendarDate(due_date) || due_date < issue_date)) {
+      return { error: 'Enter a valid due date on or after the issue date.', code: 'validation' };
+    }
+    if (!customer_name || !['vehicle','service','parts','other'].includes(invoice_type) || !description ||
         !Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(unit_price) || unit_price < 0 ||
         !Number.isFinite(tax_rate) || tax_rate < 0 || tax_rate > 100) return { error: 'Enter valid invoice and line-item details.' };
     const invoiceNumber = `UYA-${new Date().getFullYear()}-${Date.now().toString().slice(-6)}`;
-    const { error } = await admin.rpc('create_invoice_with_item', {
+    const { data: invoiceId, error } = await admin.rpc('create_invoice_with_item', {
       p_invoice_number: invoiceNumber, p_customer_name: customer_name, p_phone: phone,
       p_customer_id: null, p_invoice_type: invoice_type, p_issue_date: issue_date,
       p_due_date: due_date || null, p_description: description, p_quantity: quantity,
       p_unit_price: unit_price, p_tax_rate: tax_rate, p_notes: notes, p_created_by: profile.id,
     });
     if (error) return { error: 'Invoice could not be created. Verify the invoice migration is applied and check the entered values.' };
+    if (!isUuid(invoiceId)) {
+      return { error: 'Invoice creation could not be confirmed. Review the invoice register before submitting again.', code: 'unavailable' };
+    }
     return done('Invoice created and issued.');
   } catch (error) { return fail(error, 'staff.invoice.create'); }
 }
@@ -223,18 +238,41 @@ export async function recordInvoicePaymentAction(
   try {
     const { admin, profile } = await requireStaffAdminClient(['accounting_manager']);
     const invoice_id = value(form, 'invoice_id', 60);
-    const amount = numberValue(form, 'amount');
-    const payment_date = value(form, 'payment_date', 10);
+    const amountInput = form.get('amount');
+    const amountText = typeof amountInput === 'string' ? amountInput.trim() : '';
+    const amount = Number(amountText);
+    const dateInput = form.get('payment_date');
+    const payment_date = typeof dateInput === 'string' ? dateInput.trim() : '';
     const method = value(form, 'method', 30);
     const reference = value(form, 'reference', 100);
-    if (!invoice_id || !Number.isFinite(amount) || amount <= 0 ||
-        !/^\d{4}-\d{2}-\d{2}$/.test(payment_date) ||
-        !['cash','upi','card','bank_transfer','cheque','other'].includes(method)) return { error: 'Enter a valid payment amount, date and method.' };
-    const { error } = await admin.rpc('record_invoice_payment', {
+    const requestKey = form.get('payment_request_key');
+    if (!isUuid(requestKey)) {
+      return { error: 'Reload the invoice and try again.', code: 'validation' };
+    }
+    if (amountText.length > 40 || !/^(?:[0-9]+(?:\.[0-9]{0,2}0*)?|\.[0-9]{1,2}0*)$/.test(amountText) ||
+        amount <= 0 || amount > 9_999_999_999.99) {
+      return { error: 'Enter a positive payment amount with up to two decimal places and no more than 10 digits before the decimal point.', code: 'validation' };
+    }
+    if (!isCalendarDate(payment_date)) {
+      return { error: 'Enter a valid payment date.', code: 'validation' };
+    }
+    if (!invoice_id || !['cash','upi','card','bank_transfer','cheque','other'].includes(method)) {
+      return { error: 'Choose a valid invoice and payment method.', code: 'validation' };
+    }
+    const { data: paymentId, error } = await admin.rpc('record_invoice_payment_once', {
       p_invoice_id: invoice_id, p_amount: amount, p_payment_date: payment_date,
-      p_method: method, p_reference: reference, p_notes: '', p_recorded_by: profile.id,
+      p_method: method, p_reference: reference, p_notes: '', p_recorded_by: profile.id, p_request_key: requestKey,
     });
+    if (error?.message === 'Payment request key already used with different details') {
+      return {
+        error: 'A payment was already recorded for this request with different details. Review the invoice before starting a new payment. Reload the page to start a fresh request.',
+        code: 'conflict',
+      };
+    }
     if (error) return { error: error.message.includes('exceeds') ? 'Payment exceeds the outstanding balance.' : 'Payment could not be recorded. Verify the accounting migration and invoice.' };
+    if (!isUuid(paymentId)) {
+      return { error: 'Payment could not be confirmed. Retry with the same details to check whether it was recorded.', code: 'unavailable' };
+    }
     return done('Payment recorded and invoice balance updated.');
   } catch (error) { return fail(error, 'staff.invoice.payment.record'); }
 }

@@ -27,6 +27,20 @@
 - **EX-11c1 follow-up / Frontend** Published in `f0f9e54`. The saved confirmation requires a valid persisted reference. Eight focused tests, separate component response checks, TypeScript, build and diff verification passed. The server honeypot keeps its generic acknowledgement.
 - **EX-11c2 / Frontend** Published in `e93e095`. Fixture checks covered the three fallback destinations, popover closure and the verified chat handler. No live message was sent.
 - **EX-11d / Backend** Published in `0c25951`. Twelve appointment tests and a component check covered the date picker at India midnight.
+- **EX-11 / Production queue** A read-only check on December 16 found two active Sales Consultants and zero leads with source `website_request_form`. The [request action](../app/request/actions.ts) saves that source. The [staff queue](../app/dashboard/staff/page.tsx) loads the newest 500 leads assigned to the signed-in consultant or unassigned. Verifying a website lead in the queue requires an approved synthetic submission and an authorized consultant session.
+
+### EX-01 Auth readiness checkpoint
+
+On December 16, the locally configured publishable key received HTTP 200 from the production Supabase Auth settings endpoint. Email Auth was enabled. The local callback is `http://localhost:3000/auth/callback`, and the local environment has no service-role key. The hosted Site URL and redirect allowlist still need verification. Staff dashboard acceptance also needs an authorized session and an app environment with the server-side service-role key.
+
+### Production QA fixtures
+
+On December 16, production QA batch `QA-20261216-7E91` added five unassigned website enquiries, a historical appointment and its linked workshop card, a spare part and usage records, an inactive vehicle inventory record, a finance application, an invoice with one line and two payment rows, and an unpublished article draft. The enquiries use an `example.invalid` address and a non-dialable placeholder number. The records remain available for dashboard testing.
+
+- EX-11: Five tagged rows have the expected source and assignment state. A signed-in dashboard check is still needed to verify rendering and application-level intake.
+- EX-17: The rollback-only regression passed. The retained part ended with 1 in stock and 4 issued. An attempt to issue 2 more was rejected.
+- EX-19 and EX-20: A duplicate invoice number was rejected, a failed item insert left no invoice, and a repeated payment key returned the same payment ID. The invoice balance was 50.00. The database connector serialized the submitted calls, so database concurrency remains unverified.
+- Cleanup: Identify root rows by the exact batch marker in invoice number, stock code, part code, article slug (`qa-20261216-7e91`) and tagged customer names. Verify dependent payment, invoice-item, finance and job-card-part rows by their foreign keys before removing the fixtures. Recheck counts after cleanup.
 
 - **EX-13 / Backend** [Current source checkpoint](reports/codex-audit/AUTHORIZATION_MATRIX.md#ex-13-current-source-checkpoint) records Owner and staff authorization, audit gaps and pending policy decisions. The 78 focused unit and mocked-action tests passed. Staff-access safeguards shipped in `0a14b57`. Lead, inventory and article updates now also confirm a returned row before audit and success. Owner inventory edits now require the loaded stock version and distinguish conflicts from missing rows.
 

@@ -16,6 +16,18 @@ The [shared logger](../../../lib/audit/auditLogger.ts) detects returned errors a
 
 The historical public request row below reflects November 15. The [current request action](../../../app/request/actions.ts) links a lead to the verified active Customer submitter when signed in. Anonymous submissions and unavailable identity lookups leave the lead unlinked. The submitted name, email and phone are contact details.
 
+### Operational audit follow-ups
+
+Source review on 2026-12-16 confirmed gaps in the operational actions and their SQL functions. The [production rollout](DATABASE_ARCHITECTURE.md#ex-14-production-workshop-rollout) supersedes the December 9 table inventory above.
+
+| Proposed task | Acceptance check |
+|---|---|
+| Audit invoice creation and payment recording in their existing database transactions | Invoice creation records one audit event with the invoice ID and actor. A new payment records one event with the payment ID and actor. An identical retry returns the original payment ID without a duplicate event. A failed audit insert rolls back a new financial write. |
+| Audit stock adjustments and workshop parts consumption | Each successful change records the actor, affected item and quantity change. A stale edit or rejected issue creates no event. Force an audit failure and check that the stock balance and part usage stay consistent. |
+| Decide audit requirements for workshop and finance status changes | Document which transitions need audit events, which failures block a write, and who reviews logged failures. Exclude complaint text, mechanic notes, contact details and finance application details from audit payloads. |
+
+These tasks require approval of the operational audit policy before changing write behavior.
+
 ### Audit decisions pending
 
 - Ordinary lead, content and appointment edits are candidates for best-effort audit with redacted failure monitoring. For a committed critical change with an audit failure, report that the change succeeded and audit recording is unavailable. Retrying the mutation alone cannot repair the audit.

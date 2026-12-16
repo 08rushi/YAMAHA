@@ -10,7 +10,7 @@ const input = {
 };
 
 async function harness() {
-  const state = { profile: null, authFailure: false, writes: [], invalidations: [] };
+  const state = { profile: null, authFailure: false, writes: [], invalidations: [], ip: '192.0.2.1' };
   const query = {
     insert(payload) { state.writes.push(payload); return query; },
     select() { return query; },
@@ -21,12 +21,7 @@ async function harness() {
   const stubs = {
     '@supabase/supabase-js': { createClient() { return { from(table) { assert.equal(table, 'sales_leads'); return query; } }; } },
     'next/cache': { revalidatePath(path) { state.invalidations.push(path); } },
-    'next/headers': { async headers() { return new Headers(); } },
-    '@/lib/security/rateLimiter': {
-      checkRateLimit() { return { allowed: true, retryAfterSeconds: 0 }; },
-      getClientIpFromHeaders() { return '127.0.0.1'; },
-      maskIdentifier() { return 'masked'; },
-    },
+    'next/headers': { async headers() { return new Headers({ 'x-forwarded-for': state.ip }); } },
     '@/utils/appointmentSlots': { isValidServiceDate() { return true; } },
     '@/lib/auth/authorization': {
       async getAuthenticatedProfile() {
@@ -43,7 +38,12 @@ async function harness() {
     stripTypeScriptTypes(readFileSync(new URL('../app/request/actions.ts', import.meta.url), 'utf8')),
     { context },
   );
+  const rateLimiter = new vm.SourceTextModule(
+    stripTypeScriptTypes(readFileSync(new URL('../lib/security/rateLimiter.ts', import.meta.url), 'utf8')),
+    { context, identifier: '@/lib/security/rateLimiter' },
+  );
   await entry.link((specifier) => {
+    if (specifier === rateLimiter.identifier) return rateLimiter;
     assert.ok(Object.hasOwn(stubs, specifier), `Unexpected import: ${specifier}`);
     const values = stubs[specifier];
     return new vm.SyntheticModule(Object.keys(values), function () {
@@ -85,4 +85,40 @@ test('an unavailable optional Auth lookup preserves anonymous enquiry submission
   const result = await submit(input);
   assert.equal(result.success, true);
   assert.equal(Object.hasOwn(state.writes[0], 'customer_id'), false);
+});
+
+test('the sixth enquiry from the same IP is blocked before storage even with a different phone', async () => {
+  const { state, submit } = await harness();
+  for (let attempt = 1; attempt <= 6; attempt++) {
+    const result = await submit({ ...input, phone: `900000000${attempt}` });
+    if (attempt <= 5) assert.equal(result.success, true);
+    else assert.match(result.error, /Too many requests/);
+  }
+  assert.equal(state.writes.length, 5);
+  assert.equal(state.invalidations.length, 15);
+});
+
+test('the sixth enquiry for the same phone is blocked before storage across distinct IPs', async () => {
+  const { state, submit } = await harness();
+  for (let attempt = 1; attempt <= 6; attempt++) {
+    state.ip = `192.0.2.${attempt}`;
+    const result = await submit(input);
+    if (attempt <= 5) assert.equal(result.success, true);
+    else assert.match(result.error, /Too many requests/);
+  }
+  assert.equal(state.writes.length, 5);
+  assert.equal(state.invalidations.length, 15);
+});
+
+test('the enquiry honeypot skips persistence and leaves the legitimate enquiry quota available', async () => {
+  const { state, submit } = await harness();
+  for (let attempt = 0; attempt < 5; attempt++) {
+    assert.equal((await submit({ ...input, website: 'example.invalid' })).reference, 'REQUEST-RECEIVED');
+  }
+  assert.equal(state.writes.length, 0);
+  assert.equal(state.invalidations.length, 0);
+  for (let attempt = 0; attempt < 5; attempt++) {
+    assert.equal((await submit(input)).success, true);
+  }
+  assert.equal(state.writes.length, 5);
 });

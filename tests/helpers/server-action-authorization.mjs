@@ -60,7 +60,7 @@ async function harness() {
       role, active: true, user: role !== null, profileExists: true, roleExists: true,
       isSystem: undefined, permissions: undefined,
       privilegedClients: 0, writes: [], rpcs: [], invalidations: [], ownerMutation: undefined, ownerReport: undefined, audits: [], ownerReads: [],
-      invitationSteps: undefined, errorLogs: [],
+      invitationSteps: undefined, paymentRpcResult: undefined, errorLogs: [],
       updateResult: { data: { id: 'customer-a' }, error: null },
       ...options,
     });
@@ -140,6 +140,12 @@ async function harness() {
     },
     '@supabase/supabase-js': { createClient() {
       state.privilegedClients++;
+      if (state.paymentRpcResult) return {
+        async rpc(name, params) {
+          state.rpcs.push({ name, params });
+          return state.paymentRpcResult;
+        },
+      };
       if (state.ownerMutation) return ownerMutationClient;
       if (state.ownerReport) return {
         from(table) {
@@ -236,6 +242,108 @@ export async function runAuthorizationCases() {
       });
     }
   }
+  await check('staff invoice: validates calendar dates and preserves an optional due date', async () => {
+    h.reset('accounting_manager', {
+      paymentRpcResult: { data: '69aa3dfa-432a-45c8-8770-19d57bead700', error: null },
+    });
+    const create = h.modules.operations.createInvoiceAction;
+    const form = new FormData();
+    for (const [key, value] of Object.entries({
+      customer_name: 'Synthetic customer', invoice_type: 'service',
+      description: 'Synthetic item', quantity: '1', unit_price: '40', tax_rate: '0',
+    })) form.set(key, value);
+
+    form.set('issue_date', '2026-02-30');
+    assert.equal((await create({}, form)).error, 'Enter a valid invoice issue date.');
+    form.set('issue_date', '2024-02-29');
+    for (const due of ['2024-02-28', '2024-02-30', '2024-02-29-extra']) {
+      form.set('due_date', due);
+      assert.equal((await create({}, form)).error, 'Enter a valid due date on or after the issue date.');
+    }
+    assert.equal(h.state.rpcs.length, 0);
+    assert.equal(h.state.invalidations.length, 0);
+
+    for (const due of ['', '2024-02-29']) {
+      form.set('due_date', due);
+      assert.equal((await create({}, form)).message, 'Invoice created and issued.');
+      const { name, params } = h.state.rpcs.at(-1);
+      assert.equal(name, 'create_invoice_with_item');
+      assert.equal(params.p_issue_date, '2024-02-29');
+      assert.equal(params.p_due_date, due || null);
+    }
+    assert.equal(h.state.rpcs.length, 2);
+    h.state.paymentRpcResult = { data: null, error: null };
+    const unconfirmed = await create({}, form);
+    assert.equal(unconfirmed.code, 'unavailable');
+    assert.equal(unconfirmed.message, undefined);
+    assert.deepEqual(h.state.invalidations, ['/dashboard/staff', '/dashboard/staff']);
+  });
+  await check('staff payment: validate and forward the exact retry key to the payment RPC', async () => {
+    h.reset('accounting_manager', {
+      paymentRpcResult: { data: 'fc839264-4f4b-446d-b872-a5145aadc8ef', error: null },
+    });
+    const pay = h.modules.operations.recordInvoicePaymentAction;
+    const form = new FormData();
+    form.set('invoice_id', 'invoice-fixture');
+    form.set('amount', '40');
+    form.set('payment_date', '2026-12-16');
+    form.set('method', 'cash');
+    form.set('reference', 'Synthetic reference');
+    assert.equal((await pay({}, form)).code, 'validation');
+    form.set('payment_request_key', 'invalid');
+    assert.equal((await pay({}, form)).code, 'validation');
+    assert.equal(h.state.rpcs.length, 0);
+    assert.equal(h.state.invalidations.length, 0);
+
+    const key = 'b7e99ac3-5c17-4850-a7b5-2574f6ae0b21';
+    form.set('payment_request_key', key);
+    for (const amount of ['0', '40.001', '10000000000', 'Infinity']) {
+      form.set('amount', amount);
+      assert.equal((await pay({}, form)).code, 'validation', amount);
+    }
+    assert.equal(h.state.rpcs.length, 0);
+    form.set('amount', '40.010');
+    for (const date of ['2026-02-29', '2026-02-30', '2026-12-16-extra', '0000-01-01']) {
+      form.set('payment_date', date);
+      const result = await pay({}, form);
+      assert.equal(result.code, 'validation', date);
+      assert.equal(result.error, 'Enter a valid payment date.', date);
+    }
+    assert.equal(h.state.rpcs.length, 0);
+    form.set('payment_date', '2024-02-29');
+    for (let attempt = 0; attempt < 2; attempt++) {
+      assert.equal((await pay({}, form)).message, 'Payment recorded and invoice balance updated.');
+    }
+    assert.equal(h.state.rpcs.length, 2);
+    for (const { name, params } of h.state.rpcs) {
+      assert.equal(name, 'record_invoice_payment_once');
+      assert.equal(params.p_request_key, key);
+      assert.equal(params.p_amount, 40.01);
+      assert.equal(params.p_payment_date, '2024-02-29');
+      assert.equal(params.p_reference, 'Synthetic reference');
+      assert.equal(params.p_recorded_by, 'customer-a');
+    }
+    assert.deepEqual(h.state.invalidations, ['/dashboard/staff', '/dashboard/staff']);
+
+    h.state.paymentRpcResult = {
+      data: null,
+      error: { message: 'Payment request key already used with different details' },
+    };
+    form.set('amount', '41');
+    const conflict = await pay({}, form);
+    assert.equal(conflict.code, 'conflict');
+    assert.match(conflict.error, /Review the invoice before starting a new payment/);
+    assert.equal(conflict.message, undefined);
+    assert.equal(h.state.rpcs.at(-1).params.p_request_key, key);
+    assert.deepEqual(h.state.invalidations, ['/dashboard/staff', '/dashboard/staff']);
+
+    h.state.paymentRpcResult = { data: {}, error: null };
+    const unconfirmed = await pay({}, form);
+    assert.equal(unconfirmed.code, 'unavailable');
+    assert.equal(unconfirmed.message, undefined);
+    assert.equal(h.state.rpcs.at(-1).params.p_request_key, key);
+    assert.deepEqual(h.state.invalidations, ['/dashboard/staff', '/dashboard/staff']);
+  });
   await check('staff invitation: anonymous, inactive and non-owner callers cannot construct service client', async () => {
     for (const caller of [{ role: null }, ...roles.filter(role => role !== 'owner').map(role => ({ role })),
       ...roles.map(role => ({ role, active: false })), { role: 'owner', profileExists: false }]) {
