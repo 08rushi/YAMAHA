@@ -162,9 +162,15 @@ export async function updateServiceAppointmentStatusAction(
     const notes = val(formData, 'notes', 2000);
 
     if (!id || !isAppointmentStatus(status)) return { error: 'Choose a valid appointment status.' };
-    const { data: appointment, error: fetchErr } = await admin.from('service_appointments').select('id, status').eq('id', id).maybeSingle();
+    const expectedUpdatedAt = formData.get('expected_updated_at');
+    if (typeof expectedUpdatedAt !== 'string' || !expectedUpdatedAt.trim() || expectedUpdatedAt.length > 80) {
+      return { error: 'Refresh the appointment and try again.', code: 'validation' };
+    }
+    const conflict: StaffActionState = { error: 'Appointment details changed elsewhere. Refresh and try again.', code: 'conflict' };
+    const { data: appointment, error: fetchErr } = await admin.from('service_appointments').select('id, status, updated_at').eq('id', id).maybeSingle();
     if (fetchErr) throw fetchErr;
     if (!appointment) return { error: 'Service appointment not found.' };
+    if (appointment.updated_at !== expectedUpdatedAt) return conflict;
     const currentStatus = appointment.status as AppointmentStatus;
     if (!isValidStatusTransition(currentStatus, status)) return { error: 'This appointment status transition is not permitted.' };
 
@@ -177,11 +183,12 @@ export async function updateServiceAppointmentStatusAction(
       })
       .eq('id', id)
       .eq('status', currentStatus)
+      .eq('updated_at', expectedUpdatedAt)
       .select('id')
       .maybeSingle();
 
     if (updateErr) throw updateErr;
-    if (!updated) return { error: 'Appointment status changed elsewhere. Refresh and try again.' };
+    if (!updated) return conflict;
 
     await audit(admin, profile.id, 'service.appointment_updated', 'service_appointment', id, {
       previous_status: currentStatus,

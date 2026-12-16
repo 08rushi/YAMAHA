@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useMemo, useState } from 'react';
+import { Fragment, useId, useMemo, useState } from 'react';
 import { signOutAction } from '@/app/login/actions';
 import StaffActionForm from './StaffActionForm';
 import {
@@ -10,6 +10,7 @@ import {
 import styles from './StaffDashboard.module.css';
 import { todayInIST } from '../istDate';
 import { statusLabel } from '../statusLabels';
+import { versionedKey } from '../versionKey';
 import { STAFF_SLOT_OPTIONS, getAllowedTargetStatuses, APPOINTMENT_STATUS_LABELS, type AppointmentStatus } from '@/utils/appointmentSlots';
 
 interface Appointment {
@@ -22,6 +23,7 @@ interface Appointment {
   status: string;
   notes: string | null;
   created_at?: string;
+  updated_at: string;
 }
 
 interface Props {
@@ -382,36 +384,39 @@ export default function ServiceAdvisorView({ profile, configured, appointments, 
                       </button>
                     </div>
 
-                    <StaffActionForm action={updateServiceAppointmentStatusAction} submitLabel="Save Status & Notes">
-                      <input type="hidden" name="id" value={selectedAppointment.id} />
+                    <StaffActionForm key={selectedAppointment.id} action={updateServiceAppointmentStatusAction} submitLabel="Save Status & Notes">
+                      <Fragment key={versionedKey(selectedAppointment.id, selectedAppointment.updated_at)}>
+                        <input type="hidden" name="id" value={selectedAppointment.id} />
+                        <input type="hidden" name="expected_updated_at" value={selectedAppointment.updated_at} />
 
-                      <div className={styles.field}>
-                        <label htmlFor="service-status-select">Service Progress Status *</label>
-                        <select
-                          id="service-status-select"
-                          name="status"
-                          defaultValue={selectedAppointment.status}
-                          required
-                        >
-                          {getAllowedTargetStatuses(selectedAppointment.status as AppointmentStatus).map((st) => (
-                            <option key={st} value={st}>
-                              {APPOINTMENT_STATUS_LABELS[st]}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
+                        <div className={styles.field}>
+                          <label htmlFor="service-status-select">Service Progress Status *</label>
+                          <select
+                            id="service-status-select"
+                            name="status"
+                            defaultValue={selectedAppointment.status}
+                            required
+                          >
+                            {getAllowedTargetStatuses(selectedAppointment.status as AppointmentStatus).map((st) => (
+                              <option key={st} value={st}>
+                                {APPOINTMENT_STATUS_LABELS[st]}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
 
-                      <div className={styles.field}>
-                        <label htmlFor="service-notes-input">Technician & Advisor Notes</label>
-                        <textarea
-                          id="service-notes-input"
-                          name="notes"
-                          rows={6}
-                          defaultValue={selectedAppointment.notes ?? ''}
-                          placeholder="Oil change type, brake pad condition, spare parts requested, technician remarks…"
-                          maxLength={2000}
-                        />
-                      </div>
+                        <div className={styles.field}>
+                          <label htmlFor="service-notes-input">Technician & Advisor Notes</label>
+                          <textarea
+                            id="service-notes-input"
+                            name="notes"
+                            rows={6}
+                            defaultValue={selectedAppointment.notes ?? ''}
+                            placeholder="Oil change type, brake pad condition, spare parts requested, technician remarks…"
+                            maxLength={2000}
+                          />
+                        </div>
+                      </Fragment>
                     </StaffActionForm>
                   </section>
                 )}

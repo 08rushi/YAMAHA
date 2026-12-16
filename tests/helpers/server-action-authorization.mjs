@@ -256,12 +256,15 @@ export async function runAuthorizationCases() {
     const form = actionForm();
     form.set('id', 'appointment-a');
     form.set('status', 'confirmed');
+    const version = form.get('expected_updated_at');
+    const currentRow = { status: 'requested', updated_at: version };
+    const expectedFilters = [['id', 'appointment-a'], ['status', 'requested'], ['updated_at', version]];
 
     await check(`${role}: appointment confirmation uses the prior status and audits the saved row`, async () => {
-      h.reset(role, { ownerMutation: { currentRow: { status: 'requested' }, updatedRow: { id: 'appointment-a' } } });
+      h.reset(role, { ownerMutation: { currentRow, updatedRow: { id: 'appointment-a' } } });
       assert.ok((await action({}, form)).message);
       assert.equal(h.state.writes.length, 1);
-      assert.deepEqual(h.state.writes[0].filters, [['id', 'appointment-a'], ['status', 'requested']]);
+      assert.deepEqual(h.state.writes[0].filters, expectedFilters);
       assert.equal(h.state.writes[0].payload.status, 'confirmed');
       assert.equal(h.state.audits.length, 1);
       assert.equal(h.state.audits[0].action, auditAction);
@@ -269,20 +272,38 @@ export async function runAuthorizationCases() {
     });
 
     await check(`${role}: a concurrent appointment change returns a conflict without auditing`, async () => {
-      h.reset(role, { ownerMutation: { currentRow: { status: 'requested' }, updatedRow: null } });
+      h.reset(role, { ownerMutation: { currentRow, updatedRow: null } });
       assert.match((await action({}, form)).error, /changed elsewhere/);
       assert.equal(h.state.writes.length, 1);
-      assert.deepEqual(h.state.writes[0].filters, [['id', 'appointment-a'], ['status', 'requested']]);
+      assert.deepEqual(h.state.writes[0].filters, expectedFilters);
       assert.equal(h.state.audits.length, 0);
       assert.equal(h.state.invalidations.length, 0);
     });
 
     await check(`${role}: a completed appointment cannot be confirmed again`, async () => {
-      h.reset(role, { ownerMutation: { currentRow: { status: 'completed' } } });
+      h.reset(role, { ownerMutation: { currentRow: { ...currentRow, status: 'completed' } } });
       assert.match((await action({}, form)).error, /transition is not permitted/);
       assert.equal(h.state.writes.length, 0);
       assert.equal(h.state.audits.length, 0);
       assert.equal(h.state.invalidations.length, 0);
+    });
+
+    await check(`${role}: a stale appointment form cannot overwrite a newer version with the same status`, async () => {
+      h.reset(role, { ownerMutation: { currentRow: { ...currentRow, updated_at: '2026-11-15T10:01:00Z' } } });
+      assert.equal((await action({}, form)).code, 'conflict');
+      assert.equal(h.state.writes.length, 0);
+      assert.equal(h.state.audits.length, 0);
+      assert.equal(h.state.invalidations.length, 0);
+    });
+
+    await check(`${role}: an appointment edit requires a version from the loaded form`, async () => {
+      const incomplete = new FormData();
+      incomplete.set('id', 'appointment-a');
+      incomplete.set('status', 'confirmed');
+      h.reset(role, { ownerMutation: { currentRow } });
+      assert.equal((await action({}, incomplete)).code, 'validation');
+      assert.equal(h.state.ownerReads.length, 0);
+      assert.equal(h.state.writes.length, 0);
     });
   }
   for (const [group, [file, matrix]] of Object.entries(groups)) {

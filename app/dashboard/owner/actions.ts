@@ -89,14 +89,20 @@ export async function updateAppointmentAction(_s: OwnerActionState, d: FormData)
     const id = val(d, 'id', 80);
     const status = val(d, 'status', 30);
     if (!id || !isAppointmentStatus(status)) return { error: 'Choose a valid appointment status.' };
-    const { data: appointment, error: fetchError } = await admin.from('service_appointments').select('id, status').eq('id', id).maybeSingle();
+    const expectedUpdatedAt = d.get('expected_updated_at');
+    if (typeof expectedUpdatedAt !== 'string' || !expectedUpdatedAt.trim() || expectedUpdatedAt.length > 80) {
+      return { error: 'Refresh the appointment and try again.', code: 'validation' };
+    }
+    const conflict: OwnerActionState = { error: 'Appointment details changed elsewhere. Refresh and try again.', code: 'conflict' };
+    const { data: appointment, error: fetchError } = await admin.from('service_appointments').select('id, status, updated_at').eq('id', id).maybeSingle();
     if (fetchError) throw fetchError;
     if (!appointment) return { error: 'Service appointment not found.' };
+    if (appointment.updated_at !== expectedUpdatedAt) return conflict;
     const currentStatus = appointment.status as AppointmentStatus;
     if (!isValidStatusTransition(currentStatus, status)) return { error: 'This appointment status transition is not permitted.' };
-    const { data: updated, error } = await admin.from('service_appointments').update({ status, updated_at: new Date().toISOString() }).eq('id', id).eq('status', currentStatus).select('id').maybeSingle();
+    const { data: updated, error } = await admin.from('service_appointments').update({ status, updated_at: new Date().toISOString() }).eq('id', id).eq('status', currentStatus).eq('updated_at', expectedUpdatedAt).select('id').maybeSingle();
     if (error) throw error;
-    if (!updated) return { error: 'Appointment status changed elsewhere. Refresh and try again.' };
+    if (!updated) return conflict;
     await audit(admin, profile.id, 'appointment.status_updated', 'service_appointment', id, { previous_status: currentStatus, status });
     revalidatePath('/dashboard/owner');
     return { message: 'Appointment status updated.' };

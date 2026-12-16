@@ -77,7 +77,7 @@ export default async function StaffDashboardPage() {
     if (!configured) return <ServiceAdvisorView profile={profile} configured={false} appointments={[]} />;
     try {
       const { admin } = await requireStaffAdminClient(['service_advisor']);
-      const appointmentsRes = await admin.from('service_appointments').select('id,customer_name,phone,model,service_date,service_slot,status,notes,created_at').order('service_date', { ascending: true }).limit(500);
+      const appointmentsRes = await admin.from('service_appointments').select('id,customer_name,phone,model,service_date,service_slot,status,notes,created_at,updated_at').order('service_date', { ascending: true }).limit(500);
       return <ServiceAdvisorView profile={profile} configured={true} appointments={appointmentsRes.data ?? []} loadError={appointmentsRes.error ? 'Service appointments could not be loaded from the database.' : undefined} />;
     } catch {
       return <ServiceAdvisorView profile={profile} configured={true} appointments={[]} loadError="Unable to connect to the workshop data service. Verify server environment configuration." />;
