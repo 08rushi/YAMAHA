@@ -106,6 +106,7 @@ async function harness() {
         select(value) { projection = value; return query; },
         eq(key, value) { filters.push([key, value]); return query; },
         or(value) { filters.push(['or', value]); return query; },
+        not(key, operator, value) { filters.push(['not', key, operator, value]); return query; },
         update(value) { payload = value; return query; },
         async insert(value) {
           assert.equal(table, 'owner_audit_events');
@@ -262,6 +263,51 @@ export async function runAuthorizationCases() {
       assert.ok((await updateFinance({}, withNotes)).message);
       assert.equal(h.state.writes[0].payload.notes, expected);
     }
+  });
+
+  const jobForm = actionForm();
+  jobForm.set('id', 'job-a');
+  jobForm.set('status', 'quality_check');
+  const updateJob = h.modules.operations.updateMechanicJobCardAction;
+  const jobFilters = [['id', 'job-a'], ['assigned_mechanic', 'customer-a'],
+    ['updated_at', jobForm.get('expected_updated_at')], ['not', 'status', 'in', '("completed","cancelled")']];
+
+  await check('job update: filters by version, assignment and open status and preserves omitted notes', async () => {
+    h.reset('mechanic', { ownerMutation: { updatedRow: { id: 'job-a' } } });
+    assert.equal((await updateJob({}, jobForm)).message, 'Job card progress saved.');
+    assert.deepEqual(h.state.writes[0].filters, jobFilters);
+    assert.equal(h.state.writes[0].payload.status, 'quality_check');
+    assert.equal(Object.hasOwn(h.state.writes[0].payload, 'diagnosis'), false);
+    assert.equal(Object.hasOwn(h.state.writes[0].payload, 'mechanic_notes'), false);
+    assert.deepEqual(h.state.invalidations, ['/dashboard/staff']);
+  });
+
+  await check('job update: a stale or unavailable job returns a conflict without invalidation', async () => {
+    h.reset('mechanic', { ownerMutation: { updatedRow: null } });
+    assert.equal((await updateJob({}, jobForm)).code, 'conflict');
+    assert.deepEqual(h.state.writes[0].filters, jobFilters);
+    assert.equal(h.state.invalidations.length, 0);
+  });
+
+  await check('job update: missing version is rejected before writing', async () => {
+    const incomplete = new FormData();
+    incomplete.set('id', 'job-a');
+    incomplete.set('status', 'quality_check');
+    h.reset('mechanic', { ownerMutation: {} });
+    assert.equal((await updateJob({}, incomplete)).code, 'validation');
+    assert.equal(h.state.writes.length, 0);
+  });
+
+  await check('job update: submitted diagnosis can change and notes can be cleared explicitly', async () => {
+    const withNotes = actionForm();
+    withNotes.set('id', 'job-a');
+    withNotes.set('status', 'quality_check');
+    withNotes.set('diagnosis', '  Inspection complete.  ');
+    withNotes.set('mechanic_notes', '');
+    h.reset('mechanic', { ownerMutation: { updatedRow: { id: 'job-a' } } });
+    assert.ok((await updateJob({}, withNotes)).message);
+    assert.equal(h.state.writes[0].payload.diagnosis, 'Inspection complete.');
+    assert.equal(h.state.writes[0].payload.mechanic_notes, null);
   });
 
   await check('sales lead claim: unassigned lead is claimed with an assignment predicate and audit', async () => {

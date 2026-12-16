@@ -39,7 +39,7 @@ export default async function StaffDashboardPage() {
       }
       if (profile.role === 'mechanic') {
         const [jobs, parts] = await Promise.all([
-          admin.from('workshop_job_cards').select('id,customer_name,phone,vehicle_model,registration_number,complaint,diagnosis,status,priority,scheduled_for,mechanic_notes,assigned_mechanic').or(`assigned_mechanic.eq.${profile.id},assigned_mechanic.is.null`).order('scheduled_for', { ascending: true }).limit(200),
+          admin.from('workshop_job_cards').select('id,customer_name,phone,vehicle_model,registration_number,complaint,diagnosis,status,priority,scheduled_for,mechanic_notes,assigned_mechanic,updated_at').or(`assigned_mechanic.eq.${profile.id},assigned_mechanic.is.null`).order('scheduled_for', { ascending: true }).limit(200),
           admin.from('spare_parts').select('id,part_code,name,category,unit_price,stock_quantity,reorder_level,updated_at').eq('is_active', true).gt('stock_quantity', 0).order('name').limit(300),
         ]);
         return <MechanicDashboard profile={profile} jobs={jobs.data ?? []} parts={parts.data ?? []} loadError={loadMessage([jobs.error, parts.error], 'The workshop job-card workspace is not enabled yet.', 'Workshop records could not be loaded. Please try again.')} />;

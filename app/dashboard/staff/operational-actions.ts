@@ -64,17 +64,29 @@ export async function updateMechanicJobCardAction(
     const { admin, profile } = await requireStaffAdminClient(['mechanic']);
     const id = value(form, 'id', 60);
     const status = value(form, 'status', 30);
-    const diagnosis = value(form, 'diagnosis', 1500);
-    const mechanic_notes = value(form, 'mechanic_notes', 2000);
     const allowed = ['diagnosing','waiting_for_parts','in_progress','quality_check','completed'];
     if (!id || !allowed.includes(status)) return { error: 'Choose a valid job status.' };
+    const expectedUpdatedAt = form.get('expected_updated_at');
+    if (typeof expectedUpdatedAt !== 'string' || !expectedUpdatedAt.trim() || expectedUpdatedAt.length > 80) {
+      return { error: 'Refresh the job card and try again.', code: 'validation' };
+    }
+    const diagnosis = form.get('diagnosis');
+    const mechanicNotes = form.get('mechanic_notes');
+    const now = new Date().toISOString();
     const { data, error } = await admin.from('workshop_job_cards').update({
-      status, diagnosis: diagnosis || null, mechanic_notes: mechanic_notes || null,
-      started_at: status === 'in_progress' ? new Date().toISOString() : undefined,
-      completed_at: status === 'completed' ? new Date().toISOString() : null,
-      updated_at: new Date().toISOString(),
-    }).eq('id', id).eq('assigned_mechanic', profile.id).not('status', 'in', '("completed","cancelled")').select('id').maybeSingle();
-    if (error || !data) return { error: 'Job card not found or not assigned to your account.' };
+      status,
+      ...(typeof diagnosis === 'string' ? { diagnosis: diagnosis.trim().slice(0, 1500) || null } : {}),
+      ...(typeof mechanicNotes === 'string' ? { mechanic_notes: mechanicNotes.trim().slice(0, 2000) || null } : {}),
+      started_at: status === 'in_progress' ? now : undefined,
+      completed_at: status === 'completed' ? now : null,
+      updated_at: now,
+    }).eq('id', id)
+      .eq('assigned_mechanic', profile.id)
+      .eq('updated_at', expectedUpdatedAt)
+      .not('status', 'in', '("completed","cancelled")')
+      .select('id').maybeSingle();
+    if (error) return fail(error, 'staff.job_card.update');
+    if (!data) return { error: 'This job card changed or is no longer available to you. Refresh and try again.', code: 'conflict' };
     return done('Job card progress saved.');
   } catch (error) { return fail(error, 'staff.job_card.update'); }
 }
