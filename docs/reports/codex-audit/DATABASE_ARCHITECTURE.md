@@ -23,6 +23,21 @@ Production applied the forward migration on 2026-12-16 as `20261216065917_paymen
 - Enforce unique non-null request keys per invoice in PostgreSQL. Existing payment rows can retain null keys. Keep the earlier RPC available while deployed callers migrate, then review retiring it after checking usage. Switch the accounting form and server action together after the new RPC is available.
 - Verify identical and concurrent retries, retry after full settlement, reuse with changed details, distinct keys with identical payment details, and insufficient balance. Check both the payment row count and the resulting invoice balance.
 
+## EX-14 production migration version map
+
+A read-only comparison on December 16 found 11 local files and 11 production migration records. Seven version numbers match. Four use different identifiers:
+
+| Local version | Production version | Migration |
+|---|---|---|
+| `20261016225023` | `20261016224754` | Owner dashboard operations |
+| `20261017120000` | `20261017033834` | Role catalog and permissions |
+| `20261105082906` | `20261216054221` | Staff operational workflows |
+| `20261216120000` | `20261216065917` | Payment request idempotency |
+
+The production workshop SQL contains the full local statement body plus the rollout preflight and timeouts. The production payment SQL contains the full local statement body plus timeouts. The comparison ignored comment-only lines and surrounding whitespace. The migration `20261029110125` matches by version and remains stored with the historical name `20261029160000_atomic_customer_service_request`.
+
+Use this mapping before running automated production migrations. The four local versions represent changes already applied under different identifiers. Migration history reconciliation remains open.
+
 ## EX-14 historical production migration comparison
 
 On 2026-12-09, a read-only query retrieved the full recorded SQL body of each of these three applied production versions. Each history entry stored one statement-array element containing the migration body. Compared with the local files, all three pairs have identical SQL tokens after removing full-line comments, normalizing whitespace and accounting for the optional TABLE keyword in two app_roles privilege statements.
