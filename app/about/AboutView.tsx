@@ -8,7 +8,7 @@ import { PageHeroHeader } from '@/components/ui/PageHeroHeader';
 import { SHOWROOM_DETAILS } from '@/utils/showroomData';
 import { Modal } from '@/components/ui/Modal';
 import { useLenis } from '@/hooks/useLenis';
-import { FiInfo, FiMapPin, FiClock, FiPhone, FiCheckCircle } from 'react-icons/fi';
+import { FiInfo, FiMapPin, FiClock, FiPhone } from 'react-icons/fi';
 import styles from './page.module.css';
 
 const TIMELINE_MILESTONES = [
@@ -41,40 +41,34 @@ const TIMELINE_MILESTONES = [
 
 const SHOWROOM_FACILITIES = [
   {
-    title: 'Blue Square Display Arena',
-    desc: 'An immersive customer environment featuring the full line-up of Yamaha R-Series, MT Series, and Maxi-Sports scooters under calibrated theatrical lighting.',
+    title: 'Motorcycles and scooters',
+    desc: 'Ask the showroom which models are available to view.',
     image: 'https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=800&q=80',
-    tags: ['Full Lineup', 'Interactive Touchscreens', 'Aero Staging']
   },
   {
-    title: '8-Bay Express Workshop',
-    desc: 'Modern computerized service bays staffed by factory-certified Yamaha technicians using specialized diagnostic tools and hydraulic bike lifts.',
+    title: 'Workshop service',
+    desc: 'Contact the service desk for available appointments and turnaround times.',
     image: 'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=800&q=80',
-    tags: ['Certified Master Techs', 'Hydraulic Lifts', 'Express Turnaround']
   },
   {
-    title: 'Genuine Parts & Yamalube Vault',
-    desc: '100% manufacturer-authentic replacement components, performance Yamalube fluids, and OEM consumables with tamper-proof QR verification.',
+    title: 'Spare parts and lubricants',
+    desc: 'Ask the parts counter to confirm compatibility, availability, and pricing.',
     image: 'https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=800&q=80',
-    tags: ['100% OEM Authenticity', 'Yamalube Fluids', 'Instant Availability']
   },
   {
-    title: 'Safety Gear & Apparel Studio',
-    desc: 'Curated riding safety equipment including DOT/ECE certified helmets, riding jackets, gloves, and official Yamaha Racing merchandise.',
+    title: 'Riding gear and accessories',
+    desc: 'Check current stock, sizing, and product certifications with the showroom.',
     image: 'https://images.unsplash.com/photo-1571188654249-7a9dc197eb23?auto=format&fit=crop&w=800&q=80',
-    tags: ['ECE / DOT Helmets', 'Yamaha Apparel', 'Ergonomic Sizing']
   },
   {
-    title: 'Diagnostic & Tuning Center',
-    desc: 'Advanced electronic fuel injection (FI) scanning, battery health testing, and precise wheel balancing for optimum riding dynamics.',
+    title: 'Vehicle diagnostics',
+    desc: 'Ask the service desk which checks are available for your model.',
     image: 'https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=800&q=80',
-    tags: ['OBD-II FI Scan', 'Laser Wheel Alignment', 'Battery Health']
   },
   {
-    title: 'Premium Customer Lounge',
-    desc: 'High-comfort air-conditioned lounge with direct view of the workshop floor, high-speed Wi-Fi, refreshments, and live vehicle job status screens.',
+    title: 'Planning your visit',
+    desc: 'Contact the showroom for waiting arrangements and visitor facilities.',
     image: 'https://images.unsplash.com/photo-1517502884422-41eaead166d4?auto=format&fit=crop&w=800&q=80',
-    tags: ['Live Bay View', 'Complimentary WiFi', 'Coffee & Refreshments']
   }
 ];
 
@@ -163,10 +157,9 @@ export default function AboutView() {
       {/* Showroom Facilities & Dealer Details */}
       <section className={styles.sectionWrapper}>
         <div className={styles.sectionHeaderCenter}>
-          <span className={styles.sectionTag}>Showroom Infrastructure</span>
-          <h2 className={styles.sectionTitleWhite}>World-Class Dealership Facilities</h2>
+          <h2 className={styles.sectionTitleWhite}>Showroom enquiries</h2>
           <p className={styles.sectionSubtitle}>
-            Engineered to Yamaha’s global Blue Square retail standards, offering riders an elevated sales, service, and ownership experience under one roof.
+            Photos are illustrative. Contact the showroom to confirm available services and facilities.
           </p>
         </div>
 
@@ -184,13 +177,6 @@ export default function AboutView() {
               <div className={styles.facilityCardBody}>
                 <h3 className={styles.facilityCardHeading}>{facility.title}</h3>
                 <p className={styles.facilityCardDesc}>{facility.desc}</p>
-                <div className={styles.facilityBadgeRow}>
-                  {facility.tags.map((tag) => (
-                    <span key={tag} className={styles.facilityBadge}>
-                      <FiCheckCircle size={11} /> {tag}
-                    </span>
-                  ))}
-                </div>
               </div>
             </div>
           ))}
