@@ -117,7 +117,7 @@ async function harness() {
             return { data: state.ownerMutation.updatedRow, error: state.ownerMutation.updateError ?? null };
           }
           if (table === 'user_profiles') return { data: state.ownerMutation.target, error: null };
-          if (table === 'vehicle_inventory' || table === 'sales_leads' || table === 'content_articles') {
+          if (['vehicle_inventory', 'sales_leads', 'content_articles', 'service_appointments'].includes(table)) {
             state.ownerReads.push({ table, filters, projection });
             return { data: state.ownerMutation.currentRow ?? null, error: state.ownerMutation.lookupError ?? null };
           }
@@ -214,6 +214,42 @@ export async function runAuthorizationCases() {
   async function check(name, fn) {
     try { await fn(); results.push({ name }); }
     catch (error) { results.push({ name, error: error.stack || String(error) }); }
+  }
+  for (const [role, action, auditAction, dashboard] of [
+    ['owner', h.modules.owner.updateAppointmentAction, 'appointment.status_updated', '/dashboard/owner'],
+    ['service_advisor', h.modules.staff.updateServiceAppointmentStatusAction, 'service.appointment_updated', '/dashboard/staff'],
+  ]) {
+    const form = actionForm();
+    form.set('id', 'appointment-a');
+    form.set('status', 'confirmed');
+
+    await check(`${role}: appointment confirmation uses the prior status and audits the saved row`, async () => {
+      h.reset(role, { ownerMutation: { currentRow: { status: 'requested' }, updatedRow: { id: 'appointment-a' } } });
+      assert.ok((await action({}, form)).message);
+      assert.equal(h.state.writes.length, 1);
+      assert.deepEqual(h.state.writes[0].filters, [['id', 'appointment-a'], ['status', 'requested']]);
+      assert.equal(h.state.writes[0].payload.status, 'confirmed');
+      assert.equal(h.state.audits.length, 1);
+      assert.equal(h.state.audits[0].action, auditAction);
+      assert.deepEqual(h.state.invalidations, [dashboard]);
+    });
+
+    await check(`${role}: a concurrent appointment change returns a conflict without auditing`, async () => {
+      h.reset(role, { ownerMutation: { currentRow: { status: 'requested' }, updatedRow: null } });
+      assert.match((await action({}, form)).error, /changed elsewhere/);
+      assert.equal(h.state.writes.length, 1);
+      assert.deepEqual(h.state.writes[0].filters, [['id', 'appointment-a'], ['status', 'requested']]);
+      assert.equal(h.state.audits.length, 0);
+      assert.equal(h.state.invalidations.length, 0);
+    });
+
+    await check(`${role}: a completed appointment cannot be confirmed again`, async () => {
+      h.reset(role, { ownerMutation: { currentRow: { status: 'completed' } } });
+      assert.match((await action({}, form)).error, /transition is not permitted/);
+      assert.equal(h.state.writes.length, 0);
+      assert.equal(h.state.audits.length, 0);
+      assert.equal(h.state.invalidations.length, 0);
+    });
   }
   for (const [group, [file, matrix]] of Object.entries(groups)) {
     await check(`${group}: every exported action has an explicit role expectation`, () => {
