@@ -51,8 +51,19 @@ To make your review straightforward and efficient, this document clearly disting
 
 ### DEC-01: Workshop Capacity, Working Bays, Session Duration & Booking Windows
 
+#### Current behavior verified on December 16, 2026
+
+The Customer portal and production booking function use six one-hour slots between 10:00 and 17:00 IST, excluding 13:00–14:00. Staff and Owners also have 13:00–14:00 and 17:00–18:00. The booking function rejects past dates using India time. Same-day requests remain eligible by date. The current implementation has no per-slot capacity, holiday closures, time-of-day cutoff, or Customer cancellation and rescheduling workflow.
+
+| Rule | Decision needed |
+|---|---|
+| Schedule | Keep the current Customer and internal slots or provide the actual service desk schedule and closed days. |
+| Capacity | Specify intake per slot, which statuses consume capacity, and whether walk-ins share it. |
+| Same-day cutoff | Specify required notice in IST or whether customers must book for a later day. |
+| Changes | Specify who can cancel or reschedule, which statuses can change, and when capacity is released. |
+
 #### 1. Why this decision matters
-The online booking system uses strict database controls to guarantee that a workshop session cannot be overbooked. When a customer reserves a service slot online, the system reserves one unit of workshop intake capacity. If our software assumes 4 intake slots per session across 2 bays, but your workshop actually has 3 working bays or only 1 dedicated service technician, the website will either accept too many motorcycles (causing long customer wait times and workshop congestion) or turn away paying customers unnecessarily.
+Workshop capacity needs to match the service desk's ability to accept motorcycles. Capacity enforcement must reserve intake atomically once the showroom decides which appointment statuses consume a slot.
 
 #### 2. The exact question to ask the owner
 > *"How many physical hydraulic service bays and active mechanics operate simultaneously in your workshop, how many motorcycle intake appointments should the website accept for each 2.5-hour time window, and how far in advance must customers book their service?"*
@@ -77,7 +88,7 @@ The online booking system uses strict database controls to guarantee that a work
 > **Proposal vs. Owner Decision:** The 4-bike capacity, 2.5-hour session duration, and 2-hour cutoff are provisional technical proposals only. The owner may select any capacity or cutoff that fits physical operations.
 
 #### 4. Consequence of leaving unresolved
-The system will default to $N = 4$ intake slots per session across the 4 standard session windows. If your physical capacity is smaller, the workshop risks overbooking and angry waiting customers. If your capacity is larger, the website will report sessions as "Fully Booked" even when bays sit empty.
+The service desk must check capacity before confirming requests until the showroom approves and the application enforces a capacity rule.
 
 #### 5. Status
 `Pending`
