@@ -14,11 +14,17 @@
 ### 1.1 Document Purpose
 This document establishes the proposed Backup and Disaster-Recovery (DR) strategy for the upcoming Minimum Viable Product (MVP) backend of the Yamaha Motorcycle Showroom & Service dealership web portal. It provides dealership management and technical maintainers with a clear, practical plan to safeguard customer records, restore service after an outage, and prevent catastrophic data loss.
 
-### 1.2 Current State: Planning Only
-> [!IMPORTANT]
-> **Pre-Implementation Stage Notice:**  
-> The web application is currently a **front-end UI prototype**. There is **no live Supabase database, no cloud PostgreSQL instance, and no automated backup pipeline deployed today**.  
-> All strategies, targets, runbooks, and drill schedules in this document represent **proposed technical designs for the future MVP**. None of these procedures have been tested against a live production database.
+### 1.2 Production recovery checkpoint
+
+On December 16, a read-only check of the live Yamaha Supabase project confirmed migration `20261216065917` and RLS on all 17 inspected application tables. The inventory includes Auth-linked profiles, `sales_leads`, `service_appointments`, `customer_records`, `workshop_job_cards`, inventory, finance, invoices, payments, and audit records. The remainder of this document describes the original proposal and includes table names from the proposed schema. Use the [production database architecture](../reports/codex-audit/DATABASE_ARCHITECTURE.md) for current names and migration mappings.
+
+| Recovery step | Verification needed |
+|---|---|
+| Identify a usable backup | Record the last restorable timestamp and retention from the production project's Backups page. Confirm whether point-in-time recovery and independent backups are configured. [Supabase backups](https://supabase.com/docs/guides/platform/backups) |
+| Verify a restore | Select a recovery target before starting. Compare migration versions and aggregate row counts, then verify Auth-to-profile links, customer access, job and appointment links, and invoice and payment totals. Account for retained `QA-20261216-7E91` records. |
+| Verify an app rollback | Record the current and previous successful deployment IDs and confirm the earlier app supports the live database schema. Verify public routes, callback handling and signed-in dashboards after rollback. Database recovery is a separate operation. [Vercel Instant Rollback](https://vercel.com/docs/instant-rollback) |
+
+Backup availability and recovery time remain unverified. A restore rehearsal has no approved recovery target, and hosted deployment inspection requires Vercel team access.
 
 ---
 
