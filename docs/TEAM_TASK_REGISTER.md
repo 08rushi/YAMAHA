@@ -33,6 +33,10 @@
 
 On December 16, the locally configured publishable key received HTTP 200 from the production Supabase Auth settings endpoint. Email Auth was enabled. The local callback is `http://localhost:3000/auth/callback`, and the local environment has no service-role key. The hosted Site URL and redirect allowlist still need verification. Staff dashboard acceptance also needs an authorized session and an app environment with the server-side service-role key.
 
+### EX-06 Owner authorization checkpoint
+
+On December 16, a read-only production check confirmed that anonymous and authenticated database roles lack execute privileges on both Owner directory functions. The service role received a search result array and an empty activity result for an unmatched customer ID. All 11 local Owner action tests passed, including rejection of missing, wrong-role and inactive profiles before privileged reads. Browser route and storage checks still require authorized sessions.
+
 ### Production QA fixtures
 
 On December 16, production QA batch `QA-20261216-7E91` added five unassigned website enquiries, a historical appointment and its linked workshop card, a spare part and usage records, an inactive vehicle inventory record, a finance application, an invoice with one line and two payment rows, and an unpublished article draft. The enquiries use an `example.invalid` address and a non-dialable placeholder number. The records remain available for dashboard testing.
