@@ -51,7 +51,7 @@ export async function getPublishedArticles(): Promise<BlogPost[]> {
       slug: a.slug,
       excerpt: a.excerpt?.trim() || a.content.slice(0, 160),
       content: a.content,
-      authorName: a.author_name,
+      authorName: a.author_name.trim() && !a.author_name.includes('@') ? a.author_name.trim() : 'Showroom team',
       authorType: 'Editorial Team',
       publishDate: formatDate(a.published_at ?? a.created_at),
       category: a.category,

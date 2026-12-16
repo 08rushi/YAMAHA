@@ -800,7 +800,7 @@ export async function runAuthorizationCases() {
         assert.equal(h.state.audits.length, 1);
         assert.equal(h.state.audits[0].action, 'article.status_updated');
         assert.equal(h.state.audits[0].entity_id, 'article-a');
-        assert.deepEqual(h.state.invalidations, ['/dashboard/owner']);
+        assert.deepEqual(h.state.invalidations, ['/dashboard/owner', '/blogs']);
       }
     }
   });
