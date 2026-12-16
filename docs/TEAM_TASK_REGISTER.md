@@ -53,9 +53,9 @@ On December 16, the [rollback regression](../tests/integration/owner-customer-ac
 
 On December 16, a rollback-only production check completed one synthetic job card linked to a Customer appointment. The appointment stayed `in_progress` and no customer history event appeared. Authenticated users had no direct workshop-card read grant. The fixture rolled back.
 
-1. Define when a completed job should move its linked appointment to `completed`, including cancelled appointments and appointments with multiple job cards.
-2. Add a transactional completion write that records one customer-visible history event for eligible linked work, using a safe title and summary. Preserve the job's private diagnosis and mechanic notes on the card.
-3. Verify first completion, retries, cancelled and unlinked work, and other-customer read denial with synthetic records.
+1. Choose whether a completed job should close the linked appointment or leave that decision with the Service Advisor. Production already enforces one linked job card per appointment through `workshop_job_cards_appointment_uidx`.
+2. Write one customer-visible `service_history` event in the completion transaction for a linked Customer appointment that is still eligible. Keep the title and summary generic and leave diagnosis and mechanic notes on the job card.
+3. Verify first completion, repeat saves, cancelled and unlinked work, and other-customer read denial with synthetic records. Verify the selected appointment status behavior in the same test.
 
 ### Production QA fixtures
 
