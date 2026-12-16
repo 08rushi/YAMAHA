@@ -203,42 +203,71 @@ export async function updateStaffAccessAction(_s: OwnerActionState, d: FormData)
     return err(e, 'owner.staff_access.update');
   }
 }
+class ReportExportLimitError extends Error {}
+
+async function readOwnerReportRows<Row extends { id: string }>(
+  section: string,
+  readPage: (from: number, to: number) => PromiseLike<{ data: Row[] | null; count: number | null; error: unknown }>,
+): Promise<Row[]> {
+  const pageSize = 500;
+  const limit = 5000;
+  const rows: Row[] = [];
+  const seen = new Set<string>();
+  let expectedCount: number | undefined;
+
+  for (let offset = 0; expectedCount === undefined || offset < expectedCount; offset += pageSize) {
+    const { data, count, error } = await readPage(offset, offset + pageSize - 1);
+    if (error) throw error;
+    if (count === null || !data) throw new Error('Missing report row count');
+    if (count > limit) throw new ReportExportLimitError(`The report exceeds the export limit for ${section}.`);
+    expectedCount ??= count;
+    if (count !== expectedCount || data.length !== Math.min(pageSize, expectedCount - offset)) {
+      throw new Error('Unexpected report page size or row count');
+    }
+    for (const row of data) {
+      if (seen.has(row.id)) throw new Error('Repeated report row');
+      seen.add(row.id);
+      rows.push(row);
+    }
+  }
+  return rows;
+}
+
 export async function exportOwnerReportAction(): Promise<{ error?: string; csv?: string; referenceId?: string; code?: ActionResult['code'] }> {
   try {
     const { admin } = await requireOwnerAdminClient();
-    const limit = 5000;
     const count = { count: 'exact' } as const;
     const [leads, inventory, appointments, articles, staff] = await Promise.all([
-      admin.from('sales_leads').select('customer_name,email,phone,interest,source,status,created_at', count).order('created_at', { ascending: false }).limit(limit),
-      admin.from('vehicle_inventory').select('model,variant,color,stock_code,quantity,indicative_price,status,updated_at', count).order('model').limit(limit),
-      admin.from('service_appointments').select('customer_name,phone,model,service_date,service_slot,status,created_at', count).order('service_date').limit(limit),
-      admin.from('content_articles').select('title,category,status,author_name,created_at,published_at', count).order('created_at', { ascending: false }).limit(limit),
-      admin.from('user_profiles').select('email,full_name,role,is_active,created_at', count).neq('role', 'customer').limit(limit),
+      readOwnerReportRows('sales leads', (from, to) => admin.from('sales_leads')
+        .select('id,customer_name,email,phone,interest,source,status,created_at', count)
+        .order('created_at', { ascending: false }).order('id').range(from, to)),
+      readOwnerReportRows('vehicle inventory', (from, to) => admin.from('vehicle_inventory')
+        .select('id,model,variant,color,stock_code,quantity,indicative_price,status,updated_at', count)
+        .order('model').order('id').range(from, to)),
+      readOwnerReportRows('service appointments', (from, to) => admin.from('service_appointments')
+        .select('id,customer_name,phone,model,service_date,service_slot,status,created_at', count)
+        .order('service_date').order('id').range(from, to)),
+      readOwnerReportRows('articles', (from, to) => admin.from('content_articles')
+        .select('id,title,category,status,author_name,created_at,published_at', count)
+        .order('created_at', { ascending: false }).order('id').range(from, to)),
+      readOwnerReportRows('staff accounts', (from, to) => admin.from('user_profiles')
+        .select('id,email,full_name,role,is_active,created_at', count)
+        .neq('role', 'customer').order('id').range(from, to)),
     ]);
-    for (const [section, result] of [
-      ['sales leads', leads], ['vehicle inventory', inventory], ['service appointments', appointments],
-      ['articles', articles], ['staff accounts', staff],
-    ] as const) {
-      if (result.error) throw result.error;
-      if (result.count === null || !result.data) throw new Error('Missing report row count');
-      if (result.count > result.data.length) {
-        return { error: `The report exceeds the export limit for ${section}.`, code: 'unavailable' };
-      }
-      if (result.count !== result.data.length) throw new Error('Unexpected report row count');
-    }
 
     const rows: string[][] = [['section', 'field_1', 'field_2', 'field_3', 'field_4', 'field_5', 'field_6']];
-    for (const x of leads.data ?? []) rows.push(['lead', x.customer_name, x.email ?? '', x.phone, x.interest, x.status, x.created_at]);
-    for (const x of inventory.data ?? []) rows.push(['inventory', x.model, x.variant, x.color, x.stock_code, String(x.quantity), x.status]);
-    for (const x of appointments.data ?? []) rows.push(['appointment', x.customer_name, x.phone, x.model, x.service_date, x.service_slot, x.status]);
-    for (const x of articles.data ?? []) rows.push(['article', x.title, x.category, x.status, x.author_name, x.created_at, x.published_at ?? '']);
-    for (const x of staff.data ?? []) rows.push(['staff', x.full_name ?? '', x.email, x.role, x.is_active ? 'active' : 'inactive', x.created_at, '']);
+    for (const x of leads) rows.push(['lead', x.customer_name, x.email ?? '', x.phone, x.interest, x.status, x.created_at]);
+    for (const x of inventory) rows.push(['inventory', x.model, x.variant, x.color, x.stock_code, String(x.quantity), x.status]);
+    for (const x of appointments) rows.push(['appointment', x.customer_name, x.phone, x.model, x.service_date, x.service_slot, x.status]);
+    for (const x of articles) rows.push(['article', x.title, x.category, x.status, x.author_name, x.created_at, x.published_at ?? '']);
+    for (const x of staff) rows.push(['staff', x.full_name ?? '', x.email, x.role, x.is_active ? 'active' : 'inactive', x.created_at, '']);
     const csv = rows.map(row => row.map(value => {
       const escaped = String(value ?? '').replace(/^[=+@\-]/, "'$&").replace(/"/g, '""');
       return '"' + escaped + '"';
     }).join(',')).join('\r\n');
     return { csv };
   } catch (error) {
+    if (error instanceof ReportExportLimitError) return { error: error.message, code: 'unavailable' };
     const failure = failureResult({ action: 'owner.report.export', error });
     return { error: failure.error, referenceId: failure.referenceId, code: failure.code };
   }

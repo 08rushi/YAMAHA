@@ -60,7 +60,7 @@ async function harness() {
       role, active: true, user: role !== null, profileExists: true, roleExists: true,
       isSystem: undefined, permissions: undefined,
       privilegedClients: 0, writes: [], rpcs: [], invalidations: [], ownerMutation: undefined, ownerReport: undefined, audits: [], ownerReads: [],
-      invitationSteps: undefined, paymentRpcResult: undefined, ownerReportCounts: {}, errorLogs: [],
+      invitationSteps: undefined, paymentRpcResult: undefined, ownerReportCounts: {}, ownerReportPages: [], errorLogs: [],
       updateResult: { data: { id: 'customer-a' }, error: null },
       ...options,
     });
@@ -152,14 +152,17 @@ async function harness() {
       if (state.ownerReport) return {
         from(table) {
           assert.ok(Object.hasOwn(state.ownerReport, table), `unexpected report table: ${table}`);
+          const order = [];
           const query = {
             select(_fields, options) { assert.equal(options?.count, 'exact'); return query; },
-            order() { return query; },
+            order(key) { order.push(key); return query; },
             neq() { return query; },
-            async limit() {
-              const data = state.ownerReport[table];
-              const count = Object.hasOwn(state.ownerReportCounts, table) ? state.ownerReportCounts[table] : data.length;
-              return { data, count, error: null };
+            async range(from, to) {
+              state.ownerReportPages.push({ table, from, to, order });
+              const rows = state.ownerReport[table];
+              const override = state.ownerReportCounts[table];
+              const count = typeof override === 'function' ? override(from) : override === undefined ? rows.length : override;
+              return { data: rows.slice(from, to + 1), count, error: null };
             },
           };
           return query;
@@ -629,7 +632,47 @@ export async function runAuthorizationCases() {
     const result = await h.modules.owner.exportOwnerReportAction();
     assert.equal(result.code, 'unavailable');
     assert.equal(result.csv, undefined);
-    assert.match(result.error, /export limit for service appointments/);
+    assert.match(result.referenceId, /^ERR-/);
+  });
+  await check('Owner report: reads all pages in stable order and does not export row IDs', async () => {
+    const leads = Array.from({ length: 1001 }, (_, index) => ({
+      id: `internal-lead-${index}`, customer_name: `Synthetic lead ${index}`, status: 'new',
+    }));
+    h.reset('owner', { ownerReport: {
+      sales_leads: leads, vehicle_inventory: [], service_appointments: [], content_articles: [], user_profiles: [],
+    } });
+    const result = await h.modules.owner.exportOwnerReportAction();
+    assert.equal(result.error, undefined);
+    assert.equal(result.csv.split('\r\n').length, 1002);
+    assert.match(result.csv, /Synthetic lead 1000/);
+    assert.doesNotMatch(result.csv, /internal-lead/);
+    assert.deepEqual(h.state.ownerReportPages.filter(p => p.table === 'sales_leads').map(p => [p.from, p.to, p.order]), [
+      [0, 499, ['created_at', 'id']], [500, 999, ['created_at', 'id']], [1000, 1499, ['created_at', 'id']],
+    ]);
+  });
+
+  await check('Owner report: rejects totals beyond the export limit before fetching another page', async () => {
+    h.reset('owner', {
+      ownerReport: { sales_leads: [], vehicle_inventory: [], service_appointments: [], content_articles: [], user_profiles: [] },
+      ownerReportCounts: { sales_leads: 5001 },
+    });
+    const result = await h.modules.owner.exportOwnerReportAction();
+    assert.match(result.error, /export limit for sales leads/);
+    assert.equal(result.csv, undefined);
+    assert.equal(h.state.ownerReportPages.filter(p => p.table === 'sales_leads').length, 1);
+  });
+
+  await check('Owner report: refuses pages with a changed count or a repeated row', async () => {
+    const rows = Array.from({ length: 501 }, (_, index) => ({ id: `synthetic-${index}` }));
+    for (const counts of [{ sales_leads: (from) => from === 0 ? 501 : 502 }, {}]) {
+      h.reset('owner', { ownerReport: {
+        sales_leads: counts.sales_leads ? rows : [...rows.slice(0, 500), rows[0]],
+        vehicle_inventory: [], service_appointments: [], content_articles: [], user_profiles: [],
+      }, ownerReportCounts: counts });
+      const result = await h.modules.owner.exportOwnerReportAction();
+      assert.equal(result.csv, undefined);
+      assert.match(result.referenceId, /^ERR-/);
+    }
   });
   await check('Owner report: blocks an unverified CSV when an exact count is missing', async () => {
     h.reset('owner', {
