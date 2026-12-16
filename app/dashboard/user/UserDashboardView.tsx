@@ -321,6 +321,7 @@ export default function UserDashboardView({
           <div className={styles.noticeBox} role="alert">
             <strong>Records temporarily unavailable</strong>
             <p>{loadError}</p>
+            {refreshButton}
           </div>
         )}
 
@@ -348,7 +349,7 @@ export default function UserDashboardView({
             onClick={() => setActiveTab('service_history')}
             aria-current={activeTab === 'service_history' ? 'page' : undefined}
           >
-            Service History ({serviceHistory.length})
+            Service History{!loadError && ` (${serviceHistory.length})`}
           </button>
           <button
             type="button"
@@ -356,7 +357,7 @@ export default function UserDashboardView({
             onClick={() => setActiveTab('invoices')}
             aria-current={activeTab === 'invoices' ? 'page' : undefined}
           >
-            Invoices & Receipts ({invoices.length})
+            Invoices & Receipts{!loadError && ` (${invoices.length})`}
           </button>
           <button
             type="button"
@@ -364,7 +365,7 @@ export default function UserDashboardView({
             onClick={() => setActiveTab('service_requests')}
             aria-current={activeTab === 'service_requests' ? 'page' : undefined}
           >
-            Service Requests ({appointments.length > 0 ? appointments.length : serviceRequests.length})
+            Service Requests{!loadError && !appointmentsLoadError && ` (${appointments.length || serviceRequests.length})`}
           </button>
           <button
             type="button"
@@ -372,7 +373,7 @@ export default function UserDashboardView({
             onClick={() => setActiveTab('notices')}
             aria-current={activeTab === 'notices' ? 'page' : undefined}
           >
-            Account Notices ({notices.length})
+            Account Notices{!loadError && ` (${notices.length})`}
           </button>
         </nav>
 
@@ -565,21 +566,21 @@ export default function UserDashboardView({
           <section className={styles.panel} id="customer-main-content">
             <div className={styles.panelHeader}>
               <div>
-                <h2>Verified Service History ({serviceHistory.length})</h2>
+                <h2>Verified Service History{!loadError && ` (${serviceHistory.length})`}</h2>
                 <p>Past workshop services, periodic maintenance, and job card logs</p>
               </div>
             </div>
 
-            {serviceHistory.length === 0 ? (
+            {!loadError && serviceHistory.length === 0 && (
               <div className={styles.emptyState}>
                 <span aria-hidden="true">✓</span>
                 <h3>No service history on file yet</h3>
                 <p>
-                  Completed service job cards will appear here after your vehicle is serviced at the showroom
-                  workshop.
+                  Service records shared by the showroom will appear here.
                 </p>
               </div>
-            ) : (
+            )}
+            {serviceHistory.length > 0 && (
               <div className={styles.cardList}>
                 {serviceHistory.map((item) => (
                   <article key={item.id} className={styles.recordCard}>
@@ -605,18 +606,19 @@ export default function UserDashboardView({
           <section className={styles.panel} id="customer-main-content">
             <div className={styles.panelHeader}>
               <div>
-                <h2>Invoices & Receipts ({invoices.length})</h2>
+                <h2>Invoices & Receipts{!loadError && ` (${invoices.length})`}</h2>
                 <p>Tax invoices for vehicle purchases, workshop services, and genuine spare parts</p>
               </div>
             </div>
 
-            {invoices.length === 0 ? (
+            {!loadError && invoices.length === 0 && (
               <div className={styles.emptyState}>
                 <span aria-hidden="true">▥</span>
                 <h3>No invoices generated yet</h3>
                 <p>Official dealership tax invoices and payment receipts will appear here once issued.</p>
               </div>
-            ) : (
+            )}
+            {invoices.length > 0 && (
               <div className={styles.cardList}>
                 {invoices.map((item) => (
                   <article key={item.id} className={styles.recordCard}>
@@ -642,7 +644,7 @@ export default function UserDashboardView({
           <section className={styles.panel} id="customer-main-content">
             <div className={styles.panelHeader}>
               <div>
-                <h2>Your Service Requests ({appointments.length > 0 ? appointments.length : serviceRequests.length})</h2>
+                <h2>Your Service Requests{!loadError && !appointmentsLoadError && ` (${appointments.length || serviceRequests.length})`}</h2>
                 <p>Workshop bookings requested by you with live status and history</p>
               </div>
               <div className={styles.panelHeaderActions}>
@@ -682,7 +684,7 @@ export default function UserDashboardView({
               </div>
             )}
 
-            {!appointmentsLoadError && appointments.length === 0 && serviceRequests.length === 0 ? (
+            {!loadError && !appointmentsLoadError && appointments.length === 0 && serviceRequests.length === 0 ? (
               <div className={styles.emptyState}>
                 <span aria-hidden="true">◷</span>
                 <h3>No active service requests</h3>
@@ -721,18 +723,19 @@ export default function UserDashboardView({
           <section className={styles.panel} id="customer-main-content">
             <div className={styles.panelHeader}>
               <div>
-                <h2>Official Account Notices ({notices.length})</h2>
+                <h2>Official Account Notices{!loadError && ` (${notices.length})`}</h2>
                 <p>Direct updates, warranty notifications, and showroom communications</p>
               </div>
             </div>
 
-            {notices.length === 0 ? (
+            {!loadError && notices.length === 0 && (
               <div className={styles.emptyState}>
                 <span aria-hidden="true">✉</span>
                 <h3>No new notices</h3>
                 <p>You have no pending showroom notices or service reminders at this time.</p>
               </div>
-            ) : (
+            )}
+            {notices.length > 0 && (
               <div className={styles.cardList}>
                 {notices.map((item) => (
                   <article key={item.id} className={styles.recordCard}>

@@ -110,6 +110,15 @@ describe('customer appointment privacy & refresh wiring', () => {
     assert.ok(!/trackerNotesBox|appointment\.notes/.test(viewSource), 'tracker must not render appointment notes');
   });
 
+  it('suppresses empty customer record states during a read failure and offers refresh', () => {
+    assert.match(viewSource, /\{loadError && \([\s\S]*?Records temporarily unavailable[\s\S]*?\{refreshButton\}/);
+    for (const records of ['serviceHistory', 'invoices', 'notices']) {
+      assert.ok(viewSource.includes('{!loadError && ' + records + '.length === 0 && ('));
+      assert.ok(viewSource.includes('{' + records + '.length > 0 && ('));
+    }
+    assert.match(viewSource, /!loadError && !appointmentsLoadError && appointments\.length === 0 && serviceRequests\.length === 0/);
+  });
+
   it('preserves customer_records history, uses independent Overview selector, and wires router.refresh()', () => {
     assert.match(pageSource, /\.from\('customer_records'\)/);
     assert.match(pageSource, /queryCustomerAppointments\(/);
