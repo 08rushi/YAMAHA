@@ -39,6 +39,8 @@ On December 16, read-only production checks confirmed that the appointment read 
 
 The batch now includes two active Customer Auth accounts, `qa-20261216-7e91-a@example.invalid` and `qa-20261216-7e91-b@example.invalid`. They were provisioned through SQL with generated passwords that were not retained. No confirmation email was sent. The [rollback-only check](../tests/integration/customer-owned-records.sql) used transaction-local claims to verify the booking and history were visible to their owner, hidden from the second Customer, and protected by the expected anonymous grants. It also verified that a confirmed appointment status was visible to its owner. This covers database behavior. Browser sign-in and the staff action still need separate verification.
 
+Production applied `20261216165727_customer_history_active_read_policy` on December 16. The [rollback regression](../tests/integration/customer-history-active-policy.sql) confirmed that active Customers can read their own history, cannot read each other's history, and lose history access when inactive. Anonymous users lack a read grant. The test's temporary deactivation rolled back and both QA profiles remain active. Signed-in browser checks remain open.
+
 ### EX-06 Owner authorization checkpoint
 
 On December 16, a read-only production check confirmed that anonymous and authenticated database roles lack execute privileges on both Owner directory functions. The service role received a search result array and an empty activity result for an unmatched customer ID. All 11 local Owner action tests passed, including rejection of missing, wrong-role and inactive profiles before privileged reads. Browser route and storage checks still require authorized sessions.
