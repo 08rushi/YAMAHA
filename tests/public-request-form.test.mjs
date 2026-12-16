@@ -10,7 +10,7 @@ function findElement(node, predicate) {
   return predicate(node) ? node : findElement(node.props?.children, predicate);
 }
 
-test('the public enquiry form sends the hidden field and confirms only a saved enquiry', async () => {
+async function mountRequestForm(sendRequest) {
   const require = createRequire(import.meta.url);
   const swc = require('next/dist/build/swc');
   await swc.loadBindings();
@@ -25,14 +25,14 @@ test('the public enquiry form sends the hidden field and confirms only a saved e
   const updates = [];
   const element = (type, props) => ({ type, props });
   const imports = {
-    react: { useEffect() {}, useState: (initial) => [initial, (value) => updates.push(value)] },
+    react: { useEffect() {}, useRef: (current) => ({ current }), useState: (initial) => [initial, (value) => updates.push(value)] },
     'react/jsx-runtime': { jsx: element, jsxs: element },
     'next/link': { default: () => null },
     '@/utils/appointmentSlots': { getTodayInIndia: () => '2026-12-16' },
     './page.module.css': { default: {} },
     './actions': { async createPublicRequestAction(payload) {
       calls.push(payload);
-      return { success: true, reference: payload.website ? 'REQUEST-RECEIVED' : 'YMH-ABCDEF12' };
+      return sendRequest(payload);
     } },
   };
   const exports = {};
@@ -41,20 +41,46 @@ test('the public enquiry form sends the hidden field and confirms only a saved e
   const form = findElement(exports.default(), (node) => node.type === 'form');
   assert.ok(form);
   const honeypot = findElement(form, (node) => node.type === 'input' && node.props.name === 'website');
-  assert.equal(honeypot?.props.hidden, true);
-  assert.equal(honeypot.props.autoComplete, 'off');
-
-  async function submit(website) {
-    updates.length = 0;
+  function submit(website = '') {
     const data = new FormData();
     data.set(honeypot.props.name, website);
-    await form.props.onSubmit({ preventDefault() {}, currentTarget: { data } });
-    assert.equal(calls.at(-1).website, website);
+    return form.props.onSubmit({ preventDefault() {}, currentTarget: { data } });
   }
+  return { calls, updates, honeypot, submit };
+}
+
+test('the public enquiry form sends the hidden field and confirms only a saved enquiry', async () => {
+  const { calls, updates, honeypot, submit } = await mountRequestForm(({ website }) => ({
+    success: true, reference: website ? 'REQUEST-RECEIVED' : 'YMH-ABCDEF12',
+  }));
+  assert.equal(honeypot.props.hidden, true);
+  assert.equal(honeypot.props.autoComplete, 'off');
 
   await submit('synthetic bot entry');
+  assert.equal(calls[0].website, 'synthetic bot entry');
   assert.ok(updates.includes('We could not save your request right now. Please try again.'));
   assert.ok(!updates.includes('REQUEST-RECEIVED'));
   await submit('');
+  assert.equal(calls[1].website, '');
+  assert.ok(updates.includes('YMH-ABCDEF12'));
+});
+
+test('the public enquiry form ignores an overlapping submit and allows retry after failure', async () => {
+  let finishFirst;
+  const firstResult = new Promise((resolve) => { finishFirst = resolve; });
+  let nextResult = firstResult;
+  const { calls, updates, submit } = await mountRequestForm(() => nextResult);
+  const firstSubmit = submit();
+  const overlappingSubmit = submit();
+  assert.equal(calls.length, 1);
+  await overlappingSubmit;
+
+  finishFirst({ error: 'Synthetic save failure' });
+  await firstSubmit;
+  assert.ok(updates.includes('Synthetic save failure'));
+
+  nextResult = { success: true, reference: 'YMH-ABCDEF12' };
+  await submit();
+  assert.equal(calls.length, 2);
   assert.ok(updates.includes('YMH-ABCDEF12'));
 });

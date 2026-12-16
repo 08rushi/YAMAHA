@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { getTodayInIndia } from '@/utils/appointmentSlots';
 import styles from './page.module.css';
@@ -8,15 +8,18 @@ type RequestType = 'Test Ride' | 'Service Booking' | 'Finance Consultation' | 'S
 const requestTypes: RequestType[] = ['Test Ride', 'Service Booking', 'Finance Consultation', 'Spare Parts', 'Accessories'];
 export default function RequestPage() {
  const [minimumDate, setMinimumDate] = useState<string>();
+ const submitting = useRef(false);
  useEffect(() => { setMinimumDate(getTodayInIndia()); }, []);
  const [type,setType]=useState<RequestType>('Test Ride'),[model,setModel]=useState('Yamaha YZF-R15M'),[name,setName]=useState(''),[email,setEmail]=useState(''),[phone,setPhone]=useState(''),[date,setDate]=useState(''),[notes,setNotes]=useState(''),[reference,setReference]=useState(''),[error,setError]=useState(''),[pending,setPending]=useState(false);
  async function submit(event:React.FormEvent<HTMLFormElement>) {
   event.preventDefault();
-  const website = String(new FormData(event.currentTarget).get('website') ?? '');
+  if (submitting.current) return;
+  submitting.current = true;
   setError('');
   setPending(true);
   const fallbackError = 'We could not save your request right now. Please try again.';
   try {
+   const website = String(new FormData(event.currentTarget).get('website') ?? '');
    const result = await createPublicRequestAction({type,model,name,email,phone,date,notes,website});
    if (result?.error) {
     setError(result.error);
@@ -32,6 +35,7 @@ export default function RequestPage() {
   } catch {
    setError(fallbackError);
   } finally {
+   submitting.current = false;
    setPending(false);
   }
  }
