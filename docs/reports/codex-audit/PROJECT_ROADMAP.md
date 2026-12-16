@@ -14,7 +14,7 @@
 | Pending | 35 |
 | Blocked | 1 |
 
-The priority is to verify a reproducible release build and signed-in Customer, Owner, and staff workflows. Then close the booking capacity, workshop completion, audit, and billing decisions and verify concurrent writes against independent database sessions. Hosted monitoring, restore rehearsal, and release approval remain open.
+The priority is to verify a reproducible release build and signed-in Customer, Owner, and staff workflows. The [lockfile review](TESTING_STATUS.md#december-16-release-build-reproducibility) found three installed-version mismatches and three production dependency findings. Booking capacity, workshop completion, audit and billing decisions, concurrent writes, hosted monitoring, restore rehearsal, and release approval remain open.
 
 ## Current state
 

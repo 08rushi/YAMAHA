@@ -1,5 +1,21 @@
 # Testing and deployment verification status
 
+## December 16 release build reproducibility
+
+The manifest and lockfile agree. Node 22.14.0 satisfies the declared engine requirements of the locked Windows x64 packages. Three direct dependencies differ from the installed tree used for the 267-test run and local production build:
+
+| Package | Locked | Installed |
+|---|---:|---:|
+| `next` | 16.5.0 | 16.3.0 |
+| `@supabase/supabase-js` | 2.118.0 | 2.117.3 |
+| `vite` | 7.3.7 | 7.3.6 |
+
+The read-only production lockfile audit (`npm audit --omit=dev --package-lock-only`) reported one high and two moderate findings. The affected packages are `react-router` and its direct parent `react-router-dom`, both locked at 7.18.2, and `semver` at 6.3.1. The direct React Router import is in the preserved `src/main.jsx` prototype. Check the relevant dependency paths after remediation. [React Router advisory](https://github.com/advisories/GHSA-2rq8-3rm6-2w8f) · [Semver advisory](https://github.com/advisories/GHSA-rfgr-cjwv-66j6)
+
+Before release, run `npm ci` from the existing lockfile in an isolated verification directory, then repeat tests, TypeScript and build there. Dependency installation and advisory remediation require approval under `AGENTS.md`.
+
+## November 15 historical baseline
+
 Date: 2026-11-15. Node 25.8.1 / npm 11.11.0. No dependencies installed; no runtime server, database test, public form submission or deployment was run.
 
 ## Executed in this audit
