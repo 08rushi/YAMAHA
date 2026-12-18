@@ -18,8 +18,7 @@ begin
 end;
 $grants$;
 
-set local role service_role;
-
+-- The migration owner seeds the private calculation helper. Payments use the app role.
 do $verify$
 declare
   v_invoice uuid;
@@ -27,12 +26,41 @@ declare
   v_second uuid;
   v_key uuid := gen_random_uuid();
   v_other_key uuid := gen_random_uuid();
+  v_number text := 'QA-' || gen_random_uuid();
 begin
   v_invoice := public.create_invoice_with_item(
-    'QA-' || gen_random_uuid(), 'Synthetic retry fixture', '', null, 'service',
-    current_date, null, 'Synthetic line', 1, 80, 0, '', null
+    v_number, 'Synthetic retry fixture', '', null, 'service',
+    current_date, null, 'Synthetic line', 2, 32, 25, '', null
   );
+  if not exists (
+    select from public.invoices i join public.invoice_items l on l.invoice_id = i.id
+    where i.id = v_invoice and i.status = 'issued' and i.subtotal = 64
+      and i.tax_amount = 16 and i.total_amount = 80 and l.line_total = 80
+      and l.quantity = 2 and l.unit_price = 32 and l.tax_rate = 25
+  ) then raise exception 'Issued invoice or line totals are incorrect'; end if;
 
+  begin
+    perform public.create_invoice_with_item(
+      v_number, 'Duplicate fixture', '', null, 'service',
+      current_date, null, 'Duplicate line', 1, 80, 0, '', null
+    );
+    raise exception 'Duplicate invoice number accepted';
+  exception when unique_violation then null;
+  end;
+  begin
+    perform public.create_invoice_with_item(
+      v_number || '-invalid', 'Invalid line fixture', '', null, 'service',
+      current_date, null, null, 1, 80, 0, '', null
+    );
+    raise exception 'Missing line description accepted';
+  exception when not_null_violation then null;
+  end;
+  if exists (select from public.invoices where invoice_number = v_number || '-invalid')
+    or (select count(*) from public.invoice_items where invoice_id = v_invoice) <> 1 then
+    raise exception 'Rejected invoice left a partial write';
+  end if;
+
+  set local role service_role;
   v_first := public.record_invoice_payment_once(
     v_invoice, 40, current_date, 'cash', 'QA reference', '', null, v_key
   );
@@ -56,6 +84,20 @@ begin
       raise;
     end if;
   end;
+
+  begin
+    perform public.record_invoice_payment_once(
+      v_invoice, 40.01, current_date, 'cash', '', '', null, v_other_key
+    );
+    raise exception 'Overpayment accepted';
+  exception when raise_exception then
+    if sqlerrm <> 'Payment exceeds the outstanding invoice balance' then raise; end if;
+  end;
+  if not exists (
+    select from public.invoices i where i.id = v_invoice and i.status = 'partially_paid'
+      and i.total_amount - (select sum(amount) from public.payments
+        where invoice_id = v_invoice and status = 'recorded') = 40
+  ) then raise exception 'Rejected overpayment changed the outstanding balance'; end if;
 
   v_second := public.record_invoice_payment_once(
     v_invoice, 40, current_date, 'cash', 'QA reference', '', null, v_other_key

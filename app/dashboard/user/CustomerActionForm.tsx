@@ -10,13 +10,14 @@ interface Props {
   submitLabel: string;
   children: ReactNode;
   className?: string;
+  onReset?: () => void;
 }
 
 /**
  * Accepts the same action shapes as StaffActionForm. Submitted through `onSubmit` so that a
  * failed request keeps what the customer typed; fields are cleared only after a successful result.
  */
-export default function CustomerActionForm({ action, submitLabel, children, className }: Props) {
+export default function CustomerActionForm({ action, submitLabel, children, className, onReset }: Props) {
   const [state, formAction, pending] = useActionState(action, {} as ActionResultView);
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -34,7 +35,7 @@ export default function CustomerActionForm({ action, submitLabel, children, clas
   }
 
   return (
-    <form ref={formRef} onSubmit={handleSubmit} className={className}>
+    <form ref={formRef} onSubmit={handleSubmit} onReset={onReset} className={className}>
       {children}
       <button type="submit" className={styles.primaryButton} disabled={pending}>
         {pending ? 'Saving…' : submitLabel}

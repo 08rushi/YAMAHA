@@ -1,7 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dashboardPathForRole, isStaffDashboardRole } from '../lib/auth/routing.ts';
+import { dashboardPathForRole, isStaffDashboardRole, signInPathForRoles } from '../lib/auth/routing.ts';
 import { canEditRolePermissions, mergeRolePermissions, resolveRolePermissions, roleHasPermission, ALL_PERMISSION_IDS } from '../lib/auth/permissions.ts';
+
+test('only customer-only routes preselect Customer sign-in for a missing session', () => {
+  assert.equal(signInPathForRoles(['customer']), '/login?reason=sign-in&portal=customer');
+  for (const roles of [['owner'], ['service_advisor'], ['customer', 'owner'], []]) {
+    assert.equal(signInPathForRoles(roles), '/login?reason=sign-in');
+  }
+});
 
 test('dashboard routing sends owner/customer to their own workspaces and every staff/custom role to staff', () => {
   assert.equal(dashboardPathForRole('owner'), '/dashboard/owner');

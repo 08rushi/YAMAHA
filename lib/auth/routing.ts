@@ -1,5 +1,11 @@
 export type DashboardRole = 'owner' | 'customer' | (string & {});
 
+export function signInPathForRoles(allowedRoles: readonly DashboardRole[]): string {
+  return allowedRoles.length === 1 && allowedRoles[0] === 'customer'
+    ? '/login?reason=sign-in&portal=customer'
+    : '/login?reason=sign-in';
+}
+
 export function dashboardPathForRole(role: DashboardRole): string {
   if (role === 'owner') return '/dashboard/owner';
   if (role === 'customer') return '/dashboard/user';

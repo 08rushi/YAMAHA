@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import test from 'node:test';
 import vm from 'node:vm';
 
-test('payment form preserves its retry key until a confirmed save', async () => {
+for (const kind of ['payment', 'invoice']) test(`${kind} form preserves its retry key until a confirmed save`, async () => {
   const require = createRequire(import.meta.url);
   const swc = require('next/dist/build/swc');
   await swc.loadBindings();
@@ -26,7 +26,7 @@ test('payment form preserves its retry key until a confirmed save', async () => 
   const node = (type, props) => ({ type, props });
   const react = {
     startTransition: (callback) => callback(),
-    useActionState: () => [state, (data) => submissions.push(data.get('payment_request_key')), pending],
+    useActionState: () => [state, (data) => submissions.push(data.get(kind + '_request_key')), pending],
     useEffect: (callback) => callback(),
     useRef(initial) {
       const index = refIndex++;
@@ -47,9 +47,9 @@ test('payment form preserves its retry key until a confirmed save', async () => 
     crypto: { randomUUID: () => `fixture-key-${++generatedKeys}` },
   }, { filename });
 
-  const submit = (paymentRequest = true) => {
+  const submit = (enabled = true) => {
     refIndex = 0;
-    const form = exports.default({ paymentRequest, action() {}, submitLabel: 'Record' });
+    const form = exports.default({ [kind + 'Request']: enabled, action() {}, submitLabel: 'Record' });
     form.props.ref.current = { reset() { resetCount++; } };
     form.props.onSubmit({ preventDefault() {} });
   };

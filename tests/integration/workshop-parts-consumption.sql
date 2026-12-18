@@ -52,6 +52,33 @@ begin
      or (select count(*) from public.job_card_parts where job_card_id = v_job) <> 1 then
     raise exception 'Stock or usage was inconsistent after the rejected issue';
   end if;
+
+  update public.spare_parts set unit_price = 31.00, is_active = false where id = v_part;
+  begin
+    perform public.consume_job_card_part(v_job, v_part, 1, v_mechanic);
+    raise exception 'Inactive part issued';
+  exception when raise_exception then
+    if sqlerrm <> 'Active spare part not found' then raise; end if;
+  end;
+  update public.spare_parts set is_active = true where id = v_part;
+  begin
+    perform public.consume_job_card_part(v_job, v_part, 1, gen_random_uuid());
+    raise exception 'Unassigned caller issued a part';
+  exception when raise_exception then
+    if sqlerrm <> 'Only the assigned mechanic may issue parts to this job card' then raise; end if;
+  end;
+  update public.workshop_job_cards set status = 'cancelled' where id = v_job;
+  begin
+    perform public.consume_job_card_part(v_job, v_part, 1, v_mechanic);
+    raise exception 'Cancelled job accepted an issue';
+  exception when raise_exception then
+    if sqlerrm <> 'Active job card not found' then raise; end if;
+  end;
+  if not exists (select from public.job_card_parts where id = v_usage and unit_price = 24.50)
+     or (select stock_quantity from public.spare_parts where id = v_part) is distinct from 1
+     or (select count(*) from public.job_card_parts where job_card_id = v_job) <> 1 then
+    raise exception 'Price snapshot, stock or usage changed unexpectedly';
+  end if;
 end;
 $verify$;
 

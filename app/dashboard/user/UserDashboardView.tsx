@@ -1,10 +1,14 @@
 'use client';
 
-import { useId, useMemo, useState, useTransition } from 'react';
+import { useId, useMemo, useRef, useState, useTransition } from 'react';
+import { readCustomerEnquiries, type EnquiryReceipt } from './enquiries';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { signOutAction } from '@/app/login/actions';
 import CustomerActionForm from './CustomerActionForm';
+import ServiceNotices, { type ServiceFeed } from './ServiceNotices';
+import GaragePanel, { vehicleLabel } from './GaragePanel';
+import type { GarageVehicle } from '../garageTypes';
 import {
   updateCustomerProfileAction,
   submitServiceRequestCustomerAction,
@@ -22,6 +26,7 @@ import {
 export type { CustomerAppointment };
 
 interface CustomerRecord {
+  vehicle_id?: string | null;
   id: string;
   record_type: string;
   title: string;
@@ -39,6 +44,18 @@ interface Profile {
 }
 
 interface Props {
+  serviceNotices?: ServiceFeed | null;
+  releasedInvoices?: {
+    invoice_number: string;
+    invoice_type: string;
+    issue_date: string;
+    status: string;
+    subtotal: number;
+    tax_amount: number;
+    total_amount: number;
+  }[] | null;
+  vehicles?: GarageVehicle[];
+  garageError?: string;
   profile: Profile;
   records: CustomerRecord[];
   appointments?: CustomerAppointment[];
@@ -47,7 +64,7 @@ interface Props {
   appointmentsLoadError?: string;
 }
 
-type Tab = 'overview' | 'service_history' | 'invoices' | 'service_requests' | 'notices';
+type Tab = 'overview' | 'garage' | 'service_history' | 'invoices' | 'service_requests' | 'enquiries' | 'notices';
 
 const STATUS_LABELS: Record<string, string> = {
   requested: 'Requested',
@@ -214,6 +231,10 @@ function ServiceProgressTracker({
 
 export default function UserDashboardView({
   profile,
+  serviceNotices = null,
+  releasedInvoices = null,
+  vehicles = [],
+  garageError,
   records,
   appointments = [],
   overviewAppointment,
@@ -223,20 +244,42 @@ export default function UserDashboardView({
   const router = useRouter();
   const [isRefreshing, startRefreshTransition] = useTransition();
   const [activeTab, setActiveTab] = useState<Tab>('overview');
+  const [enquiries, setEnquiries] = useState<EnquiryReceipt[] | null>();
+  const enquiryRead = useRef(0);
+
+  async function showEnquiries() {
+    const request = ++enquiryRead.current;
+    setActiveTab('enquiries');
+    setEnquiries(undefined);
+    const result = await readCustomerEnquiries().catch(() => null);
+    if (request === enquiryRead.current) setEnquiries(result);
+  }
   const [editingProfile, setEditingProfile] = useState(false);
   const [showBookingForm, setShowBookingForm] = useState(false);
+  const [bookingVehicle, setBookingVehicle] = useState<GarageVehicle | null>(null);
+  const [historyVehicle, setHistoryVehicle] = useState('');
+  const approved = garageError ? [] : vehicles.filter(vehicle => vehicle.status === 'approved');
+  const selected = approved.find(vehicle =>
+    vehicle.id === bookingVehicle?.id && vehicle.revision === bookingVehicle.revision
+  );
+  const historyFilter = !garageError && vehicles.some(vehicle => vehicle.id === historyVehicle)
+    ? historyVehicle : '';
 
   const fullNameId = useId();
   const phoneId = useId();
   const modelId = useId();
+  const savedVehicleId = useId();
+  const historyFilterId = useId();
   const dateId = useId();
   const slotId = useId();
   const notesId = useId();
 
-  const serviceHistory = useMemo(
+  const allHistory = useMemo(
     () => records.filter((r) => r.record_type === 'service_history'),
     [records]
   );
+  const serviceHistory = historyFilter
+    ? allHistory.filter(item => item.vehicle_id === historyFilter) : allHistory;
   const invoices = useMemo(
     () => records.filter((r) => r.record_type === 'invoice'),
     [records]
@@ -345,11 +388,19 @@ export default function UserDashboardView({
           </button>
           <button
             type="button"
+            className={activeTab === 'garage' ? styles.activeTab : styles.tab}
+            onClick={() => setActiveTab('garage')}
+            aria-current={activeTab === 'garage' ? 'page' : undefined}
+          >
+            My Yamaha Garage
+          </button>
+          <button
+            type="button"
             className={activeTab === 'service_history' ? styles.activeTab : styles.tab}
             onClick={() => setActiveTab('service_history')}
             aria-current={activeTab === 'service_history' ? 'page' : undefined}
           >
-            Service History{!loadError && ` (${serviceHistory.length})`}
+            Service History{!loadError && ` (${allHistory.length})`}
           </button>
           <button
             type="button"
@@ -357,7 +408,7 @@ export default function UserDashboardView({
             onClick={() => setActiveTab('invoices')}
             aria-current={activeTab === 'invoices' ? 'page' : undefined}
           >
-            Invoices & Receipts{!loadError && ` (${invoices.length})`}
+            Invoices{releasedInvoices && ` (${releasedInvoices.length})`}
           </button>
           <button
             type="button"
@@ -369,13 +420,59 @@ export default function UserDashboardView({
           </button>
           <button
             type="button"
+            className={activeTab === 'enquiries' ? styles.activeTab : styles.tab}
+            onClick={showEnquiries}
+            aria-current={activeTab === 'enquiries' ? 'page' : undefined}
+          >
+            My Enquiries
+          </button>
+          <button
+            type="button"
             className={activeTab === 'notices' ? styles.activeTab : styles.tab}
             onClick={() => setActiveTab('notices')}
             aria-current={activeTab === 'notices' ? 'page' : undefined}
           >
-            Account Notices{!loadError && ` (${notices.length})`}
+            Account Notices{!loadError && serviceNotices && ` (${notices.length + serviceNotices.events.length + serviceNotices.reminders.length} shown)`}
           </button>
         </nav>
+
+        {activeTab === 'enquiries' && (
+          <section className={styles.panel} id="customer-main-content">
+            <div className={styles.panelHeader}>
+              <div>
+                <h2>My Enquiries</h2>
+                <p>Website requests made while signed in during the last 90 days. Signing in later does not link earlier guest requests.</p>
+                <p>A test ride or service request still needs a separate booking confirmation.</p>
+              </div>
+              <button type="button" className={styles.secondaryButton} onClick={showEnquiries} disabled={enquiries === undefined}>
+                {enquiries === null ? 'Try again' : 'Refresh'}
+              </button>
+            </div>
+            {enquiries === undefined ? <p role="status">Loading enquiries…</p>
+              : enquiries === null ? <p role="alert" className={styles.errorText}>Unable to load enquiries. Retry here without submitting another request.</p>
+              : enquiries.length === 0 ? <div className={styles.emptyState}><h3>No linked enquiries in the last 90 days</h3></div>
+              : <div className={styles.cardList}>
+                {enquiries.map((item, index) => (
+                  <article key={index} className={styles.recordCard}>
+                    <div>
+                      <span className={styles.typeBadge}>{item.status}</span>
+                      <strong>{item.category}</strong>
+                      <div className={styles.recordMeta}>
+                        <span>{item.reference}</span>
+                        <time dateTime={item.submitted}>{new Date(item.submitted).toLocaleDateString('en-IN', {
+                          day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata',
+                        })}</time>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>}
+          </section>
+        )}
+
+        {activeTab === 'garage' && (
+          <GaragePanel vehicles={vehicles} error={garageError} refresh={refreshButton} />
+        )}
 
         {/* Tab 1: Overview & Profile */}
         {activeTab === 'overview' && (
@@ -384,7 +481,7 @@ export default function UserDashboardView({
               <div className={styles.panelHeader}>
                 <div>
                   <h2>Customer Profile Details</h2>
-                  <p>Keep your contact details up to date for service notifications</p>
+                  <p>Keep your contact details up to date for service requests.</p>
                 </div>
                 <button
                   type="button"
@@ -419,7 +516,7 @@ export default function UserDashboardView({
                       placeholder="10-digit mobile number"
                       maxLength={30}
                     />
-                    <small>Used for SMS/Call service reminders and job updates.</small>
+                    <small>Saving a phone number does not enable automatic messages or calls.</small>
                   </div>
                 </CustomerActionForm>
               ) : (
@@ -451,7 +548,7 @@ export default function UserDashboardView({
               <div className={styles.panelHeader}>
                 <div>
                   <h2>Book Workshop Service</h2>
-                  <p>Schedule scheduled maintenance or repairs for your vehicle</p>
+                  <p>Request maintenance or repairs for your vehicle</p>
                 </div>
                 <div className={styles.panelHeaderActions}>
                   {refreshButton}
@@ -471,18 +568,46 @@ export default function UserDashboardView({
                 <CustomerActionForm
                   action={submitServiceRequestCustomerAction}
                   submitLabel="Submit Service Request"
+                  onReset={() => setBookingVehicle(null)}
                 >
-                  <div className={styles.field}>
-                    <label htmlFor={modelId}>Yamaha Bike / Scooter Model *</label>
-                    <input
-                      id={modelId}
-                      name="model"
-                      type="text"
-                      placeholder="e.g. YZF-R15 V4, MT-15, Aerox 155"
-                      required
-                      maxLength={100}
-                    />
-                  </div>
+                  {garageError && <p role="alert" className={styles.errorText}>{garageError}</p>}
+                  {(approved.length > 0 || bookingVehicle) && (
+                    <div className={styles.field}>
+                      <label htmlFor={savedVehicleId}>Service vehicle</label>
+                      <select
+                        id={savedVehicleId}
+                        required
+                        value={bookingVehicle ? selected?.id ?? '' : 'manual'}
+                        onChange={e => setBookingVehicle(approved.find(v => v.id === e.target.value) ?? null)}
+                      >
+                        {bookingVehicle && !selected && <option value="" disabled>Selection changed. Choose again.</option>}
+                        <option value="manual">Enter a model manually</option>
+                        {approved.map(v => <option key={v.id} value={v.id}>{vehicleLabel(v)}</option>)}
+                      </select>
+                      {bookingVehicle && !selected && (
+                        <span role="alert" className={styles.errorText}>Review your selection before submitting.</span>
+                      )}
+                    </div>
+                  )}
+                  {bookingVehicle ? (
+                    <>
+                      <input type="hidden" name="vehicle_id" value={bookingVehicle.id} />
+                      <input type="hidden" name="vehicle_revision" value={bookingVehicle.revision} />
+                    </>
+                  ) : (
+                    <div className={styles.field}>
+                      <label htmlFor={modelId}>Yamaha Bike / Scooter Model *</label>
+                      <input
+                        id={modelId}
+                        name="model"
+                        type="text"
+                        placeholder="e.g. YZF-R15 V4, MT-15, Aerox 155"
+                        required
+                        maxLength={100}
+                      />
+                      <small className={styles.mutedSmall}>Manual requests appear in all history only. Saved vehicles need staff approval.</small>
+                    </div>
+                  )}
 
                   <div className={styles.field}>
                     <label htmlFor={phoneId + '-book'}>Contact Phone *</label>
@@ -567,14 +692,25 @@ export default function UserDashboardView({
             <div className={styles.panelHeader}>
               <div>
                 <h2>Verified Service History{!loadError && ` (${serviceHistory.length})`}</h2>
-                <p>Past workshop services, periodic maintenance, and job card logs</p>
+                <p>Showing visits from the latest 100 account records. Select All vehicles to include older and manually entered visits.</p>
               </div>
             </div>
 
+            {garageError ? (
+              <p className={styles.errorText} role="alert">Vehicle filters unavailable. Showing all loaded visits.</p>
+            ) : vehicles.length > 0 && (
+              <div className={styles.field}>
+                <label htmlFor={historyFilterId}>Filter by vehicle</label>
+                <select id={historyFilterId} value={historyFilter} onChange={e => setHistoryVehicle(e.target.value)}>
+                  <option value="">All vehicles</option>
+                  {vehicles.map(v => <option key={v.id} value={v.id}>{vehicleLabel(v)}</option>)}
+                </select>
+              </div>
+            )}
             {!loadError && serviceHistory.length === 0 && (
               <div className={styles.emptyState}>
                 <span aria-hidden="true">✓</span>
-                <h3>No service history on file yet</h3>
+                <h3>{historyFilter ? 'No loaded visits for this vehicle' : 'No service history on file yet'}</h3>
                 <p>
                   Service records shared by the showroom will appear here.
                 </p>
@@ -601,21 +737,50 @@ export default function UserDashboardView({
           </section>
         )}
 
-        {/* Tab 3: Invoices & Receipts */}
+        {/* Account records do not establish issuance or payment. */}
         {activeTab === 'invoices' && (
           <section className={styles.panel} id="customer-main-content">
             <div className={styles.panelHeader}>
               <div>
-                <h2>Invoices & Receipts{!loadError && ` (${invoices.length})`}</h2>
-                <p>Tax invoices for vehicle purchases, workshop services, and genuine spare parts</p>
+                <h2>Released invoices</h2>
+                <p>Accounting verifies each invoice before sharing it here. For a copy or payment receipt, contact the showroom.</p>
+                <p style={{ overflowWrap: 'anywhere' }}>Your account ID for verification: {profile.id}</p>
+              </div>
+              {refreshButton}
+            </div>
+            {releasedInvoices === null ? (
+              <p role="alert" className={styles.errorText}>Released invoices are unavailable. Refresh to try again.</p>
+            ) : releasedInvoices.length === 0 ? (
+              <p className={styles.emptyState}>No invoices have been released to this account.</p>
+            ) : (
+              <div className={styles.cardList}>
+                {releasedInvoices.map(invoice => (
+                  <article key={invoice.invoice_number} className={styles.recordCard}>
+                    <div>
+                      <span className={styles.typeBadge}>{statusLabel(invoice.status)}</span>
+                      <strong>{invoice.invoice_number} · {statusLabel(invoice.invoice_type)}</strong>
+                      <div className={styles.recordMeta}>
+                        <span>Issue date: {invoice.issue_date}</span>
+                        <span>Subtotal ₹{Number(invoice.subtotal).toFixed(2)}</span>
+                        <span>Tax ₹{Number(invoice.tax_amount).toFixed(2)}</span>
+                        <span>Total ₹{Number(invoice.total_amount).toFixed(2)}</span>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+            <div className={styles.panelHeader}>
+              <div>
+                <h2>Invoice summaries{!loadError && ` (${invoices.length})`}</h2>
+                <p>Separate entries from your latest 100 account records.</p>
               </div>
             </div>
 
             {!loadError && invoices.length === 0 && (
               <div className={styles.emptyState}>
                 <span aria-hidden="true">▥</span>
-                <h3>No invoices generated yet</h3>
-                <p>Official dealership tax invoices and payment receipts will appear here once issued.</p>
+                <h3>No invoice summaries in your recent records</h3>
               </div>
             )}
             {invoices.length > 0 && (
@@ -624,12 +789,12 @@ export default function UserDashboardView({
                   <article key={item.id} className={styles.recordCard}>
                     <div>
                       <span className={styles.typeBadge} data-type={item.record_type}>
-                        Tax Invoice
+                        Invoice summary
                       </span>
                       <strong>{item.title}</strong>
                       {item.summary && <p>{item.summary}</p>}
                       <div className={styles.recordMeta}>
-                        <span>Issued: {fmtDate(item.occurred_at || item.created_at)}</span>
+                        <span>Record date: {fmtDate(item.occurred_at || item.created_at)}</span>
                       </div>
                     </div>
                   </article>
@@ -678,6 +843,7 @@ export default function UserDashboardView({
                   {appointments.map((appt) => (
                     <article key={appt.id} className={styles.recordCard}>
                       <ServiceProgressTracker appointment={appt} compact />
+                      {appt.status === 'completed' && <p style={{ overflowWrap: 'anywhere' }}>Visit ID: {appt.id}</p>}
                     </article>
                   ))}
                 </div>
@@ -723,16 +889,18 @@ export default function UserDashboardView({
           <section className={styles.panel} id="customer-main-content">
             <div className={styles.panelHeader}>
               <div>
-                <h2>Official Account Notices{!loadError && ` (${notices.length})`}</h2>
-                <p>Direct updates, warranty notifications, and showroom communications</p>
+                <h2>Account Notices</h2>
+                <p>The count includes all updates and reminders shown here.</p>
               </div>
+              {!loadError && refreshButton}
             </div>
 
+            <ServiceNotices feed={serviceNotices} />
+            <h3 className={styles.subheading}>Other notices from your latest 100 account records</h3>
             {!loadError && notices.length === 0 && (
               <div className={styles.emptyState}>
                 <span aria-hidden="true">✉</span>
-                <h3>No new notices</h3>
-                <p>You have no pending showroom notices or service reminders at this time.</p>
+                <h3>No notices in your recent account records</h3>
               </div>
             )}
             {notices.length > 0 && (
@@ -746,7 +914,12 @@ export default function UserDashboardView({
                       <strong>{item.title}</strong>
                       {item.summary && <p>{item.summary}</p>}
                       <div className={styles.recordMeta}>
-                        <span>Date: {fmtDate(item.occurred_at || item.created_at)}</span>
+                        <time dateTime={item.occurred_at || item.created_at}>
+                          {new Date(item.occurred_at || item.created_at).toLocaleString('en-IN', {
+                            day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+                            timeZone: 'Asia/Kolkata',
+                          })} IST
+                        </time>
                       </div>
                     </div>
                   </article>

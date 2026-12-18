@@ -3,7 +3,7 @@ import { createSupabaseServerClient, isSupabaseConfigured } from '@/lib/supabase
 import {
   ALL_PERMISSION_IDS, isPermissionId, BUILT_IN_STAFF_ROLES, isBuiltInStaffRole, resolveRolePermissions, roleHasPermission,
 } from '@/lib/auth/permissions';
-import { dashboardPathForRole, forbiddenRedirectPath, isStaffDashboardRole } from '@/lib/auth/routing';
+import { dashboardPathForRole, forbiddenRedirectPath, isStaffDashboardRole, signInPathForRoles } from '@/lib/auth/routing';
 import { ForbiddenError } from '@/lib/actions/action-result';
 export { dashboardPathForRole } from '@/lib/auth/routing';
 export { isBuiltInStaffRole } from '@/lib/auth/permissions';
@@ -69,7 +69,7 @@ export async function requireStaffDashboardProfile(): Promise<AuthenticatedProfi
 
 export async function requireRole(allowedRoles: AccountRole[]): Promise<AuthenticatedProfile> {
   const profile = await getAuthenticatedProfile();
-  if (!profile) redirect('/login?reason=sign-in');
+  if (!profile) redirect(signInPathForRoles(allowedRoles));
   if (!allowedRoles.includes(profile.role)) redirect(dashboardPathForRole(profile.role));
   return profile;
 }

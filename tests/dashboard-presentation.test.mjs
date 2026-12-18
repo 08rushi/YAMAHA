@@ -1,3 +1,4 @@
+import { createFakeAppointmentClient } from './helpers/appointment-client.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
@@ -10,6 +11,24 @@ import {
   queryCustomerAppointments,
   selectMostRelevantAppointment,
 } from '../app/dashboard/user/appointmentSelection.ts';
+
+it('distinguishes recent account summaries from issued billing documents', () => {
+  const view = readFileSync(new URL('../app/dashboard/user/UserDashboardView.tsx', import.meta.url), 'utf8');
+  const panel = view.slice(view.indexOf("{activeTab === 'invoices' &&"), view.indexOf("{activeTab === 'service_requests' &&"));
+  assert.match(panel, /!loadError && invoices.length === 0/);
+  assert.match(panel, /No invoice summaries in your recent records/);
+  assert.match(panel, /Record date:/);
+  assert.doesNotMatch(panel, /Tax Invoice|Issued:|No invoices generated|will appear here once issued/i);
+});
+
+it('reports only loaded notices and avoids unverified delivery or unread claims', () => {
+  const view = readFileSync(new URL('../app/dashboard/user/UserDashboardView.tsx', import.meta.url), 'utf8');
+  const notices = view.slice(view.indexOf("{activeTab === 'notices' &&"));
+  assert.ok(view.includes('Account Notices{!loadError && serviceNotices && ` (${notices.length + serviceNotices.events.length + serviceNotices.reminders.length} shown)`}'));
+  assert.match(notices, /No notices in your recent account records/);
+  assert.match(notices, /timeZone: 'Asia\/Kolkata'/);
+  assert.doesNotMatch(view, /SMS\/Call service reminders|No new notices|pending showroom notices/);
+});
 
 describe('statusLabel', () => {
   it('renders every stored status value as a readable label', () => {
@@ -128,68 +147,6 @@ describe('customer appointment privacy & refresh wiring', () => {
     assert.match(viewSource, /Activity History/);
   });
 });
-
-function createFakeAppointmentClient(rows) {
-  const limitsObserved = [];
-
-  return {
-    limitsObserved,
-    from(table) {
-      assert.equal(table, 'service_appointments');
-      return {
-        select(columns) {
-          assert.equal(columns, CUSTOMER_APPOINTMENT_COLUMNS);
-          const filters = [];
-          const orders = [];
-          let limitCount = Infinity;
-
-          const chain = {
-            eq(col, val) {
-              filters.push((row) => row[col] === val);
-              return chain;
-            },
-            in(col, vals) {
-              filters.push((row) => vals.includes(row[col]));
-              return chain;
-            },
-            gte(col, val) {
-              filters.push((row) => row[col] >= val);
-              return chain;
-            },
-            lt(col, val) {
-              filters.push((row) => row[col] < val);
-              return chain;
-            },
-            order(col, opts = {}) {
-              orders.push({ col, ascending: opts.ascending !== false });
-              return chain;
-            },
-            limit(count) {
-              limitsObserved.push(count);
-              limitCount = count;
-              return chain;
-            },
-            then(resolve, reject) {
-              const filtered = rows.filter((row) => filters.every((fn) => fn(row)));
-              const sorted = [...filtered].sort((a, b) => {
-                for (const { col, ascending } of orders) {
-                  if (a[col] === b[col]) continue;
-                  const cmp = String(a[col]).localeCompare(String(b[col]));
-                  return ascending ? cmp : -cmp;
-                }
-                return 0;
-              });
-              const result = { data: sorted.slice(0, limitCount), error: null };
-              return Promise.resolve(result).then(resolve, reject);
-            },
-          };
-
-          return chain;
-        },
-      };
-    },
-  };
-}
 
 describe('queryCustomerAppointments overview selection beyond history limit', () => {
   const customerId = 'cust-1';

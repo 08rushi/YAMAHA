@@ -92,6 +92,9 @@ export async function updateMechanicJobCardAction(
       .eq('updated_at', expectedUpdatedAt)
       .not('status', 'in', '("completed","cancelled")')
       .select('id').maybeSingle();
+    if (error?.code === 'P1610') {
+      return { error: 'The linked appointment must be in progress. Ask the service advisor to check its status.', code: 'conflict' };
+    }
     if (error) return fail(error, 'staff.job_card.update');
     if (!data) return { error: 'This job card changed or is no longer available to you. Refresh and try again.', code: 'conflict' };
     return done('Job card progress saved.');
@@ -248,22 +251,53 @@ export async function createInvoiceAction(
     if (!(quantity > 0) || !Number.isFinite(unit_price) || !Number.isFinite(tax_rate) || tax_rate > 100) {
       return { error: 'Enter a positive quantity, a non-negative unit price and a tax rate from 0 to 100, with up to two decimal places.', code: 'validation' };
     }
-    const invoiceNumber = `UYA-${new Date().getFullYear()}-${Date.now().toString().slice(-6)}`;
-    const { data: invoiceId, error } = await admin.rpc('create_invoice_with_item', {
-      p_invoice_number: invoiceNumber, p_customer_name: customer_name, p_phone: phone,
-      p_customer_id: null, p_invoice_type: invoice_type, p_issue_date: issue_date,
+    const requestKey = value(form, 'invoice_request_key');
+    if (!isUuid(requestKey)) return { error: 'Refresh before issuing this invoice.', code: 'validation' };
+    const { data: invoiceId, error } = await admin.rpc('issue_numbered_invoice', {
+      p_request_key: requestKey, p_customer_name: customer_name, p_phone: phone,
+      p_invoice_type: invoice_type, p_issue_date: issue_date,
       p_due_date: due_date || null, p_description: description, p_quantity: quantity,
       p_unit_price: unit_price, p_tax_rate: tax_rate, p_notes: notes, p_created_by: profile.id,
     });
     if (error?.code === '22003') {
       return { error: 'The invoice total is too large. Check the quantity, unit price and tax rate.', code: 'validation' };
     }
+    if (error?.code === 'P1010') return { error: 'This submission already issued a different invoice. Check the register before refreshing.', code: 'conflict' };
     if (error) return fail(error, 'staff.invoice.create');
     if (!isUuid(invoiceId)) {
       return { error: 'Invoice creation could not be confirmed. Review the invoice register before submitting again.', code: 'unavailable' };
     }
     return done('Invoice created and issued.');
   } catch (error) { return fail(error, 'staff.invoice.create'); }
+}
+
+export async function reviewInvoiceAction(
+  _previous: OperationalActionState, form: FormData
+): Promise<OperationalActionState> {
+  try {
+    const { admin, profile } = await requireStaffAdminClient(['accounting_manager']);
+    const invoice = value(form, 'invoice_id');
+    const action = value(form, 'review_action');
+    const revision = numberValue(form, 'revision');
+    const account = value(form, 'account');
+    const visit = value(form, 'visit');
+    const evidence = value(form, 'evidence');
+    if (!isUuid(invoice) || !Number.isSafeInteger(revision) || revision < 0 ||
+        !['verify', 'release', 'withdraw'].includes(action) || form.get('confirmed') !== 'yes' ||
+        (action === 'verify' && (!isUuid(account) || (visit && !isUuid(visit)) || !evidence || evidence.length > 120))) {
+      return { error: 'Check the review details and confirm your decision.', code: 'validation' };
+    }
+    const { data, error } = await admin.rpc('review_invoice', {
+      p_invoice: invoice, p_revision: revision, p_action: action, p_actor: profile.id,
+      p_account: action === 'verify' ? account : null, p_visit: action === 'verify' && visit ? visit : null,
+      p_evidence: action === 'verify' ? evidence : null,
+    });
+    if (error?.code === 'P1011') return { error: 'Refresh and check the account, completed visit and invoice status.', code: 'conflict' };
+    if (error || data !== revision + 1) return fail(error ?? new Error('Review unconfirmed'), 'staff.invoice.review');
+    revalidatePath('/dashboard/user');
+    return done(action === 'verify' ? 'Account verified. Release separately.' :
+      action === 'release' ? 'Invoice released to the customer.' : 'Customer access withdrawn.');
+  } catch (error) { return fail(error, 'staff.invoice.review'); }
 }
 
 export async function recordInvoicePaymentAction(

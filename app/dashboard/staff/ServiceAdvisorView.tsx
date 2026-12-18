@@ -3,6 +3,8 @@
 import { Fragment, useId, useMemo, useState } from 'react';
 import { signOutAction } from '@/app/login/actions';
 import StaffActionForm from './StaffActionForm';
+import GarageReviewPanel from './GarageReviewPanel';
+import type { GarageReview } from '../garageTypes';
 import {
   updateServiceAppointmentStatusAction,
   createServiceAppointmentStaffAction,
@@ -27,6 +29,8 @@ interface Appointment {
 }
 
 interface Props {
+  vehicles?: GarageReview[];
+  garageError?: string;
   profile: {
     id: string;
     email: string;
@@ -38,7 +42,7 @@ interface Props {
   loadError?: string;
 }
 
-type Tab = 'today' | 'all' | 'create';
+type Tab = 'today' | 'all' | 'create' | 'garage';
 
 const fmtDate = (v: string) => {
   const d = new Date(v);
@@ -47,7 +51,7 @@ const fmtDate = (v: string) => {
     : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 };
 
-export default function ServiceAdvisorView({ profile, configured, appointments, loadError }: Props) {
+export default function ServiceAdvisorView({ profile, configured, appointments, loadError, vehicles = [], garageError }: Props) {
   const [activeTab, setActiveTab] = useState<Tab>('today');
   const [query, setQuery] = useState('');
   const [selectedAppointmentId, setSelectedAppointmentId] = useState<string | null>(null);
@@ -152,6 +156,15 @@ export default function ServiceAdvisorView({ profile, configured, appointments, 
               </span>
               Book New Appointment
             </button>
+            <button
+              type="button"
+              className={activeTab === 'garage' ? styles.navActive : styles.navButton}
+              onClick={() => setActiveTab('garage')}
+              aria-current={activeTab === 'garage' ? 'page' : undefined}
+            >
+              <span className={styles.navGlyph} aria-hidden="true">✓</span>
+              Garage reviews{configured && !garageError && ` (${vehicles.filter(v => v.status === 'pending').length})`}
+            </button>
           </nav>
 
           <div className={styles.sidebarBottom}>
@@ -199,10 +212,14 @@ export default function ServiceAdvisorView({ profile, configured, appointments, 
                     ? "Today's Workshop Schedule"
                     : activeTab === 'all'
                     ? 'All Service Appointments'
+                    : activeTab === 'garage'
+                    ? 'Garage reviews'
                     : 'Schedule New Appointment'}
                 </h1>
                 <p>
-                  Manage vehicle service requests, update bay progress, and communicate job card status.
+                  {activeTab === 'garage'
+                    ? 'Review saved vehicles before customers use them for bookings.'
+                    : 'Manage vehicle service requests, update bay progress, and communicate job card status.'}
                 </p>
               </div>
             </div>
@@ -217,13 +234,17 @@ export default function ServiceAdvisorView({ profile, configured, appointments, 
               </div>
             )}
 
-            {loadError && (
+            {loadError && activeTab !== 'garage' && (
               <div className={styles.warning} role="alert">
                 <strong>Records unavailable</strong>
                 <p>{loadError}</p>
               </div>
             )}
 
+            {activeTab === 'garage' ? (
+              <GarageReviewPanel vehicles={vehicles} error={garageError || (!configured ? 'Garage review is unavailable.' : undefined)} />
+            ) : (
+            <>
             <div className={styles.boundaryNotice} role="note">
               <strong>Role Boundaries & Permissions:</strong>
               You have access to workshop appointment records, bay status, and service notes. Access to sales leads,
@@ -278,7 +299,9 @@ export default function ServiceAdvisorView({ profile, configured, appointments, 
               </article>
             </div>
 
-            {activeTab !== 'create' && (
+            </>
+            )}
+            {activeTab !== 'create' && activeTab !== 'garage' && (
               <div className={styles.searchBox}>
                 <label htmlFor={searchId}>Filter appointments</label>
                 <input

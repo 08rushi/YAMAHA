@@ -11,6 +11,7 @@ import {
 import RoleWorkspace from './RoleWorkspace';
 import { loadMessage } from '../featureAvailability';
 import { PERMISSION_CATALOGUE } from '@/lib/auth/permissions';
+import { advisorGarage } from '@/app/dashboard/garageReads';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -48,7 +49,7 @@ export default async function StaffDashboardPage() {
         const applications = await admin.from('finance_applications').select('id,customer_name,phone,vehicle_model,lender_name,requested_amount,down_payment,tenure_months,status,notes,created_at,updated_at').order('created_at', { ascending: false }).limit(500);
         return <FinanceManagerDashboard profile={profile} applications={applications.data ?? []} loadError={loadMessage([applications.error], 'The finance applications workspace is not enabled yet.', 'Finance applications could not be loaded. Please try again.')} />;
       }
-      const invoices = await admin.from('invoices').select('id,invoice_number,customer_name,phone,invoice_type,status,issue_date,due_date,subtotal,tax_amount,total_amount,payments(id,amount,payment_date,method,status)').order('issue_date', { ascending: false }).limit(500);
+      const invoices = await admin.from('invoices').select('id,review_version,verified_account,verified_visit,released_at,invoice_number,customer_name,phone,invoice_type,status,issue_date,due_date,subtotal,tax_amount,total_amount,payments(id,amount,payment_date,method,status)').order('issue_date', { ascending: false }).limit(500);
       return <AccountingManagerDashboard profile={profile} invoices={invoices.data ?? []} loadError={loadMessage([invoices.error], 'The invoicing workspace is not enabled yet.', 'Accounting records could not be loaded. Please try again.')} />;
     } catch {
       const message = 'Unable to load this dashboard. Please try again, or contact the showroom owner if it continues.';
@@ -77,8 +78,11 @@ export default async function StaffDashboardPage() {
     if (!configured) return <ServiceAdvisorView profile={profile} configured={false} appointments={[]} />;
     try {
       const { admin } = await requireStaffAdminClient(['service_advisor']);
-      const appointmentsRes = await admin.from('service_appointments').select('id,customer_name,phone,model,service_date,service_slot,status,notes,created_at,updated_at').order('service_date', { ascending: true }).limit(500);
-      return <ServiceAdvisorView profile={profile} configured={true} appointments={appointmentsRes.data ?? []} loadError={appointmentsRes.error ? 'Service appointments could not be loaded from the database.' : undefined} />;
+      const [appointmentsRes, garage] = await Promise.all([
+        admin.from('service_appointments').select('id,customer_name,phone,model,service_date,service_slot,status,notes,created_at,updated_at').order('service_date', { ascending: true }).limit(500),
+        advisorGarage(),
+      ]);
+      return <ServiceAdvisorView profile={profile} configured={true} {...garage} appointments={appointmentsRes.data ?? []} loadError={appointmentsRes.error ? 'Service appointments could not be loaded from the database.' : undefined} />;
     } catch {
       return <ServiceAdvisorView profile={profile} configured={true} appointments={[]} loadError="Unable to connect to the workshop data service. Verify server environment configuration." />;
     }

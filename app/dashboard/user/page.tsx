@@ -4,12 +4,14 @@ import UserDashboardView from './UserDashboardView';
 import { queryCustomerAppointments } from './appointmentSelection';
 import { loadMessage } from '../featureAvailability';
 import { todayInIST } from '../istDate';
+import { customerGarage } from '@/app/dashboard/garageReads';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 interface CustomerRecord {
   id: string;
+  service_appointment_id: string | null;
   record_type: string;
   title: string;
   summary: string | null;
@@ -23,17 +25,22 @@ export default async function CustomerDashboardPage() {
   try {
     const supabase = await createSupabaseServerClient();
     const todayIST = todayInIST();
-    const [recordsRes, appointmentResult] = await Promise.all([
+    const [recordsRes, appointmentResult, billing, notices] = await Promise.all([
       supabase
         .from('customer_records')
-        .select('id,record_type,title,summary,occurred_at,created_at')
+        .select('id,record_type,title,summary,occurred_at,created_at,service_appointment_id')
         .eq('customer_id', profile.id)
         .order('created_at', { ascending: false })
         .limit(100),
       queryCustomerAppointments(supabase, profile.id, todayIST),
+      Promise.resolve().then(() => supabase.rpc('customer_released_invoices')).catch(() => null),
+      Promise.resolve().then(() => supabase.rpc('customer_service_notices')).catch(() => null),
     ]);
 
     const records = (recordsRes.data ?? []) as CustomerRecord[];
+    const garage = await customerGarage(profile.id, records.flatMap(record =>
+      record.record_type === 'service_history' && record.service_appointment_id ? [record.service_appointment_id] : []
+    ));
     // Defense-in-depth: query filter + database RLS enforce customer isolation.
     // If appointment queries fail, preserve historical customer records rather than failing whole page.
     const { appointments, overviewAppointment, errors: appointmentErrors } = appointmentResult;
@@ -53,7 +60,14 @@ export default async function CustomerDashboardPage() {
     return (
       <UserDashboardView
         profile={profile}
-        records={records}
+        serviceNotices={notices && !notices.error && typeof notices.data?.enabled === 'boolean' &&
+          Array.isArray(notices.data.events) && Array.isArray(notices.data.reminders) ? notices.data : null}
+        releasedInvoices={billing && !billing.error && Array.isArray(billing.data) ? billing.data : null}
+        vehicles={garage.vehicles}
+        garageError={garage.garageError}
+        records={records.map(({ service_appointment_id, ...record }) => ({
+          ...record, vehicle_id: service_appointment_id ? garage.links.get(service_appointment_id) ?? null : null,
+        }))}
         appointments={appointments}
         overviewAppointment={overviewAppointment}
         loadError={loadError}
@@ -65,6 +79,7 @@ export default async function CustomerDashboardPage() {
       <UserDashboardView
         profile={profile}
         records={[]}
+        garageError="Garage unavailable. Please refresh and try again."
         appointments={[]}
         loadError="Data service unavailable. Please check back later."
         appointmentsLoadError="Data service unavailable. Please check back later."

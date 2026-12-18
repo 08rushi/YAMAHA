@@ -14,6 +14,24 @@ function val(d: FormData, k: string, n = 500): string {
   return String(d.get(k) ?? '').trim().slice(0, n);
 }
 
+export async function setServiceRemindersAction(
+  _previous: CustomerActionState, form: FormData
+): Promise<CustomerActionState> {
+  try {
+    await requireRole(['customer']);
+    const choice = form.get('reminders');
+    if (choice !== 'on' && choice !== 'off') return { error: 'Choose a reminder preference.' };
+    const client = await createSupabaseServerClient();
+    const enabled = choice === 'on';
+    const { data, error } = await client.rpc('set_service_reminders', { p_enabled: enabled });
+    if (error || data !== enabled) return { error: 'Could not confirm the change. Refresh to check your preference.' };
+    revalidatePath('/dashboard/user');
+    return { message: enabled ? 'Dashboard reminders enabled.' : 'Dashboard reminders disabled.' };
+  } catch {
+    return { error: 'Could not update reminders. Please try again.' };
+  }
+}
+
 /**
  * Customer: Update own profile contact fields (full_name and phone).
  * Strictly enforces that customer can only update their own row.
@@ -68,13 +86,19 @@ export async function submitServiceRequestCustomerAction(
   try {
     const profile = await requireRole(['customer']);
     const model = val(formData, 'model', 100);
+    const vehicleId = String(formData.get('vehicle_id') ?? '').trim();
+    const revision = Number(formData.get('vehicle_revision'));
+    if (vehicleId && (!/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(vehicleId)
+      || !Number.isSafeInteger(revision) || revision < 1)) {
+      return { error: 'Refresh and select an approved vehicle again.' };
+    }
     const phone = val(formData, 'phone', 30) || profile.phone || '';
     const preferred_date = val(formData, 'service_date', 10);
     const preferred_slot = val(formData, 'service_slot', 30);
     const notes = val(formData, 'notes', 1000);
 
     if (
-      !model ||
+      (!vehicleId && !model) ||
       !/^[6-9][0-9]{9}$/.test(phone) ||
       !isValidServiceDate(preferred_date) ||
       !isCustomerServiceSlot(preferred_slot)
@@ -86,13 +110,18 @@ export async function submitServiceRequestCustomerAction(
     // Use the cookie-authenticated client so the function can verify auth.uid();
     // no service-role key is needed for this customer-owned operation.
     const supabase = await createSupabaseServerClient();
-    const { error: requestError } = await supabase.rpc('submit_customer_service_request', {
+    const request = {
       p_phone: phone,
-      p_model: model,
       p_service_date: preferred_date,
       p_service_slot: preferred_slot,
       p_notes: notes || null,
-    });
+    };
+    const { error: requestError } = vehicleId
+      ? await supabase.rpc('submit_garage_service_request', { ...request, p_vehicle_id: vehicleId, p_revision: revision })
+      : await supabase.rpc('submit_customer_service_request', { ...request, p_model: model });
+    if (requestError?.code === 'P0810') {
+      return { error: 'This vehicle has changed or is unavailable. Refresh and select an approved vehicle.' };
+    }
     if (requestError) throw requestError;
 
     revalidatePath('/dashboard/user');

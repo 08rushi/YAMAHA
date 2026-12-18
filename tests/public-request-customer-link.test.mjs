@@ -72,6 +72,36 @@ test('active signed-in customer is linked by server profile, never by entered co
   assert.deepEqual(state.invalidations, ['/dashboard/owner', '/dashboard/staff', '/dashboard/user']);
 });
 
+test('matching contact details and receipt prefixes do not determine the customer link', async () => {
+  const { state, submit } = await harness();
+  for (const [index, id] of [null, 'customer-a', 'customer-b'].entries()) {
+    state.profile = id && { id, role: 'customer', is_active: true };
+    state.saveResult.data.id = `abcd1234-1111-4111-8111-11111111111${index}`;
+    const result = await submit(input);
+    assert.equal(result.reference, 'YMH-ABCD1234');
+  }
+  assert.deepEqual(state.writes.map(row => row.customer_id), [undefined, 'customer-a', 'customer-b']);
+  assert.deepEqual(state.writes.map(row => row.customer_link_provenance),
+    [undefined, 'authenticated_submission', 'authenticated_submission']);
+});
+
+test('website enquiries store a recognizable category and return only receipt fields', async () => {
+  const { state, submit } = await harness();
+  state.profile = { id: 'customer-a', role: 'customer', is_active: true };
+  for (const type of ['Test Ride', 'Service Booking', 'Finance Consultation', 'Spare Parts', 'Accessories']) {
+    const result = await submit({ ...input, type, date: '2027-01-12', notes: 'Private request' });
+    assert.equal(result.success, true, type);
+    assert.deepEqual(Object.keys(result).sort(), ['createdAt', 'reference', 'success']);
+    assert.equal(result.createdAt, state.saveResult.data.created_at);
+    assert.equal(result.reference, 'YMH-11111111');
+    const row = state.writes.at(-1);
+    assert.equal(row.source, 'website_request_form');
+    assert.equal(row.interest, type + ' — ' + input.model);
+    assert.equal(row.status, 'new');
+    assert.equal(row.customer_id, 'customer-a');
+  }
+});
+
 test('anonymous, wrong-role and inactive submissions remain unlinked', async () => {
   const { state, submit } = await harness();
   for (const profile of [null, { id: 'staff-id', role: 'service_advisor', is_active: true },

@@ -58,9 +58,9 @@ test('operational actions no longer share one generic action name', () => {
   const source = read('app/dashboard/staff/operational-actions.ts');
   assert.ok(!source.includes("'staff.operational'"));
   const names = failureNames(source, /fail\([^)]*?'(staff\.[a-z_.]+)'\)/g);
-  assert.ok(names.length >= 12, `expected a name at every failure site, found ${names.length}`);
-  // 12 exported actions, each with its own name.
-  assert.equal(new Set(names).size, 12);
+  const actions = source.match(/export async function \w+Action\(/g) ?? [];
+  assert.ok(names.includes('staff.invoice.review'));
+  assert.equal(new Set(names).size, actions.length);
 });
 
 test('staff and owner actions each log their own name', () => {

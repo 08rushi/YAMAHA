@@ -12,6 +12,7 @@ import {
   consumeJobCardPartAction,
   createFinanceApplicationAction,
   createInvoiceAction,
+  reviewInvoiceAction,
   createSparePartAction,
   createVehicleStockAction,
   recordInvoicePaymentAction,
@@ -26,7 +27,7 @@ type Part = { id: string; part_code: string; name: string; category: string; uni
 type Job = { id: string; customer_name: string; phone: string; vehicle_model: string; registration_number: string | null; complaint: string; diagnosis: string | null; status: string; priority: string; scheduled_for: string | null; mechanic_notes: string | null; assigned_mechanic: string | null; updated_at: string };
 type Finance = { id: string; customer_name: string; phone: string; vehicle_model: string; lender_name: string | null; requested_amount: number; down_payment: number; tenure_months: number; status: string; notes: string | null; created_at: string; updated_at: string };
 type Payment = { id: string; amount: number; payment_date: string; method: string; status: string };
-type Invoice = { id: string; invoice_number: string; customer_name: string; phone: string | null; invoice_type: string; status: string; issue_date: string; due_date: string | null; subtotal: number; tax_amount: number; total_amount: number; payments: Payment[] };
+type Invoice = { review_version: number; verified_account: string | null; verified_visit: string | null; released_at: string | null; id: string; invoice_number: string; customer_name: string; phone: string | null; invoice_type: string; status: string; issue_date: string; due_date: string | null; subtotal: number; tax_amount: number; total_amount: number; payments: Payment[] };
 
 function money(value: number | null | undefined) {
   return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(Number(value || 0));
@@ -132,7 +133,7 @@ export function AccountingManagerDashboard({ profile, invoices, loadError }: { p
       <Metric label="Payments received" value={formatPaise(received)} note="Recorded receipts for invoices shown" />
       <Metric label="Outstanding" value={formatPaise(outstanding)} note="Unpaid balances on non-cancelled invoices" />
     </div>
-    <Section title="Create invoice" description="Issue a showroom invoice with one initial line item."><StaffActionForm action={createInvoiceAction} submitLabel="Create and issue invoice" className={styles.form}><div className={styles.formGrid}><Field label="Customer name" name="customer_name" required /><Field label="Phone" name="phone" /><SelectField label="Invoice type" name="invoice_type" options={['vehicle','service','parts','other']} /><Field label="Issue date" name="issue_date" type="date" required defaultValue={todayInIST()} /><Field label="Due date" name="due_date" type="date" /><Field label="Description" name="description" required /><Field label="Quantity" name="quantity" type="number" min="0.01" step="0.01" defaultValue={1} required /><Field label="Unit price (₹)" name="unit_price" type="number" min="0" step="0.01" required /><Field label="Tax rate (%)" name="tax_rate" type="number" min="0" max="100" step="0.01" defaultValue={0} /></div><TextArea label="Notes" name="notes" /></StaffActionForm></Section>
+    <Section title="Create invoice" description="Issue a showroom invoice with one initial line item."><StaffActionForm invoiceRequest action={createInvoiceAction} submitLabel="Create and issue invoice" className={styles.form}><div className={styles.formGrid}><Field label="Customer name" name="customer_name" required /><Field label="Phone" name="phone" /><SelectField label="Invoice type" name="invoice_type" options={['vehicle','service','parts','other']} /><Field label="Issue date" name="issue_date" type="date" required defaultValue={todayInIST()} /><Field label="Due date" name="due_date" type="date" /><Field label="Description" name="description" required /><Field label="Quantity" name="quantity" type="number" min="0.01" step="0.01" defaultValue={1} required /><Field label="Unit price (₹)" name="unit_price" type="number" min="0" step="0.01" required /><Field label="Tax rate (%)" name="tax_rate" type="number" min="0" max="100" step="0.01" defaultValue={0} /></div><TextArea label="Notes" name="notes" /></StaffActionForm></Section>
     <Section title="Invoice register" description="Record payments against issued invoices and review balances.">
       {rows.length ? (
         <div className={styles.cardList}>
@@ -151,6 +152,33 @@ export function AccountingManagerDashboard({ profile, invoices, loadError }: { p
                 <span>Received <strong>{formatPaise(received)}</strong></span>
                 <span>Balance <strong>{formatPaise(balance)}</strong></span>
               </div>
+              {invoice.review_version != null && (
+                <details key={invoice.review_version}>
+                  <summary>Customer access · {invoice.released_at ? 'Released' : invoice.verified_account ? 'Verified, private' : 'Private'}</summary>
+                  {invoice.verified_account && <p style={{ overflowWrap: 'anywhere' }}>Account {invoice.verified_account}
+                    {invoice.verified_visit && <> · Visit {invoice.verified_visit}</>}</p>}
+                  {(['verify', 'release', 'withdraw'] as const).map(action => {
+                    const verified = Boolean(invoice.verified_account);
+                    if (action === 'withdraw' ? !verified && !invoice.released_at :
+                      invoice.released_at || ['cancelled', 'draft'].includes(invoice.status) || (action === 'release') !== verified) return null;
+                    const label = action === 'verify' ? 'Verify account' : action === 'release' ? 'Release to customer' : 'Withdraw access and clear verification';
+                    return (
+                      <StaffActionForm key={action} action={reviewInvoiceAction} submitLabel={label} className={styles.form}>
+                        <input type="hidden" name="invoice_id" value={invoice.id} />
+                        <input type="hidden" name="review_action" value={action} />
+                        <input type="hidden" name="revision" value={invoice.review_version} />
+                        {action === 'verify' && <>
+                          <Field label="Customer account ID" name="account" required />
+                          {invoice.invoice_type === 'service' && <Field label="Completed visit ID" name="visit" required />}
+                          <Field label="Verification reference (no personal details)" name="evidence" required />
+                        </>}
+                        <label><input type="checkbox" required name="confirmed" value="yes" /> {action === 'verify'
+                          ? 'I verified the account against the sale or service record.' : 'I confirm this decision.'}</label>
+                      </StaffActionForm>
+                    );
+                  })}
+                </details>
+              )}
               {balance > 0 && (
                 <StaffActionForm paymentRequest action={recordInvoicePaymentAction} submitLabel="Record payment" className={styles.inlineForm}>
                   <input type="hidden" name="invoice_id" value={invoice.id} />

@@ -33,6 +33,12 @@
 
 On December 16, the locally configured publishable key received HTTP 200 from the production Supabase Auth settings endpoint. Email Auth was enabled. The local callback is `http://localhost:3000/auth/callback`, and the local environment has no service-role key. The hosted Site URL and redirect allowlist still need verification. Staff dashboard acceptance also needs an authorized session and an app environment with the server-side service-role key.
 
+On December 17, Vercel production served `YAMAHA/PreDevelop` at `88851b5`. The production `NEXT_PUBLIC_SITE_URL` matched the verified domain [yamaha-seven.vercel.app](https://yamaha-seven.vercel.app). Workspace commit `6c1d9e6` was a separate preview. Signed-out production GET checks returned HTTP 200 for `/login`, HTTP 307 to `/login?error=callback` for `/auth/callback` without a code, and HTTP 307 to `/login?reason=sign-in` for `/dashboard/user`.
+
+EX-01 remains open. Verify the Supabase Auth Site URL and allowed redirects for the production callback and recovery flow, then verify a valid signed-in Customer reaches their dashboard. The anonymous checks did not exercise a code exchange.
+
+After production moved to `Production` at `6c1d9e6` on December 17, a clean Edge session opened Customer sign-in and registration. The signup form required a name, email and password (minimum 10 characters) and rejected a malformed email. Staff sign-in offered no registration. Signed-out requests to `/login/reset` returned to Customer sign-in. Both `/dashboard/user` and a callback without a code returned to login, but selected Owner & Staff by default. Track that tab selection as a usability issue. No account was created or email sent. Confirmation, signed-in landing, logout and post-logout access remain unverified.
+
 ### EX-05 Customer access checkpoint
 
 On December 16, read-only production checks confirmed that the appointment read policy checks ownership and active Customer status. Authenticated users have no appointment-notes read grant, and anonymous users have no customer-history read grant. The history policy checks ownership only. It lacks the active Customer check required by EX-05. Align the history policy with the appointment policy after approval, then verify active, inactive, other-customer and anonymous cases. Production had no appointments or history linked to active Customers and no inactive Customer profiles at the time of the check, so positive and inactive cases need synthetic fixtures.
@@ -53,9 +59,45 @@ On December 16, the [rollback regression](../tests/integration/owner-customer-ac
 
 On December 16, a rollback-only production check completed one synthetic job card linked to a Customer appointment. The appointment stayed `in_progress` and no customer history event appeared. Authenticated users had no direct workshop-card read grant. The fixture rolled back.
 
-1. Choose whether a completed job should close the linked appointment or leave that decision with the Service Advisor. Production already enforces one linked job card per appointment through `workshop_job_cards_appointment_uidx`.
-2. Write one customer-visible `service_history` event in the completion transaction for a linked Customer appointment that is still eligible. Keep the title and summary generic and leave diagnosis and mechanic notes on the job card.
-3. Verify first completion, repeat saves, cancelled and unlinked work, and other-customer read denial with synthetic records. Verify the selected appointment status behavior in the same test.
+**December 17 decision and local implementation.** When the assigned Mechanic completes a job, automatically close its eligible appointment and create one history entry for the linked Customer. No separate Service Advisor closure is needed. The [migration](../supabase/migrations/20261217120557_workshop_completion_history.sql) is local and unapplied to production.
+
+1. Follow the [appointment transitions](../utils/appointmentSlots.ts). Only an `in_progress` appointment can advance to `completed`. Recheck the linked appointment under lock. Never skip stages, reopen cancelled work or infer ownership from contact details.
+2. Commit eligible job completion, appointment closure and the linked Customer's `service_history` entry together. A failed history insert must roll back all three changes. Preserve the original `service_request`. The existing unique index covers requests only. Enforce one history entry per linked appointment separately.
+3. Verify concurrent retries, competing cancellation, failed history insertion and cross-customer denial. Unlinked jobs and appointments without a Customer must never generate account history. Keep diagnosis and mechanic notes private.
+
+The [offline workshop tests](../tests/helpers/workshop-flow.mjs) begin with a simulated job card after appointment insertion. They cover claim conflicts, progress, completion and closed-card protection. They do not execute the database trigger or verify history creation.
+
+The [rollback rehearsal](../tests/integration/workshop-completion.sql) passed on disposable PostgreSQL 17 with the repository migrations, local Auth fixtures and simulated Supabase roles. It exercised the actual booking RPC and triggers, forced history failure, repeat saves, cancellation, walk-ins and account isolation. A separate local multi-session run verified two competing completions produced one history row. Cancellation winning the appointment lock left the job at quality check with no history. Completion winning the lock prevented a subsequent conditional cancellation.
+
+Only a new transition to completed triggers this workflow. Existing closed jobs are not backfilled. Linked jobs require an in-progress appointment. An already closed appointment needs review before its job can be completed. Unlinked jobs retain their existing behavior. Production deployment and signed-in acceptance are outstanding.
+
+### EX-17 Parts consumption checkpoint
+
+On December 17, the [expanded rollback regression](../tests/integration/workshop-parts-consumption.sql) passed on disposable PostgreSQL 17. It checked the issue quantity, mechanic identity, price snapshot after repricing, insufficient stock, inactive parts, a different caller and a cancelled job. The [offline staff action tests](../tests/helpers/workshop-flow.mjs) checked the signed-in mechanic identity, quantity limits, job ownership, closed jobs and safe error messages.
+
+Separate local connections issued two units each from the same part on two different jobs. The second transaction waited on a database lock before the first committed.
+
+| Local scenario | Stock remaining | Usage rows | Units issued |
+|---|---:|---:|---:|
+| Three units available, second issue rejected | 1 | 1 | 2 |
+| Four units available, both issues accepted | 0 | 2 | 4 |
+| Two units available, forced usage insert failure | 2 | 0 | 0 |
+
+The RPC has no request identifier. A retry after a lost response can consume more stock if enough remains. Verify the recorded usage before retrying. Signed-in production acceptance and production concurrency checks remain open.
+
+### EX-19 and EX-20 accounting checkpoint
+
+On December 17 the [rollback regression](../tests/integration/payment-request-idempotency.sql) verified line totals, tax, rejected duplicate numbers, failed line insertion, partial payment, overpayment rejection and settlement on disposable PostgreSQL 17. The [concurrency test](../tests/integration/accounting-concurrency.mjs) used separate connections and observed a blocked writer before committing each winning transaction. It passed database results through the dashboard balance calculation.
+
+| Competing operations on one synthetic invoice | Recorded payments | Outstanding |
+|---|---:|---:|
+| Same invoice number, one issue rejected | 0 | ₹80 |
+| Two identical ₹20 submissions using one key | 1 | ₹60 |
+| ₹20 followed by ₹21 using the same new key, changed amount rejected | 2 | ₹40 |
+| Two ₹25 payments with distinct keys, second exceeds balance | 3 | ₹15 |
+| Two identical final ₹15 submissions using one key | 4 | ₹0 |
+
+To repeat, invoke `verifyAccountingConcurrency(sql)` with a Postgres.js pool of at least three connections to an isolated loopback database with the migrations applied. This test commits synthetic rows. Discard the test database afterward. Production concurrency and signed-in accounting acceptance remain open. A fresh payment key denotes a separate payment even with the same reference. Invoice numbering and Customer linkage still need approval.
 
 ### Production QA fixtures
 

@@ -75,6 +75,9 @@
 
 .userProfileBadge {
   display: flex;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   align-items: center;
   gap: 14px;
   background: #0c101d;
@@ -84,6 +87,7 @@
 }
 
 .avatar {
+  flex-shrink: 0;
   width: 36px;
   height: 36px;
   background: #0020e6;
@@ -96,6 +100,11 @@
   font-size: 0.95rem;
 }
 
+.userInfo {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .userInfo strong {
   display: block;
   font-size: 0.85rem;
@@ -105,7 +114,7 @@
 .userInfo small {
   display: block;
   font-size: 0.75rem;
-  color: #64748b;
+  color: #a0aec5;
 }
 
 .rolePill {
@@ -121,6 +130,9 @@
 
 .actionsGroup {
   display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  min-width: 0;
   align-items: center;
   gap: 12px;
 }
@@ -176,6 +188,14 @@
   line-height: 1.5;
 }
 
+.noticeBox form {
+  margin-top: 12px;
+}
+
+.cardList + .subheading {
+  margin-top: 24px;
+}
+
 /* Tabs */
 .tabs {
   display: flex;
@@ -215,11 +235,13 @@
 /* Panels */
 .twoColumns {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 24px;
 }
 
 .panel {
+  min-width: 0;
+  overflow-wrap: anywhere;
   background: #0c101d;
   border: 1px solid #1a233a;
   border-radius: 12px;
@@ -250,6 +272,42 @@
 }
 
 /* Fields & Forms */
+.garageLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 30px;
+  overflow-wrap: anywhere;
+}
+
+.garageLayout h3,
+.garageHeading h4 {
+  color: #f8fafc;
+  font-size: 1rem;
+  margin: 0;
+}
+
+.garageLayout h3 { margin-bottom: 16px; }
+.garageRow { padding: 16px 0; border-top: 1px solid #263149; }
+.garageRow p, .garageHint, .garageCheck {
+  font-size: .86rem;
+  line-height: 1.55;
+  color: #bbc8dc;
+  margin: 6px 0 14px;
+}
+.garageHeading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.garageHeading span { font-size: .78rem; font-weight: 600; color: #abbad2; }
+.garageHeading [data-state="approved"] { color: #5ee5b1; }
+.garageHeading [data-state="pending"] { color: #ffce7b; }
+.garageRow summary { cursor: pointer; color: #aac5ff; padding: 10px 0; font-weight: 600; font-size: .85rem; }
+.garageRow summary:hover { color: white; }
+.garageRow summary:focus-visible { outline: 2px solid #aac5ff; }
+.garageCheck { display: flex; align-items: baseline; gap: 10px; }
+.garageRow form { margin: 8px 0 14px; }
+
+@media (max-width: 768px) {
+  .garageLayout { grid-template-columns: minmax(0, 1fr); }
+}
+
 .field {
   display: flex;
   flex-direction: column;
@@ -266,6 +324,9 @@
 .field input,
 .field select,
 .field textarea {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
   padding: 10px 14px;
   background: #111728;
   border: 1px solid #1a233a;
@@ -474,7 +535,7 @@
 
 @media (max-width: 768px) {
   .twoColumns {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .topbar {
     flex-direction: column;
@@ -731,6 +792,13 @@
 
 @media (max-width: 480px) {
   .container { padding: 20px 14px 48px 14px; }
+  .actionsGroup { width: 100%; }
+  .userProfileBadge { flex-basis: 100%; gap: 10px; padding: 10px 12px; border-radius: 12px; }
+  .userInfo { flex: 1; }
+  .publicLink { margin-left: auto; }
+  .profileDetailRow { flex-wrap: wrap; gap: 6px; }
+  .brandGroup { max-width: 100%; overflow-wrap: anywhere; }
+  .brandMark { flex-shrink: 0; }
 }
 
 

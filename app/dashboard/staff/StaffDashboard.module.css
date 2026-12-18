@@ -559,6 +559,27 @@
   box-shadow: 0 0 0 2px rgba(0, 32, 230, 0.2);
 }
 
+.garageReview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  padding: 20px 0;
+  border-top: 1px solid #263149;
+  color: #e2e8f0;
+  overflow-wrap: anywhere;
+}
+
+.garageReview p, .garageReview h3 { margin: 0 0 8px; }
+.garageReview h3 { font-size: 1rem; }
+.garageReview small { display: block; margin: 4px 0; color: #b5c6df; line-height: 1.45; }
+.garageReview .garageDuplicate { color: #ffce7b; font-size: .85rem; margin-top: 12px; }
+.garageReview select { min-width: 0; width: 100%; box-sizing: border-box; }
+.reviewCheck { display: flex; align-items: baseline; gap: 10px; line-height: 1.55; font-size: .86rem; margin: 14px 0; }
+.garageReview :focus-visible { outline: 2px solid #aac5ff; outline-offset: 3px; }
+@media (max-width: 780px) {
+  .garageReview { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}
+
 .field {
   display: flex;
   flex-direction: column;
