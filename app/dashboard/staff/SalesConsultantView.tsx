@@ -1,6 +1,7 @@
 'use client';
 
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useRef, useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 import { signOutAction } from '@/app/login/actions';
 import StaffActionForm from './StaffActionForm';
 import { updateSalesLeadAction, claimSalesLeadAction } from './actions';
@@ -64,6 +65,12 @@ export default function SalesConsultantView({ profile, configured, leads, invent
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>(null);
 
   const searchId = useId();
+  const searchRef = useRef<HTMLInputElement>(null);
+  const router = useRouter();
+  const [refreshing, startRefresh] = useTransition();
+  const term = query.trim().toLowerCase();
+  // Both reads share one error flag. Returned rows are useful, but totals are uncertain.
+  const complete = configured && !loadError;
 
   const myLeads = useMemo(
     () => leads.filter((x) => x.assigned_to === profile.id),
@@ -82,33 +89,62 @@ export default function SalesConsultantView({ profile, configured, leads, invent
     () =>
       myLeads.filter((x) =>
         [x.customer_name, x.email, x.phone, x.interest, x.status].some((v) =>
-          (v ?? '').toLowerCase().includes(query.toLowerCase())
+          (v ?? '').toLowerCase().includes(term)
         )
       ),
-    [myLeads, query]
+    [myLeads, term]
   );
 
   const filteredUnassigned = useMemo(
     () =>
       unassignedLeads.filter((x) =>
         [x.customer_name, x.email, x.phone, x.interest].some((v) =>
-          (v ?? '').toLowerCase().includes(query.toLowerCase())
+          (v ?? '').toLowerCase().includes(term)
         )
       ),
-    [unassignedLeads, query]
+    [unassignedLeads, term]
   );
 
   const filteredInventory = useMemo(
     () =>
       inventory.filter((x) =>
         [x.model, x.variant, x.color, x.stock_code].some((v) =>
-          (v ?? '').toLowerCase().includes(query.toLowerCase())
+          (v ?? '').toLowerCase().includes(term)
         )
       ),
-    [inventory, query]
+    [inventory, term]
   );
 
-  const selectedLead = leads.find((x) => x.id === selectedLeadId) ?? null;
+  const selectedLead = myLeads.find((x) => x.id === selectedLeadId) ?? null;
+
+  const rows = activeTab === 'assigned' ? myLeads : activeTab === 'unassigned' ? unassignedLeads : inventory;
+  const canShowTab = configured && (complete || rows.length > 0);
+  function emptyState(icon: string, title: string, hint: string) {
+    if (!rows.length) {
+      return (
+        <div className={styles.emptyState}>
+          <span aria-hidden="true">{icon}</span>
+          <h3>{title}</h3>
+          <p>{hint}</p>
+        </div>
+      );
+    }
+    return (
+      <div className={styles.emptyState}>
+        <h3 role="status">No matching records</h3>
+        <button
+          type="button"
+          className={styles.secondaryButton}
+          onClick={() => {
+            setQuery('');
+            searchRef.current?.focus();
+          }}
+        >
+          Clear search
+        </button>
+      </div>
+    );
+  }
 
   return (
     <main className={styles.staffMain}>
@@ -144,7 +180,7 @@ export default function SalesConsultantView({ profile, configured, leads, invent
               <span className={styles.navGlyph} aria-hidden="true">
                 ◎
               </span>
-              My Assigned Leads ({myLeads.length})
+              My Assigned Leads{complete && ` (${myLeads.length})`}
             </button>
 
             <button
@@ -159,7 +195,7 @@ export default function SalesConsultantView({ profile, configured, leads, invent
               <span className={styles.navGlyph} aria-hidden="true">
                 ◇
               </span>
-              Unassigned Pool ({unassignedLeads.length})
+              Unassigned Pool{complete && ` (${unassignedLeads.length})`}
             </button>
 
             <button
@@ -241,10 +277,22 @@ export default function SalesConsultantView({ profile, configured, leads, invent
               </div>
             )}
 
-            {loadError && (
-              <div className={styles.warning} role="alert">
-                <strong>Records unavailable</strong>
-                <p>{loadError}</p>
+            {configured && loadError && (
+              <div className={styles.warning}>
+                <div role="alert">
+                  <strong>{leads.length || inventory.length ? 'Some sales records are unavailable' : 'Sales records unavailable'}</strong>
+                  <p>{loadError}</p>
+                  {!canShowTab && <p>{activeTab === 'inventory' ? 'Stock levels' : 'Leads in this view'} could not be confirmed.</p>}
+                </div>
+                <button
+                  type="button"
+                  className={styles.secondaryButton}
+                  disabled={refreshing}
+                  onClick={() => startRefresh(() => router.refresh())}
+                >
+                  {refreshing ? 'Refreshing…' : 'Retry sales records'}
+                </button>
+                <span className="sr-only" role="status">{refreshing ? 'Refreshing sales records…' : ''}</span>
               </div>
             )}
 
@@ -256,7 +304,7 @@ export default function SalesConsultantView({ profile, configured, leads, invent
             </div>
 
             {/* Metrics */}
-            <div className={styles.metricsGrid}>
+            {complete && <div className={styles.metricsGrid}>
               <article className={styles.metricCard}>
                 <div className={styles.metricTop}>
                   <span>Active Leads</span>
@@ -302,37 +350,34 @@ export default function SalesConsultantView({ profile, configured, leads, invent
                 </strong>
                 <small>Units in stock across models</small>
               </article>
-            </div>
+            </div>}
 
             {/* Search Box */}
-            <div className={styles.searchBox}>
+            {canShowTab && rows.length > 0 && <div className={styles.searchBox}>
               <label htmlFor={searchId}>Filter current view</label>
               <input
+                ref={searchRef}
                 id={searchId}
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search by customer, bike, phone, status…"
+                placeholder={activeTab === 'inventory' ? 'Search by model, variant, colour or stock code…' : 'Search by customer, bike or phone…'}
               />
-            </div>
+            </div>}
 
             {/* Tab 1: My Assigned Leads */}
-            {activeTab === 'assigned' && (
+            {canShowTab && activeTab === 'assigned' && (
               <div className={selectedLead ? styles.twoColumns : undefined}>
                 <section className={styles.panel}>
                   <div className={styles.panelHeader}>
                     <div>
-                      <h2>My Assigned Leads ({filteredMyLeads.length})</h2>
+                      <h2>My Assigned Leads{complete && ` (${filteredMyLeads.length})`}</h2>
                       <p>Customer enquiries assigned to your consultant profile</p>
                     </div>
                   </div>
 
                   {filteredMyLeads.length === 0 ? (
-                    <div className={styles.emptyState}>
-                      <span aria-hidden="true">◎</span>
-                      <h3>No assigned leads found</h3>
-                      <p>Check the Unassigned Pool to claim new customer enquiries.</p>
-                    </div>
+                    emptyState('◎', 'No assigned leads found', 'Check the Unassigned Pool to claim new customer enquiries.')
                   ) : (
                     <div className={styles.tableWrap}>
                       <table className={styles.dataTable}>
@@ -444,21 +489,17 @@ export default function SalesConsultantView({ profile, configured, leads, invent
             )}
 
             {/* Tab 2: Unassigned Leads Pool */}
-            {activeTab === 'unassigned' && (
+            {canShowTab && activeTab === 'unassigned' && (
               <section className={styles.panel}>
                 <div className={styles.panelHeader}>
                   <div>
-                    <h2>Unassigned Customer Leads Pool ({filteredUnassigned.length})</h2>
+                    <h2>Unassigned Customer Leads Pool{complete && ` (${filteredUnassigned.length})`}</h2>
                     <p>New inquiries submitted through the showroom website awaiting consultant pickup</p>
                   </div>
                 </div>
 
                 {filteredUnassigned.length === 0 ? (
-                  <div className={styles.emptyState}>
-                    <span aria-hidden="true">✓</span>
-                    <h3>No unassigned leads in queue</h3>
-                    <p>All active inquiries have been claimed by sales consultants.</p>
-                  </div>
+                  emptyState('✓', 'No unassigned leads in queue', 'New unassigned enquiries will appear here.')
                 ) : (
                   <div className={styles.tableWrap}>
                     <table className={styles.dataTable}>
@@ -503,7 +544,7 @@ export default function SalesConsultantView({ profile, configured, leads, invent
             )}
 
             {/* Tab 3: Inventory Reference (Read-only) */}
-            {activeTab === 'inventory' && (
+            {canShowTab && activeTab === 'inventory' && (
               <section className={styles.panel}>
                 <div className={styles.panelHeader}>
                   <div>
@@ -516,11 +557,7 @@ export default function SalesConsultantView({ profile, configured, leads, invent
                 </div>
 
                 {filteredInventory.length === 0 ? (
-                  <div className={styles.emptyState}>
-                    <span aria-hidden="true">▦</span>
-                    <h3>No stock records found</h3>
-                    <p>Showroom inventory will appear once entered by the Owner.</p>
-                  </div>
+                  emptyState('▦', 'No stock records found', 'No inventory records were returned.')
                 ) : (
                   <div className={styles.tableWrap}>
                     <table className={styles.dataTable}>
