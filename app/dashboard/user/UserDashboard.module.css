@@ -768,21 +768,26 @@
 .scheduleLine { margin: 0.4rem 0; color: #cbd5e1; }
 
 /* Keyboard focus */
-.skipLink:focus-visible,
-.tab:focus-visible,
-.activeTab:focus-visible,
-.secondaryButton:focus-visible,
-.primaryButton:focus-visible,
-.signOutButton:focus-visible,
-.publicLink:focus-visible,
-.brandMark:focus-visible {
+.skipLink:focus,
+.tab:focus,
+.activeTab:focus,
+.secondaryButton:focus,
+.primaryButton:focus,
+.signOutButton:focus,
+.publicLink:focus,
+.brandMark:focus {
   outline: 3px solid #93c5fd;
   outline-offset: 2px;
 }
 
-.field input:focus-visible,
-.field select:focus-visible,
-.field textarea:focus-visible {
+/* Keep the ring inside the horizontally scrollable navigation. */
+.tabs button:focus {
+  outline-offset: -3px;
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
   outline: 3px solid #93c5fd;
   outline-offset: 1px;
 }

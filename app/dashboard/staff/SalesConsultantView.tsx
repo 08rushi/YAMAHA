@@ -379,7 +379,7 @@ export default function SalesConsultantView({ profile, configured, leads, invent
                   {filteredMyLeads.length === 0 ? (
                     emptyState('◎', 'No assigned leads found', 'Check the Unassigned Pool to claim new customer enquiries.')
                   ) : (
-                    <div className={styles.tableWrap}>
+                    <div className={styles.tableWrap} role="region" aria-label="Assigned leads" tabIndex={0}>
                       <table className={styles.dataTable}>
                         <caption>Assigned sales leads list</caption>
                         <thead>
@@ -501,7 +501,7 @@ export default function SalesConsultantView({ profile, configured, leads, invent
                 {filteredUnassigned.length === 0 ? (
                   emptyState('✓', 'No unassigned leads in queue', 'New unassigned enquiries will appear here.')
                 ) : (
-                  <div className={styles.tableWrap}>
+                  <div className={styles.tableWrap} role="region" aria-label="Unassigned leads" tabIndex={0}>
                     <table className={styles.dataTable}>
                       <caption>Unassigned enquiries awaiting claim</caption>
                       <thead>
@@ -559,7 +559,7 @@ export default function SalesConsultantView({ profile, configured, leads, invent
                 {filteredInventory.length === 0 ? (
                   emptyState('▦', 'No stock records found', 'No inventory records were returned.')
                 ) : (
-                  <div className={styles.tableWrap}>
+                  <div className={styles.tableWrap} role="region" aria-label="Vehicle inventory" tabIndex={0}>
                     <table className={styles.dataTable}>
                       <caption>Available vehicle inventory reference</caption>
                       <thead>

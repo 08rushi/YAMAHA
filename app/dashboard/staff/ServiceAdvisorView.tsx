@@ -366,7 +366,7 @@ export default function ServiceAdvisorView({ profile, configured, appointments, 
                       )}
                     </div>
                   ) : (
-                    <div className={styles.tableWrap}>
+                    <div className={styles.tableWrap} role="region" aria-label="Service appointments" tabIndex={0}>
                       <table className={styles.dataTable}>
                         <caption>Service appointments and job card status</caption>
                         <thead>

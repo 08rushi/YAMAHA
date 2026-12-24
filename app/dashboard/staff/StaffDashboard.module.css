@@ -202,7 +202,11 @@
 }
 
 .identity {
-  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  overflow-wrap: anywhere;
   align-items: center;
   gap: 12px;
 }
@@ -408,7 +412,7 @@
 
 .twoColumns {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 24px;
 }
 
@@ -732,7 +736,7 @@
     border-bottom: 1px solid #1a233a;
   }
   .twoColumns {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -743,6 +747,15 @@
     gap: 12px;
     padding: 16px;
   }
+  .identity {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 6px;
+  }
+  .rolePill,
+  .rolePillAdvisor {
+    grid-column: 2;
+    justify-self: start;
+  }
   .mainContent {
     padding: 16px;
   }
@@ -752,5 +765,24 @@
   }
 }
 
-.navButton:focus-visible,.navActive:focus-visible,.signOutButton:focus-visible,.publicLink:focus-visible,.secondaryButton:focus-visible,.primaryButton:focus-visible,.brand:focus-visible,.skipLink:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
-.searchBox input:focus-visible,.field input:focus-visible,.field select:focus-visible,.field textarea:focus-visible{outline:3px solid #93c5fd;outline-offset:1px}
+/* Keep focus visible in embedded browsers without :focus-visible support. */
+.navButton:focus,
+.navActive:focus,
+.signOutButton:focus,
+.publicLink:focus,
+.secondaryButton:focus,
+.primaryButton:focus,
+.brand:focus,
+.skipLink:focus,
+.tableWrap:focus {
+  outline: 3px solid #93c5fd;
+  outline-offset: 2px;
+}
+
+.searchBox input:focus,
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  outline: 3px solid #93c5fd;
+  outline-offset: 1px;
+}
