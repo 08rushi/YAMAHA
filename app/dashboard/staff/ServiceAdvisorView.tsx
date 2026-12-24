@@ -1,6 +1,7 @@
 'use client';
 
-import { Fragment, useId, useMemo, useState } from 'react';
+import { Fragment, useId, useMemo, useRef, useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 import { signOutAction } from '@/app/login/actions';
 import StaffActionForm from './StaffActionForm';
 import GarageReviewPanel from './GarageReviewPanel';
@@ -51,12 +52,20 @@ const fmtDate = (v: string) => {
     : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 };
 
-export default function ServiceAdvisorView({ profile, configured, appointments, loadError, vehicles = [], garageError }: Props) {
+export default function ServiceAdvisorView({ profile, configured, appointments, loadError, vehicles, garageError }: Props) {
   const [activeTab, setActiveTab] = useState<Tab>('today');
   const [query, setQuery] = useState('');
   const [selectedAppointmentId, setSelectedAppointmentId] = useState<string | null>(null);
 
+  const router = useRouter();
+  const [refreshing, startRefresh] = useTransition();
+  const searchInput = useRef<HTMLInputElement>(null);
   const searchId = useId();
+  const appointmentsAvailable = configured && !loadError;
+  const showSchedule = appointmentsAvailable && (activeTab === 'today' || activeTab === 'all');
+  // A failed page read omits vehicles. An independently loaded empty queue is [].
+  const reviewError = garageError || (!configured || !vehicles ? 'Garage review is unavailable.' : undefined);
+
   const todayStr = todayInIST();
 
   const todayAppointments = useMemo(
@@ -68,24 +77,14 @@ export default function ServiceAdvisorView({ profile, configured, appointments, 
   const requestedCount = appointments.filter((x) => x.status === 'requested').length;
   const completedTodayCount = todayAppointments.filter((x) => x.status === 'completed').length;
 
-  const filteredAppointments = useMemo(
-    () =>
-      appointments.filter((x) =>
-        [x.customer_name, x.phone, x.model, x.status, x.service_slot].some((v) =>
-          (v ?? '').toLowerCase().includes(query.toLowerCase())
-        )
-      ),
-    [appointments, query]
-  );
-
-  const filteredToday = useMemo(
-    () =>
-      todayAppointments.filter((x) =>
-        [x.customer_name, x.phone, x.model, x.status, x.service_slot].some((v) =>
-          (v ?? '').toLowerCase().includes(query.toLowerCase())
-        )
-      ),
-    [todayAppointments, query]
+  const schedule = activeTab === 'today' ? todayAppointments : appointments;
+  const search = query.trim().toLowerCase();
+  const visibleAppointments = useMemo(
+    () => search ? schedule.filter((appointment) =>
+      [appointment.customer_name, appointment.phone, appointment.model, appointment.status, appointment.service_slot]
+        .some(value => (value ?? '').toLowerCase().includes(search))
+    ) : schedule,
+    [schedule, search]
   );
 
   const selectedAppointment = appointments.find((x) => x.id === selectedAppointmentId) ?? null;
@@ -124,7 +123,7 @@ export default function ServiceAdvisorView({ profile, configured, appointments, 
               <span className={styles.navGlyph} aria-hidden="true">
                 ◷
               </span>
-              Today&apos;s Appointments ({todayAppointments.length})
+              Today&apos;s Appointments{appointmentsAvailable && ` (${todayAppointments.length})`}
             </button>
 
             <button
@@ -139,7 +138,7 @@ export default function ServiceAdvisorView({ profile, configured, appointments, 
               <span className={styles.navGlyph} aria-hidden="true">
                 ▦
               </span>
-              All Scheduled Jobs ({appointments.length})
+              All Scheduled Jobs{appointmentsAvailable && ` (${appointments.length})`}
             </button>
 
             <button
@@ -163,7 +162,7 @@ export default function ServiceAdvisorView({ profile, configured, appointments, 
               aria-current={activeTab === 'garage' ? 'page' : undefined}
             >
               <span className={styles.navGlyph} aria-hidden="true">✓</span>
-              Garage reviews{configured && !garageError && ` (${vehicles.filter(v => v.status === 'pending').length})`}
+              Garage reviews{!reviewError && vehicles && ` (${vehicles.filter(v => v.status === 'pending').length})`}
             </button>
           </nav>
 
@@ -234,16 +233,27 @@ export default function ServiceAdvisorView({ profile, configured, appointments, 
               </div>
             )}
 
-            {loadError && activeTab !== 'garage' && (
-              <div className={styles.warning} role="alert">
-                <strong>Records unavailable</strong>
-                <p>{loadError}</p>
+            {configured && loadError && activeTab !== 'garage' && (
+              <div className={styles.warning}>
+                <div role="alert">
+                  <strong>Service appointments unavailable</strong>
+                  <p>{loadError}</p>
+                </div>
+                <button
+                  type="button"
+                  className={styles.secondaryButton}
+                  disabled={refreshing}
+                  onClick={() => startRefresh(() => router.refresh())}
+                >
+                  {refreshing ? 'Refreshing…' : 'Retry appointments'}
+                </button>
+                <span role="status" className="sr-only">{refreshing ? 'Refreshing appointments…' : ''}</span>
               </div>
             )}
 
             {activeTab === 'garage' ? (
-              <GarageReviewPanel vehicles={vehicles} error={garageError || (!configured ? 'Garage review is unavailable.' : undefined)} />
-            ) : (
+              <GarageReviewPanel vehicles={vehicles ?? []} error={reviewError} />
+            ) : appointmentsAvailable && (
             <>
             <div className={styles.boundaryNotice} role="note">
               <strong>Role Boundaries & Permissions:</strong>
@@ -301,10 +311,11 @@ export default function ServiceAdvisorView({ profile, configured, appointments, 
 
             </>
             )}
-            {activeTab !== 'create' && activeTab !== 'garage' && (
+            {showSchedule && (
               <div className={styles.searchBox}>
                 <label htmlFor={searchId}>Filter appointments</label>
                 <input
+                  ref={searchInput}
                   id={searchId}
                   type="search"
                   value={query}
@@ -315,29 +326,44 @@ export default function ServiceAdvisorView({ profile, configured, appointments, 
             )}
 
             {/* Tab 1: Today's Appointments & Tab 2: All Appointments */}
-            {(activeTab === 'today' || activeTab === 'all') && (
+            {showSchedule && (
               <div className={selectedAppointment ? styles.twoColumns : undefined}>
                 <section className={styles.panel}>
                   <div className={styles.panelHeader}>
                     <div>
                       <h2>
                         {activeTab === 'today'
-                          ? `Today's Appointments (${filteredToday.length})`
-                          : `All Scheduled Appointments (${filteredAppointments.length})`}
+                          ? `Today's Appointments (${visibleAppointments.length})`
+                          : `All Scheduled Appointments (${visibleAppointments.length})`}
                       </h2>
                       <p>Track job status through requested → confirmed → in-progress → completed</p>
                     </div>
                   </div>
 
-                  {(activeTab === 'today' ? filteredToday : filteredAppointments).length === 0 ? (
+                  {visibleAppointments.length === 0 ? (
                     <div className={styles.emptyState}>
                       <span aria-hidden="true">◷</span>
-                      <h3>No service appointments found</h3>
-                      <p>
-                        {activeTab === 'today'
-                          ? 'No bikes booked for service today. Use "Book New Appointment" for walk-ins.'
-                          : 'No service appointments match the current search.'}
-                      </p>
+                      <div role="status">
+                        <h3>
+                          {schedule.length > 0
+                            ? 'No appointments match your search'
+                            : activeTab === 'today'
+                            ? 'No appointments scheduled for today'
+                            : 'No service appointments scheduled'}
+                        </h3>
+                      </div>
+                      {schedule.length > 0 && (
+                        <button
+                          type="button"
+                          className={styles.secondaryButton}
+                          onClick={() => {
+                            setQuery('');
+                            searchInput.current?.focus();
+                          }}
+                        >
+                          Clear search
+                        </button>
+                      )}
                     </div>
                   ) : (
                     <div className={styles.tableWrap}>
@@ -353,7 +379,7 @@ export default function ServiceAdvisorView({ profile, configured, appointments, 
                           </tr>
                         </thead>
                         <tbody>
-                          {(activeTab === 'today' ? filteredToday : filteredAppointments).map((x) => (
+                          {visibleAppointments.map((x) => (
                             <tr key={x.id}>
                               <td>
                                 <strong>{x.customer_name}</strong>
