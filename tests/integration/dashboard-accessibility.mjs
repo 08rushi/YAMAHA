@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 
 const tools = createRequire(process.env.RUNNER_TEMP + '/guest-tools/package.json');
-const { chromium } = tools('playwright-core');
+const { firefox } = tools('playwright-core');
 const { build } = tools('esbuild');
 const bundle = await build({
   stdin: {
@@ -51,8 +51,8 @@ const bundle = await build({
 const script = bundle.outputFiles.find(f => f.path.endsWith('.js')).text;
 const css = readFileSync('app/globals.css', 'utf8').replace(/@import[^;]+;/g, '') +
   bundle.outputFiles.find(f => f.path.endsWith('.css')).text;
-const browser = await chromium.launch({
-  channel: 'chrome', headless: false, args: ['--force-renderer-accessibility'],
+const browser = await firefox.launch({
+  headless: false, firefoxUserPrefs: { 'accessibility.force_disabled': -1 },
 });
 const results = {
   advisor: ['Retry appointments', 'Unable to refresh appointments.', 'Appointments refreshed.'],
@@ -73,6 +73,27 @@ try {
     }) : route.abort());
     await page.goto(url);
     await page.bringToFront();
+    // A known live region distinguishes reader setup failures from app failures.
+    await page.evaluate(() => {
+      const control = document.createElement('button');
+      control.textContent = 'Start check';
+      const region = document.createElement('div');
+      region.id = 'reader-check';
+      region.setAttribute('aria-live', 'polite');
+      document.body.append(control, region);
+    });
+    await page.getByRole('button', { name: 'Start check' }).click();
+    await new Promise(resolve => setTimeout(resolve, 2500));
+    const start = speech().length;
+    await page.evaluate(() => { document.querySelector('#reader-check').textContent = 'Reader ready'; });
+    await new Promise(resolve => setTimeout(resolve, 3000));
+    const calibration = speech().slice(start);
+    console.log('Orca calibration', role, calibration.slice(0, 250));
+    assert.match(calibration, /reader ready/i, 'Orca did not announce the control live region');
+    await page.evaluate(() => {
+      document.querySelector('#reader-check').remove();
+      document.querySelector('button').remove();
+    });
     await page.addStyleTag({ content: css });
     await page.evaluate(value => { window.role = value; }, role);
     await page.addScriptTag({ content: script });

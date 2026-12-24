@@ -65,21 +65,26 @@ jobs:
           npm ci --no-audit --no-fund
           npm install --prefix "$RUNNER_TEMP/guest-tools" --no-audit --no-fund esbuild@0.25.12 playwright-core@1.56.1
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends orca at-spi2-core dbus-x11 xvfb xauth openbox speech-dispatcher-espeak-ng
-      - name: Check keyboard focus and live regions with Chrome and Orca
+          sudo apt-get install -y --no-install-recommends orca at-spi2-core dbus-x11 xvfb xauth openbox speech-dispatcher-espeak-ng pulseaudio pulseaudio-utils
+          node "$RUNNER_TEMP/guest-tools/node_modules/playwright-core/cli.js" install firefox
+      - name: Check keyboard focus and live regions with Firefox and Orca
         run: |
           xvfb-run -a dbus-run-session -- bash -eu <<'SHELL'
           export GTK_MODULES=gail:atk-bridge
           gsettings set org.gnome.desktop.interface toolkit-accessibility true
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=screenreader
+          pactl set-default-sink screenreader
           openbox &
           sleep 1
           /usr/bin/python3 tests/integration/orca-observer.py --replace --debug --debug-file="$RUNNER_TEMP/orca.log" &
           reader=$!
           trap 'kill "$reader" 2>/dev/null || true' EXIT
-          sleep 4
+          sleep 7
           kill -0 "$reader"
           node tests/integration/dashboard-accessibility.mjs || {
-            grep -iE 'speech output|live region|object:announcement' "$RUNNER_TEMP/orca.log" | tail -30
+            grep -iE 'speech output|live region|object:announcement|traceback' "$RUNNER_TEMP/orca.log" | tail -45
+            tail -15 "$RUNNER_TEMP/orca.log"
             exit 1
           }
           SHELL
