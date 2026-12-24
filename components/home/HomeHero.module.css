@@ -86,8 +86,10 @@
 
 @media (max-width: 960px) {
   .hero { padding: 88px 1rem 3rem; }
-  .inner { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; max-width: 680px; }
-  .stage { grid-row: 1; padding: 0.75rem; }
+  .inner { grid-template-columns: minmax(0, 1fr); gap: 0; max-width: 680px; }
+  .copy { display: contents; }
+  .stage { padding: 0.75rem; margin-bottom: 1rem; }
+  .actions, .facts { order: 1; }
   .bikeImg { height: clamp(160px, 48vw, 300px); }
   .stageBadge { top: 0.5rem; left: 0.5rem; font-size: 0.625rem; }
   .stageMeta { align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
