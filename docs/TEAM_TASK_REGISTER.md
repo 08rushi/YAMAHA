@@ -1,15 +1,30 @@
 # YAMAHA Team Task Register
 
+## Guest delivery plan
+
+**24 December 2026 · `feature/YAMAHA/Guest`**. This queue supersedes the historical Guest assignments below. The [November handoff](reports/CHANGE_REPORT_GUEST_2026-11-05.md) records the GT-01 audit and GT-02 corrections. GT-03 is in progress. The [master roadmap](reports/codex-audit/PROJECT_ROADMAP.md#december-24-integration-review) tracks separate release dependencies.
+
+| Order | Owner and scope | Acceptance check |
+|---|---|---|
+| Done in source | Guest · GT-03 form results, `e577c2d` | Five [render checks](../tests/dashboard-form-feedback.test.mjs) cover idle, saving, conflict, denial and success. Confirm announcements in a browser during the final pass. |
+| 1 · Ready | Guest · [Service Advisor appointments](../app/dashboard/staff/ServiceAdvisorView.tsx) | The [page](../app/dashboard/staff/page.tsx) can pass an empty array with a load error. Suppress counts and empty messages on failure or missing configuration. Show a read-only retry for a failed read. Distinguish a successful empty day from a search with no matches. Preserve independently loaded Garage reviews. |
+| 2 · Ready | Guest · [Sales leads and inventory](../app/dashboard/staff/SalesConsultantView.tsx) | Test a failed lead read, a failed inventory read and both failing. Keep returned records visible. The existing error flag combines both reads. Avoid claiming an empty queue or zero stock when the result is uncertain. Request separate flags from backend if needed. |
+| 3 · Ready | Guest · [Customer enquiries](../app/dashboard/user/UserDashboardView.tsx) | Test initial loading, empty results, failure, retry and stale responses. Verify a retry reads once, creates no request and announces the result. Keep focus usable after refresh. |
+| 4 · After each fix | Guest and QA · keyboard and responsive checks | Use synthetic fixtures locally. At 320, 390, 768 and 1280px, verify visible focus, skip links, tab order, reachable retry controls and no page overflow. Confirm one announcement per result with a screen reader. Record browser, role, width and pass or failure. |
+| 5 · Review | Team lead · Guest preview | Check the dashboard suites, payment and invoice retry keys, TypeScript and build with locked dependencies. Record preview SHA and outstanding hosted checks. Review each change independently before integration. |
+
+Keep each Guest change within five files or 400 changed lines. Preserve server actions, permission checks and database contracts. Hosted acceptance requires authorized sessions. Preview success alone does not close GT-03.
+
 ## Current branch assignments
 
 **Workspace** `D:/Project/YAMAHA` / **Branch** `feature/YAMAHA/chatGpt` / **Coordinator and publisher** Team Lead
 
 | Roadmap ID | Owner | Scoped work | State and next dependency |
 |---|---|---|---|
-| EX-01 | Testing | Check production project pairing and Auth callback origins without configuration changes. | Next. Offline configuration and action suite passed 103 tests. Use existing authorized sessions for runtime checks. |
-| EX-02 | Backend | Record production migration and schema metadata. | Inventory complete. Nine applied versions and ten RLS-enabled public tables. Historical SQL comparison is complete. Version mapping and rehearsal remain open. |
+| EX-01 | Testing | Check production project pairing and Auth callback origins without configuration changes. | Milestone 1E records the hosted origin and allowlist. Verify callback exchange and session continuity. |
+| EX-02 | Backend | Record production migration and schema metadata. | Milestone 1B maps 16 versions. Rehearse historical alias handling in isolation. |
 | EX-11 | Frontend | Trace public enquiry entry points, disclosures and persistence paths. | Source review and UI fixes complete. Use existing evidence for routing where possible. New lead submissions require separate approval. |
-| EX-06 | Testing | Run read-only Owner/wrong-role checks with existing authorized sessions. | Next. Record missing role or data cases without adding fixtures. |
+| EX-06 | Testing | Run read-only Owner/wrong-role checks with existing authorized sessions. | Owner session pending. Verify data boundaries as well as redirects. See Milestone 1F. |
 | EX-03 to EX-05 and EX-07 to EX-09 | Testing | Verify customer permissions, activity and appointment workflows. | Existing sessions/read paths first. Fixture accounts and production writes require separate approval. |
 | EX-10 and EX-12 | Team Lead | Record showroom booking decisions and verified public claims. | Requires owner decisions or evidence. |
 | EX-13 | Backend | Review privileged action guards and audit failure behavior. | Source review, staff-access safeguards and returned-row checks are complete. Broader audit policy still needs a decision. |
