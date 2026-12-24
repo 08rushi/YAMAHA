@@ -62,3 +62,20 @@ export default function ActionFeedback({ state, classNames }: Props) {
     </>
   );
 }
+
+/** Keep the polite region mounted across retries, separate from urgent errors. */
+export function FormFeedback({ state, classNames, pending, submitLabel }: Props & {
+  pending: boolean;
+  submitLabel: string;
+}) {
+  const model = describeActionResult(pending ? undefined : state);
+  return (
+    <>
+      <div role="status" aria-atomic="true">
+        {pending && <span className="sr-only">{submitLabel}: Saving…</span>}
+        {model.successText && <p className={classNames.success}>{model.successText}</p>}
+      </div>
+      {model.errorText && <ActionFeedback state={state} classNames={classNames} />}
+    </>
+  );
+}

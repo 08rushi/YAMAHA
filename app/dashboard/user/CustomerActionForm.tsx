@@ -1,7 +1,7 @@
 'use client';
 
 import { startTransition, useActionState, useEffect, useRef, type FormEvent, type ReactNode } from 'react';
-import ActionFeedback from '../ActionFeedback';
+import { FormFeedback } from '../ActionFeedback';
 import type { ActionResultView } from '../actionResult';
 import styles from './UserDashboard.module.css';
 
@@ -40,8 +40,13 @@ export default function CustomerActionForm({ action, submitLabel, children, clas
       <button type="submit" className={styles.primaryButton} disabled={pending}>
         {pending ? 'Saving…' : submitLabel}
       </button>
-      <div className={styles.formFeedback} role="status" aria-live="polite">
-        <ActionFeedback state={state} classNames={{ error: styles.errorText, success: styles.successText }} />
+      <div className={styles.formFeedback}>
+        <FormFeedback
+          state={state}
+          pending={pending}
+          submitLabel={submitLabel}
+          classNames={{ error: styles.errorText, success: styles.successText }}
+        />
       </div>
     </form>
   );
