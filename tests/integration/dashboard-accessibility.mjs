@@ -59,13 +59,20 @@ const results = {
   sales: ['Retry sales records', 'Unable to refresh sales records.', 'Sales records refreshed.'],
   customer: ['Try again', 'Unable to load enquiries.', 'No linked enquiries in the last 90 days'],
 };
+const evidence = [];
+const speech = () => readFileSync(process.env.RUNNER_TEMP + '/orca-speech.txt', 'utf8');
 try {
   for (const [role, [label, failed, success]] of Object.entries(results)) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     page.setDefaultTimeout(6000);
     page.on('pageerror', e => console.error(e.message));
-    await page.route('**/*', route => route.abort());
-    await page.setContent('<!doctype html><html lang="en"><title>Dashboard check</title><body><div id="root"></div></body></html>');
+    const url = 'http://127.0.0.1/' + role;
+    await page.route('**/*', route => route.request().url() === url ? route.fulfill({
+      contentType: 'text/html',
+      body: '<!doctype html><html lang="en"><title>Dashboard check</title><body><div id="root"></div></body></html>',
+    }) : route.abort());
+    await page.goto(url);
+    await page.bringToFront();
     await page.addStyleTag({ content: css });
     await page.evaluate(value => { window.role = value; }, role);
     await page.addScriptTag({ content: script });
@@ -76,13 +83,15 @@ try {
     }
     const retry = page.getByRole('button', { name: label, exact: true });
     await retry.focus();
+    await new Promise(resolve => setTimeout(resolve, 2000));
     for (const recovered of [false, true]) {
       await page.keyboard.press('Enter');
       await page.getByRole('button', { name: 'Refreshing…' }).waitFor();
       await page.keyboard.press('Enter');
       assert.equal(await page.evaluate(() => window.reads), Number(customer) + 1 + Number(recovered));
       // Allow the pending live region to be observed before delivering the result.
-      await new Promise(resolve => setTimeout(resolve, 600));
+      await new Promise(resolve => setTimeout(resolve, 1400));
+      const offset = speech().length;
       await page.evaluate(result => window.finishRead(result),
         customer ? (recovered ? [] : null) : (recovered ? null : 'Read failed'));
       const message = recovered ? success : failed;
@@ -94,10 +103,18 @@ try {
         page.getByRole('button', { name: 'Refresh', exact: true }) : page.getByRole('heading', { level: 1 });
       assert.ok(await target.evaluate(el => document.activeElement === el), role + ' lost focus');
       console.log('Focus and status passed', role, message);
-      await new Promise(resolve => setTimeout(resolve, 1800));
+      await new Promise(resolve => setTimeout(resolve, 3000));
+      const utterances = speech().slice(offset).replace(/\s+/g, ' ').trim();
+      console.log('Orca output', role, utterances.slice(0, 450));
+      const needle = message.toLowerCase().replace(/\.$/, '');
+      evidence.push({ role, message, count: utterances.toLowerCase().split(needle).length - 1 });
     }
     await page.close();
   }
 } finally {
   await browser.close();
 }
+
+assert.equal(evidence.length, 6);
+assert.deepEqual(evidence.filter(entry => entry.count !== 1), [],
+  'Each result must reach Speech Dispatcher exactly once');
