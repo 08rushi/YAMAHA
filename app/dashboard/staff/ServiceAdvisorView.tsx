@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useId, useMemo, useRef, useState, useTransition } from 'react';
+import { Fragment, useEffect, useId, useMemo, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { signOutAction } from '@/app/login/actions';
 import StaffActionForm from './StaffActionForm';
@@ -62,6 +62,23 @@ export default function ServiceAdvisorView({ profile, configured, appointments, 
   const searchInput = useRef<HTMLInputElement>(null);
   const searchId = useId();
   const appointmentsAvailable = configured && !loadError;
+  const retryButton = useRef<HTMLButtonElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const retryTab = useRef<Tab | null>(null);
+  const [retryResult, setRetryResult] = useState('');
+
+  useEffect(() => {
+    if (refreshing || retryTab.current === null) return;
+    const sameTab = retryTab.current === activeTab;
+    retryTab.current = null;
+    if (!sameTab) return;
+    setRetryResult(appointmentsAvailable ? 'Appointments refreshed.' : 'Unable to refresh appointments.');
+    // Disabling the button can move focus to the body. Respect navigation during the read.
+    if (document.activeElement === document.body) {
+      (appointmentsAvailable ? heading : retryButton).current?.focus();
+    }
+  }, [refreshing, activeTab, appointmentsAvailable]);
+
   const showSchedule = appointmentsAvailable && (activeTab === 'today' || activeTab === 'all');
   // A failed page read omits vehicles. An independently loaded empty queue is [].
   const reviewError = garageError || (!configured || !vehicles ? 'Garage review is unavailable.' : undefined);
@@ -206,7 +223,7 @@ export default function ServiceAdvisorView({ profile, configured, appointments, 
             <div className={styles.pageHeading}>
               <div>
                 <p className={styles.eyebrow}>WORKSHOP SERVICE DESK</p>
-                <h1>
+                <h1 ref={heading} tabIndex={-1}>
                   {activeTab === 'today'
                     ? "Today's Workshop Schedule"
                     : activeTab === 'all'
@@ -223,6 +240,7 @@ export default function ServiceAdvisorView({ profile, configured, appointments, 
               </div>
             </div>
 
+            <span role="status" className="sr-only">{refreshing ? 'Refreshing appointments…' : retryResult}</span>
             {!configured && (
               <div className={styles.warning} role="status">
                 <strong>Staff data services require configuration</strong>
@@ -242,12 +260,16 @@ export default function ServiceAdvisorView({ profile, configured, appointments, 
                 <button
                   type="button"
                   className={styles.secondaryButton}
+                  ref={retryButton}
                   disabled={refreshing}
-                  onClick={() => startRefresh(() => router.refresh())}
+                  onClick={() => {
+                    if (retryTab.current !== null) return;
+                    retryTab.current = activeTab;
+                    startRefresh(() => router.refresh());
+                  }}
                 >
                   {refreshing ? 'Refreshing…' : 'Retry appointments'}
                 </button>
-                <span role="status" className="sr-only">{refreshing ? 'Refreshing appointments…' : ''}</span>
               </div>
             )}
 

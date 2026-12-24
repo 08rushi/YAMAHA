@@ -4,6 +4,7 @@ on:
   push:
     branches: ['feature/YAMAHA/Guest']
     paths:
+      - "tests/integration/dashboard-accessibility.mjs"
       - '.github/workflows/guest-rehearsal.yml'
       - 'tests/integration/guest-rehearsal.sh'
       - 'tests/integration/accounting-concurrency.mjs'
@@ -47,3 +48,33 @@ jobs:
       - name: Production build without hosted database credentials
         if: always() && !cancelled() && steps.dependencies.outcome == 'success'
         run: npm run build
+
+  accessibility:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install temporary browser and screen reader tools
+        run: |
+          npm ci --no-audit --no-fund
+          npm install --prefix "$RUNNER_TEMP/guest-tools" --no-audit --no-fund esbuild@0.25.12 playwright-core@1.56.1
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends orca at-spi2-core dbus-x11 xvfb xauth speech-dispatcher-espeak-ng
+      - name: Check keyboard focus and live regions with Chrome and Orca
+        run: |
+          xvfb-run -a dbus-run-session -- bash -eu <<'SHELL'
+          export GTK_MODULES=gail:atk-bridge
+          gsettings set org.gnome.desktop.interface toolkit-accessibility true
+          orca --replace --debug-file="$RUNNER_TEMP/orca.log" &
+          reader=$!
+          trap 'kill "$reader" 2>/dev/null || true' EXIT
+          sleep 4
+          kill -0 "$reader"
+          node tests/integration/dashboard-accessibility.mjs
+          grep -iE 'SPEECH OUTPUT.*(appointments|sales records|enquiries)' "$RUNNER_TEMP/orca.log" | tail -30
+          SHELL

@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useMemo, useRef, useState, useTransition } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { signOutAction } from '@/app/login/actions';
 import StaffActionForm from './StaffActionForm';
@@ -71,6 +71,23 @@ export default function SalesConsultantView({ profile, configured, leads, invent
   const term = query.trim().toLowerCase();
   // Both reads share one error flag. Returned rows are useful, but totals are uncertain.
   const complete = configured && !loadError;
+  const retryButton = useRef<HTMLButtonElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const retryTab = useRef<Tab | null>(null);
+  const [retryResult, setRetryResult] = useState('');
+
+  useEffect(() => {
+    if (refreshing || retryTab.current === null) return;
+    const sameTab = retryTab.current === activeTab;
+    retryTab.current = null;
+    if (!sameTab) return;
+    setRetryResult(complete ? 'Sales records refreshed.' : 'Unable to refresh sales records.');
+    // Disabling the button can move focus to the body. Respect navigation during the read.
+    if (document.activeElement === document.body) {
+      (complete ? heading : retryButton).current?.focus();
+    }
+  }, [refreshing, activeTab, complete]);
+
 
   const myLeads = useMemo(
     () => leads.filter((x) => x.assigned_to === profile.id),
@@ -254,7 +271,7 @@ export default function SalesConsultantView({ profile, configured, leads, invent
             <div className={styles.pageHeading}>
               <div>
                 <p className={styles.eyebrow}>SALES CONSULTANT DESK</p>
-                <h1>
+                <h1 ref={heading} tabIndex={-1}>
                   {activeTab === 'assigned'
                     ? 'My Sales Leads'
                     : activeTab === 'unassigned'
@@ -267,6 +284,7 @@ export default function SalesConsultantView({ profile, configured, leads, invent
               </div>
             </div>
 
+            <span className="sr-only" role="status">{refreshing ? 'Refreshing sales records…' : retryResult}</span>
             {!configured && (
               <div className={styles.warning} role="status">
                 <strong>Staff data services require configuration</strong>
@@ -287,12 +305,16 @@ export default function SalesConsultantView({ profile, configured, leads, invent
                 <button
                   type="button"
                   className={styles.secondaryButton}
+                  ref={retryButton}
                   disabled={refreshing}
-                  onClick={() => startRefresh(() => router.refresh())}
+                  onClick={() => {
+                    if (retryTab.current !== null) return;
+                    retryTab.current = activeTab;
+                    startRefresh(() => router.refresh());
+                  }}
                 >
                   {refreshing ? 'Refreshing…' : 'Retry sales records'}
                 </button>
-                <span className="sr-only" role="status">{refreshing ? 'Refreshing sales records…' : ''}</span>
               </div>
             )}
 
