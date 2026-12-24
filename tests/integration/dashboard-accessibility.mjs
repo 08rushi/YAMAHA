@@ -15,7 +15,6 @@ const bundle = await build({
       import Advisor from './app/dashboard/staff/ServiceAdvisorView';
       import Sales from './app/dashboard/staff/SalesConsultantView';
       import Customer from './app/dashboard/user/UserDashboardView';
-      window.reads = 0;
       window.read = () => new Promise(resolve => {
         window.reads++;
         window.finishRead = resolve;
@@ -29,7 +28,12 @@ const bundle = await build({
         if (window.role === 'sales') return <Sales {...staff} leads={[]} inventory={[]} />;
         return <Customer profile={profile} records={[]} />;
       }
-      createRoot(document.getElementById('root')).render(<Fixture />);
+      const root = createRoot(document.getElementById('root'));
+      window.mountDashboard = role => {
+        window.role = role;
+        window.reads = 0;
+        root.render(<Fixture key={role} />);
+      };
     `,
   },
   bundle: true, write: false, outdir: 'out', jsx: 'automatic',
@@ -62,41 +66,42 @@ const results = {
 const evidence = [];
 const speech = () => readFileSync(process.env.RUNNER_TEMP + '/orca-speech.txt', 'utf8');
 try {
+  // Keep one active browser window and mount fresh React state for each role.
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  page.setDefaultTimeout(6000);
+  page.on('pageerror', e => console.error(e.message));
+  const url = 'http://127.0.0.1/check';
+  await page.route('**/*', route => route.request().url() === url ? route.fulfill({
+    contentType: 'text/html',
+    body: '<!doctype html><html lang="en"><title>Dashboard check</title><body><div id="root"></div></body></html>',
+  }) : route.abort());
+  await page.goto(url);
+  await page.bringToFront();
+  // A known live region distinguishes reader setup failures from app failures.
+  await page.evaluate(() => {
+    const control = document.createElement('button');
+    control.textContent = 'Start check';
+    const region = document.createElement('div');
+    region.id = 'reader-check';
+    region.setAttribute('aria-live', 'polite');
+    document.body.append(control, region);
+  });
+  await page.getByRole('button', { name: 'Start check' }).click();
+  await new Promise(resolve => setTimeout(resolve, 2500));
+  const start = speech().length;
+  await page.evaluate(() => { document.querySelector('#reader-check').textContent = 'Reader ready'; });
+  await new Promise(resolve => setTimeout(resolve, 3000));
+  const calibration = speech().slice(start);
+  console.log('Orca calibration', calibration.slice(0, 250));
+  assert.match(calibration, /reader ready/i, 'Orca did not announce the control live region');
+  await page.evaluate(() => {
+    document.querySelector('#reader-check').remove();
+    document.querySelector('button').remove();
+  });
+  await page.addStyleTag({ content: css });
+  await page.addScriptTag({ content: script });
   for (const [role, [label, failed, success]] of Object.entries(results)) {
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-    page.setDefaultTimeout(6000);
-    page.on('pageerror', e => console.error(e.message));
-    const url = 'http://127.0.0.1/' + role;
-    await page.route('**/*', route => route.request().url() === url ? route.fulfill({
-      contentType: 'text/html',
-      body: '<!doctype html><html lang="en"><title>Dashboard check</title><body><div id="root"></div></body></html>',
-    }) : route.abort());
-    await page.goto(url);
-    await page.bringToFront();
-    // A known live region distinguishes reader setup failures from app failures.
-    await page.evaluate(() => {
-      const control = document.createElement('button');
-      control.textContent = 'Start check';
-      const region = document.createElement('div');
-      region.id = 'reader-check';
-      region.setAttribute('aria-live', 'polite');
-      document.body.append(control, region);
-    });
-    await page.getByRole('button', { name: 'Start check' }).click();
-    await new Promise(resolve => setTimeout(resolve, 2500));
-    const start = speech().length;
-    await page.evaluate(() => { document.querySelector('#reader-check').textContent = 'Reader ready'; });
-    await new Promise(resolve => setTimeout(resolve, 3000));
-    const calibration = speech().slice(start);
-    console.log('Orca calibration', role, calibration.slice(0, 250));
-    assert.match(calibration, /reader ready/i, 'Orca did not announce the control live region');
-    await page.evaluate(() => {
-      document.querySelector('#reader-check').remove();
-      document.querySelector('button').remove();
-    });
-    await page.addStyleTag({ content: css });
-    await page.evaluate(value => { window.role = value; }, role);
-    await page.addScriptTag({ content: script });
+    await page.evaluate(value => window.mountDashboard(value), role);
     const customer = role === 'customer';
     if (customer) {
       await page.getByRole('button', { name: 'My Enquiries' }).click();
@@ -130,7 +135,6 @@ try {
       const needle = message.toLowerCase().replace(/\.$/, '');
       evidence.push({ role, message, count: utterances.toLowerCase().split(needle).length - 1 });
     }
-    await page.close();
   }
 } finally {
   await browser.close();
