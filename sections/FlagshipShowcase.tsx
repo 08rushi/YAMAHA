@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import Link from 'next/link';
 import styles from './FlagshipShowcase.module.css';
 import { SectionHeading } from '@/components/ui/SectionHeading';
@@ -21,6 +21,16 @@ export const FlagshipShowcase: React.FC<FlagshipShowcaseProps> = ({
   onSelectBike,
   onBookNow,
 }) => {
+  const [showStats, setShowStats] = useState(false);
+  const rail = useRef<HTMLDivElement>(null);
+
+  const scrollRail = (direction: number) => {
+    const list = rail.current;
+    if (!list || list.children.length < 2) return;
+    const step = list.children[1].getBoundingClientRect().left - list.children[0].getBoundingClientRect().left;
+    list.scrollBy({ left: direction * step, behavior: 'auto' });
+  };
+
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>('All');
   const [activeBikeId, setActiveBikeId] = useState<string>(BIKES[0].id);
   const [activeColorIndex, setActiveColorIndex] = useState<number>(0);
@@ -209,7 +219,16 @@ export const FlagshipShowcase: React.FC<FlagshipShowcaseProps> = ({
             </div>
 
             {/* Live Telemetry Strip */}
-            <div className={styles.telemetryStrip}>
+            <button
+              type="button"
+              className={styles.statsToggle}
+              aria-controls="machine-stats"
+              aria-expanded={showStats}
+              onClick={() => setShowStats(!showStats)}
+            >
+              Quick specs <span aria-hidden="true">{showStats ? '−' : '+'}</span>
+            </button>
+            <div id="machine-stats" className={styles.telemetryStrip} data-expanded={showStats}>
               <div className={styles.telemetryCol}>
                 <span className={styles.telemetryVal}>{activeBike.specs.displacement}</span>
                 <span className={styles.telemetryLbl}>Displacement</span>
@@ -237,13 +256,20 @@ export const FlagshipShowcase: React.FC<FlagshipShowcaseProps> = ({
           <div className={styles.modelRail}>
             <div className={styles.railHeader}>
               <span className={styles.railTitle}>Select Machine ({filteredBikes.length})</span>
+              {filteredBikes.length > 1 && (
+                <div className={styles.railControls}>
+                  <button type="button" aria-label="Scroll to previous bike" onClick={() => scrollRail(-1)}>‹</button>
+                  <button type="button" aria-label="Scroll to next bike" onClick={() => scrollRail(1)}>›</button>
+                </div>
+              )}
             </div>
-            <div className={styles.railList}>
+            <div key={activeCategory} ref={rail} className={styles.railList} data-lenis-prevent-touch="">
               {filteredBikes.map((bike) => {
                 const isSelected = bike.id === activeBike.id;
                 return (
                   <button
                     key={bike.id}
+                    aria-pressed={isSelected}
                     className={clsx(
                       styles.railCard,
                       isSelected && styles.activeRailCard

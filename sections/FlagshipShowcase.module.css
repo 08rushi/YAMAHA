@@ -477,7 +477,6 @@
   .filterBar, .railList { gap: 0.5rem; scroll-snap-type: x proximity; overscroll-behavior-x: contain; }
   .filterBar { margin-bottom: 1rem; padding-block: 0.5rem; }
   .filterPill { padding: 0.5rem 0.8rem; min-height: 40px; font-size: 0.75rem; scroll-snap-align: start; }
-  .stageGrid { gap: 1rem; }
   .pedestalStage, .modelRail { padding: 1rem; }
   .pedestalHeader { flex-direction: column; gap: 0.75rem; }
   .priceCallout { align-items: flex-start; text-align: left; }
@@ -495,6 +494,56 @@
   .telemetryStrip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
   .telemetryCol:last-child { grid-column: 1 / -1; }
   .telemetryVal { font-size: 0.95rem; }
-  .railCard { width: min(100%, 235px); gap: 0.6rem; scroll-snap-align: start; }
+  .railCard { gap: 0.6rem; }
   .railBikeName { white-space: normal; }
+}
+
+.statsToggle, .railControls { display: none; }
+
+@media (max-width: 1024px) {
+  .stageGrid { gap: 0.625rem; }
+  .pedestalStage { padding-bottom: 0.5rem; }
+  .interactionRow { padding-bottom: 0.75rem; }
+  .statsToggle, .railHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+  }
+  .statsToggle { min-height: 40px; color: #d5e2ff; font-size: 0.8125rem; font-weight: 600; }
+  .statsToggle span { font-size: 1.25rem; }
+  .telemetryStrip[data-expanded="false"] { display: none; }
+  .telemetryStrip { padding: 0.5rem 0; }
+  .modelRail { width: 100%; padding: 0.5rem 0.75rem; }
+  .railHeader { padding: 0; margin-bottom: 0.375rem; border: 0; }
+  .railTitle { font-size: 0.75rem; }
+  .railControls { display: flex; gap: 0.375rem; }
+  .railControls button {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    color: #fff;
+    background: #192339;
+    font-size: 1.375rem;
+  }
+  .railList {
+    width: 100%;
+    min-width: 0;
+    padding: 0.25rem 0 0.5rem;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: thin;
+    scrollbar-color: #526dff #192339;
+  }
+  .railCard { flex: 0 0 min(82%, 235px); scroll-snap-align: start; padding: 0.625rem; }
+  .railCard:hover { transform: none; }
+  .railImgWrapper { width: 30%; }
+  .railCard:focus-visible, .railControls button:focus-visible, .statsToggle:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: -2px;
+  }
+}
+
+@media (max-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .railList { scroll-behavior: smooth; }
 }
