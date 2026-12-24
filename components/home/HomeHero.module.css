@@ -85,12 +85,27 @@
 .thumb img { width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: contain; }
 
 @media (max-width: 960px) {
-  .inner { grid-template-columns: 1fr; gap: 2.5rem; }
-  .hero { padding-top: 112px; }
+  .hero { padding: 88px 1rem 3rem; }
+  .inner { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; max-width: 680px; }
+  .stage { grid-row: 1; padding: 0.75rem; }
+  .bikeImg { height: clamp(160px, 48vw, 300px); }
+  .stageBadge { top: 0.5rem; left: 0.5rem; font-size: 0.625rem; }
+  .stageMeta { align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
+  .bikeName { font-size: 1rem; }
+  .bikeSub, .detailsLink { font-size: 0.75rem; }
+  .thumb img { max-height: 70px; }
+  .title { font-size: clamp(1.75rem, 7.5vw, 2.5rem); margin-bottom: 0.65rem; }
+  .eyebrow { font-size: 0.7rem; margin-bottom: 0.5rem; }
+  .lead { font-size: 0.95rem; margin-bottom: 1rem; }
+  .actions { gap: 0.5rem; margin-bottom: 1.25rem; }
+  .primaryBtn, .secondaryBtn { min-height: 44px; padding: 0 1rem; font-size: 0.875rem; }
 }
 @media (max-width: 560px) {
-  .hero { padding: 100px 1rem 48px; }
   .facts { grid-template-columns: 1fr; }
-  .actions > * { flex: 1 1 100%; }
-  .stageMeta { flex-direction: column; align-items: flex-start; }
+  .thumbs { gap: 0.375rem; }
+  .thumb { padding: 0.25rem; font-size: 0.6875rem; line-height: 1.25; height: 100%; }
+  .thumb img { height: 40px; }
+  .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .actions > * { padding: 0.25rem; text-align: center; font-size: clamp(0.75rem, 3.5vw, 0.875rem); }
+  .primaryBtn svg { display: none; }
 }

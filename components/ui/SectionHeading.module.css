@@ -45,7 +45,7 @@
 }
 
 .badgeLight {
-  color: var(--color-racing-blue-hover, #1e3fff);
+  color: #a5b4ff;
   background-color: rgba(30, 63, 255, 0.12);
   border: 1px solid rgba(30, 63, 255, 0.25);
 }
@@ -75,8 +75,11 @@
 }
 
 @media (max-width: 768px) {
+  .wrapper { margin-bottom: 1.5rem; }
+  .badge { font-size: 0.6875rem; letter-spacing: 0.1em; }
   .title {
-    font-size: 2rem;
+    font-size: clamp(1.5rem, 6.5vw, 2rem);
+    overflow-wrap: anywhere;
   }
   .subtitle {
     font-size: 0.95rem;

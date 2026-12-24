@@ -1,7 +1,6 @@
 .section {
   padding: 6rem 2rem;
-  background-color: var(--color-light-gray);
-  id: dealers;
+  background-color: #080b12;
 }
 
 .container {
@@ -238,3 +237,11 @@
   margin-top: 2px;
 }
 
+@media (max-width: 640px) {
+  .section { padding: 3rem 1rem; }
+  .grid { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 0.75rem; }
+  .showroomCard, .noticeBox, .mapOverlayCard { padding: 1rem; overflow-wrap: anywhere; }
+  .infoItem { gap: 0.625rem; }
+  .mapCol { min-height: 320px; }
+  .mapOverlayCard { inset: auto 0.5rem 0.5rem; flex-direction: column; align-items: flex-start; gap: 0.75rem; }
+}

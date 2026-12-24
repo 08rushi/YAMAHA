@@ -263,14 +263,35 @@
   width: 100%;
 }
 
-@media (max-width: 900px) {
-  .section {
-    padding: 4.5rem 0;
+@media (max-width: 960px) {
+  .section { padding: 3rem 0; }
+  .container { padding: 0 clamp(0.625rem, 3vw, 1.5rem); }
+  .controlsBar { gap: 0.75rem; margin-bottom: 1rem; }
+  .table, .table thead, .table tbody { display: block; }
+  .table tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .stickyHeader { position: static; }
+  .specHeaderCorner { display: none; }
+  .specNameCell {
+    grid-column: 1 / -1;
+    padding: 0.5rem;
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff;
+    text-align: center;
   }
-  .bikeHeaderCell, .specValueCell {
-    min-width: 220px;
+  .bikeHeaderCell, .specValueCell, .ctaRowCell {
+    width: auto;
+    min-width: 0;
+    padding: 0.75rem 0.25rem;
+    font-size: clamp(0.75rem, 3vw, 0.9rem);
+    line-height: 1.4;
+    overflow-wrap: anywhere;
   }
-  .specHeaderCorner, .specNameCell {
-    min-width: 160px;
-  }
+  .bikeHeaderCell { display: flex; flex-direction: column; }
+  .modelSelect { padding: 0.25rem; font-size: 0.75rem; min-height: 40px; margin-bottom: 0.5rem; }
+  .bikeImgContainer { height: clamp(60px, 18vw, 130px); margin-bottom: 0.5rem; }
+  .headerBikeImg { max-height: 100%; }
+  .headerBikeName { font-size: 1em; }
+  .headerPrice { margin-top: auto; font-size: 1em; }
+  .headerPriceNote { font-size: 0.6875rem; }
+  .ctaRowCell .viewDetailsBtn { padding: 0.375rem 0.125rem; min-height: 44px; white-space: normal; font-size: 0.75rem !important; }
 }

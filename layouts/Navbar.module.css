@@ -161,6 +161,9 @@
 }
 
 @media (max-width: 640px) {
+  .rightGroup { gap: 0.375rem; }
+  .logoLink { min-width: 0; max-width: 43%; }
+  .logoLink svg, .logoLink img { max-width: 100%; height: auto; }
   .desktopOnlyIcon {
     display: none !important;
   }

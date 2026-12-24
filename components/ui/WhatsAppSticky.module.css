@@ -157,3 +157,9 @@
   color: #f59e0b;
 }
 
+@media (max-width: 640px) {
+  .container { right: 0.75rem; bottom: calc(0.75rem + env(safe-area-inset-bottom)); }
+  .triggerBtn { width: 44px; height: 44px; }
+  .triggerBtn svg { width: 24px; height: 24px; }
+  .popover { width: min(320px, 100vw - 1.5rem); max-height: calc(100dvh - 6rem - env(safe-area-inset-bottom)); overflow-y: auto; }
+}

@@ -57,7 +57,7 @@
 /* Stage & Rail Grid */
 .stageGrid {
   display: grid;
-  grid-template-columns: 1fr 340px;
+  grid-template-columns: minmax(0, 1fr) 340px;
   gap: 2rem;
   align-items: start;
 }
@@ -98,7 +98,7 @@
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.14em;
-  color: var(--color-racing-blue-hover, #1e3fff);
+  color: #a5b4ff;
   background: rgba(30, 63, 255, 0.12);
   padding: 4px 12px;
   border-radius: var(--radius-full);
@@ -292,7 +292,7 @@
 /* Telemetry Strip */
 .telemetryStrip {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 1rem;
   padding-top: 1.5rem;
   align-items: center;
@@ -305,12 +305,6 @@
   text-align: center;
 }
 
-.telemetryDivider {
-  width: 1px;
-  height: 30px;
-  background: rgba(255, 255, 255, 0.1);
-  justify-self: center;
-}
 
 .telemetryVal {
   font-family: var(--font-heading);
@@ -429,7 +423,7 @@
   font-size: 0.65rem;
   font-weight: 700;
   text-transform: uppercase;
-  color: var(--color-racing-blue-hover, #1e3fff);
+  color: #a5b4ff;
   letter-spacing: 0.08em;
 }
 
@@ -452,7 +446,7 @@
 
 @media (max-width: 1024px) {
   .stageGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .modelRail {
     max-height: none;
@@ -470,40 +464,37 @@
     grid-template-columns: repeat(3, 1fr);
     gap: 1.2rem;
   }
-  .telemetryDivider {
-    display: none;
-  }
 }
 
-@media (max-width: 640px) {
-  .section {
-    padding: 4.5rem 1.25rem 3.5rem 1.25rem;
-  }
-  .pedestalStage {
-    padding: 1.75rem 1.25rem;
-  }
-  .pedestalHeader {
-    flex-direction: column;
-    gap: 1rem;
-  }
-  .priceCallout {
-    align-items: flex-start;
-    text-align: left;
-  }
-  .bikeName {
-    font-size: 2rem;
-  }
-  .vehicleStage {
-    height: 240px;
-    margin: 1rem 0;
-  }
-  .interactionRow {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1.2rem;
-  }
-  .telemetryStrip {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 1rem;
-  }
+.modelRail, .pedestalStage { min-width: 0; }
+.telemetryCol, .pedestalHeader { overflow-wrap: anywhere; }
+.badgeRow, .colorSelector, .colorPills { flex-wrap: wrap; }
+.filterPill { flex: none; }
+.actionGroup .compareBtn { color: #fff; }
+
+@media (max-width: 760px) {
+  .section { padding: 3rem 1rem; }
+  .filterBar, .railList { gap: 0.5rem; scroll-snap-type: x proximity; overscroll-behavior-x: contain; }
+  .filterBar { margin-bottom: 1rem; padding-block: 0.5rem; }
+  .filterPill { padding: 0.5rem 0.8rem; min-height: 40px; font-size: 0.75rem; scroll-snap-align: start; }
+  .stageGrid { gap: 1rem; }
+  .pedestalStage, .modelRail { padding: 1rem; }
+  .pedestalHeader { flex-direction: column; gap: 0.75rem; }
+  .priceCallout { align-items: flex-start; text-align: left; }
+  .priceVal { font-size: 1.5rem; }
+  .bikeName { font-size: clamp(1.5rem, 6vw, 2rem); }
+  .vehicleStage { height: clamp(165px, 54vw, 300px); margin: 0.5rem 0; }
+  .vehicleRender { width: 100%; height: 100%; max-width: 100%; }
+  .interactionRow { gap: 1rem; padding: 1rem 0; }
+  .colorSelector { gap: 0.75rem; }
+  .colorPills { gap: 0.875rem; }
+  .colorDot { width: 32px; height: 32px; }
+  .actionGroup { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+  .actionGroup > button { grid-column: 1 / -1; }
+  .actionGroup button { width: 100%; min-height: 44px; padding: 0.5rem 0.25rem; font-size: 0.8rem; white-space: normal; }
+  .telemetryStrip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  .telemetryCol:last-child { grid-column: 1 / -1; }
+  .telemetryVal { font-size: 0.95rem; }
+  .railCard { width: min(100%, 235px); gap: 0.6rem; scroll-snap-align: start; }
+  .railBikeName { white-space: normal; }
 }

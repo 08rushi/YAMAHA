@@ -84,6 +84,7 @@ export const FlagshipShowcase: React.FC<FlagshipShowcaseProps> = ({
           ].map((cat) => (
             <button
               key={cat.id}
+              aria-pressed={activeCategory === cat.id}
               className={clsx(
                 styles.filterPill,
                 activeCategory === cat.id && styles.activeFilterPill
@@ -144,6 +145,12 @@ export const FlagshipShowcase: React.FC<FlagshipShowcaseProps> = ({
                 <motion.img
                   key={`${activeBike.id}-${activeColorIndex}`}
                   src={currentColor.image}
+                  onError={(event) => {
+                    if (event.currentTarget.src !== activeBike.featuredImage) {
+                      event.currentTarget.src = activeBike.featuredImage;
+                      event.currentTarget.alt = activeBike.name;
+                    }
+                  }}
                   alt={`${activeBike.name} - ${currentColor.name}`}
                   className={styles.vehicleRender}
                   initial={{ opacity: 0.6, scale: 0.98 }}
@@ -168,6 +175,7 @@ export const FlagshipShowcase: React.FC<FlagshipShowcaseProps> = ({
                         activeColorIndex === idx && styles.activeColorDot
                       )}
                       data-color={c.hex}
+                      aria-pressed={activeColorIndex === idx}
                       onClick={() => setActiveColorIndex(idx)}
                       title={c.name}
                       aria-label={`Select color ${c.name}`}
@@ -206,22 +214,18 @@ export const FlagshipShowcase: React.FC<FlagshipShowcaseProps> = ({
                 <span className={styles.telemetryVal}>{activeBike.specs.displacement}</span>
                 <span className={styles.telemetryLbl}>Displacement</span>
               </div>
-              <div className={styles.telemetryDivider} />
               <div className={styles.telemetryCol}>
                 <span className={styles.telemetryVal}>{activeBike.power}</span>
                 <span className={styles.telemetryLbl}>Peak Power</span>
               </div>
-              <div className={styles.telemetryDivider} />
               <div className={styles.telemetryCol}>
                 <span className={styles.telemetryVal}>{activeBike.torque}</span>
                 <span className={styles.telemetryLbl}>Max Torque</span>
               </div>
-              <div className={styles.telemetryDivider} />
               <div className={styles.telemetryCol}>
                 <span className={styles.telemetryVal}>{activeBike.topSpeed}</span>
                 <span className={styles.telemetryLbl}>Top Speed</span>
               </div>
-              <div className={styles.telemetryDivider} />
               <div className={styles.telemetryCol}>
                 <span className={styles.telemetryVal}>{activeBike.mileage}</span>
                 <span className={styles.telemetryLbl}>Mileage (Approx)</span>

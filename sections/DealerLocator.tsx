@@ -12,6 +12,7 @@ export const DealerLocator: React.FC = () => {
     <section id="dealers" className={styles.section}>
       <div className={styles.container}>
         <SectionHeading
+          light
           badge="Showroom Facility"
           title="Visit Our Yamaha Showroom & Service Facility"
           subtitle="Experience the motorcycle lineup, explore financing options, and access Yamaha maintenance servicing."

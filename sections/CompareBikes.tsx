@@ -89,7 +89,7 @@ export const CompareBikes: React.FC = () => {
                     >
                       {BIKES.map((bikeOption) => (
                         <option key={bikeOption.id} value={bikeOption.id}>
-                          {bikeOption.name}
+                          {bikeOption.name.replace(/^Yamaha /, '')}
                         </option>
                       ))}
                     </select>
@@ -115,7 +115,7 @@ export const CompareBikes: React.FC = () => {
                     key={row.key}
                     className={highlightDiff && isDifferent ? styles.diffRow : undefined}
                   >
-                    <td className={styles.specNameCell}>{row.label}</td>
+                    <th scope="row" className={styles.specNameCell}>{row.label}</th>
                     {compareBikes.map((b, colIdx) => {
                       const val = (b as any)[row.key];
                       return (
@@ -133,7 +133,7 @@ export const CompareBikes: React.FC = () => {
 
               {/* Bottom Action Row */}
               <tr>
-                <td className={styles.specNameCell}>Action</td>
+                <th scope="row" className={styles.specNameCell}>Action</th>
                 {compareBikes.map((b, colIdx) => (
                   <td key={colIdx} className={styles.ctaRowCell}>
                     <Link href={`/bike/${b.id}`}>
