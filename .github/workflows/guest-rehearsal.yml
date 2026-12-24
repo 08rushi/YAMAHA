@@ -1,0 +1,49 @@
+name: Guest billing and dashboard checks
+
+on:
+  push:
+    branches: ['feature/YAMAHA/Guest']
+    paths:
+      - '.github/workflows/guest-rehearsal.yml'
+      - 'tests/integration/guest-rehearsal.sh'
+      - 'tests/integration/accounting-concurrency.mjs'
+      - 'tests/integration/customer-journey.mjs'
+      - 'tests/integration/customer-invoices.sql'
+      - 'tests/integration/payment-request-idempotency.sql'
+
+permissions:
+  contents: read
+
+jobs:
+  rehearsal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install locked application dependencies
+        id: dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Dashboard, access and retry tests
+        run: |
+          node --test tests/dashboard-*.test.mjs tests/role-authorization.test.mjs \
+            tests/server-action-authorization.test.mjs tests/payment-form-retry.test.mjs \
+            tests/invoice-amounts.test.mjs tests/customer-enquiry-states.test.mjs \
+            tests/service-advisor-states.test.mjs tests/sales-consultant-states.test.mjs
+      - name: Disposable PostgreSQL billing and customer isolation
+        if: always() && !cancelled() && steps.dependencies.outcome == 'success'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/guest-tools" --ignore-scripts --no-audit --no-fund postgres@3.4.7
+          bash tests/integration/guest-rehearsal.sh
+      - name: TypeScript
+        if: always() && !cancelled() && steps.dependencies.outcome == 'success'
+        run: ./node_modules/.bin/tsc --noEmit --incremental false
+      - name: Production build without hosted database credentials
+        if: always() && !cancelled() && steps.dependencies.outcome == 'success'
+        run: npm run build
