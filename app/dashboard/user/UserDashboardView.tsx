@@ -243,17 +243,29 @@ export default function UserDashboardView({
 }: Props) {
   const router = useRouter();
   const [isRefreshing, startRefreshTransition] = useTransition();
-  const [activeTab, setActiveTab] = useState<Tab>('overview');
+  const [activeTab, selectTab] = useState<Tab>('overview');
   const [enquiries, setEnquiries] = useState<EnquiryReceipt[] | null>();
-  const enquiryRead = useRef(0);
+  const enquiryRead = useRef<symbol | null>(null);
+  const loadingEnquiries = activeTab === 'enquiries' && enquiries === undefined;
+
+  function setActiveTab(tab: Tab) {
+    // Leaving the panel invalidates any pending response, even if the customer returns.
+    enquiryRead.current = null;
+    selectTab(tab);
+  }
 
   async function showEnquiries() {
-    const request = ++enquiryRead.current;
-    setActiveTab('enquiries');
+    if (enquiryRead.current !== null) return;
+    const request = Symbol();
+    enquiryRead.current = request;
+    selectTab('enquiries');
     setEnquiries(undefined);
     const result = await readCustomerEnquiries().catch(() => null);
-    if (request === enquiryRead.current) setEnquiries(result);
+    if (request !== enquiryRead.current) return;
+    enquiryRead.current = null;
+    setEnquiries(result);
   }
+
   const [editingProfile, setEditingProfile] = useState(false);
   const [showBookingForm, setShowBookingForm] = useState(false);
   const [bookingVehicle, setBookingVehicle] = useState<GarageVehicle | null>(null);
@@ -422,6 +434,7 @@ export default function UserDashboardView({
             type="button"
             className={activeTab === 'enquiries' ? styles.activeTab : styles.tab}
             onClick={showEnquiries}
+            aria-disabled={loadingEnquiries}
             aria-current={activeTab === 'enquiries' ? 'page' : undefined}
           >
             My Enquiries
@@ -437,21 +450,30 @@ export default function UserDashboardView({
         </nav>
 
         {activeTab === 'enquiries' && (
-          <section className={styles.panel} id="customer-main-content">
+          <section className={styles.panel} id="customer-main-content" tabIndex={-1}>
             <div className={styles.panelHeader}>
               <div>
                 <h2>My Enquiries</h2>
                 <p>Website requests made while signed in during the last 90 days. Signing in later does not link earlier guest requests.</p>
                 <p>A test ride or service request still needs a separate booking confirmation.</p>
               </div>
-              <button type="button" className={styles.secondaryButton} onClick={showEnquiries} disabled={enquiries === undefined}>
-                {enquiries === null ? 'Try again' : 'Refresh'}
+              <button
+                type="button"
+                className={styles.secondaryButton}
+                onClick={showEnquiries}
+                aria-disabled={loadingEnquiries}
+              >
+                {loadingEnquiries ? 'Refreshing…' : enquiries === null ? 'Try again' : 'Refresh'}
               </button>
             </div>
-            {enquiries === undefined ? <p role="status">Loading enquiries…</p>
-              : enquiries === null ? <p role="alert" className={styles.errorText}>Unable to load enquiries. Retry here without submitting another request.</p>
-              : enquiries.length === 0 ? <div className={styles.emptyState}><h3>No linked enquiries in the last 90 days</h3></div>
-              : <div className={styles.cardList}>
+            <div role="status" aria-atomic="true">
+              {enquiries === undefined ? <p>Loading enquiries…</p>
+                : enquiries === null ? <p className={styles.errorText}>Unable to load enquiries. Retry here without submitting another request.</p>
+                : enquiries.length === 0 ? <div className={styles.emptyState}><h3>No linked enquiries in the last 90 days</h3></div>
+                : <p className={styles.mutedSmall}>{enquiries.length} {enquiries.length === 1 ? 'enquiry' : 'enquiries'} loaded</p>}
+            </div>
+            {enquiries && enquiries.length > 0 && (
+              <div className={styles.cardList}>
                 {enquiries.map((item, index) => (
                   <article key={index} className={styles.recordCard}>
                     <div>
@@ -466,7 +488,8 @@ export default function UserDashboardView({
                     </div>
                   </article>
                 ))}
-              </div>}
+              </div>
+            )}
           </section>
         )}
 

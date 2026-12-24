@@ -375,11 +375,12 @@
   cursor: pointer;
 }
 
-.secondaryButton:hover:not(:disabled) {
+.secondaryButton:hover:not(:disabled):not([aria-disabled="true"]) {
   background: #1e293b;
 }
 
-.secondaryButton:disabled {
+.secondaryButton:disabled,
+.secondaryButton[aria-disabled="true"] {
   opacity: 0.6;
   cursor: not-allowed;
 }
