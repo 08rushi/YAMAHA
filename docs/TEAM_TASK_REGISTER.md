@@ -8,10 +8,25 @@
 |---|---|---|
 | Done in source | Guest · GT-03 form results, `e577c2d` | Five [render checks](../tests/dashboard-form-feedback.test.mjs) cover idle, saving, conflict, denial and success. Confirm announcements in a browser during the final pass. |
 | 1 · Done in source | Guest · [Service Advisor appointments](../app/dashboard/staff/ServiceAdvisorView.tsx) | [Seven render tests](../tests/service-advisor-states.test.mjs) cover failure, read-only retry, missing configuration, empty schedules, search and Garage independence. Verify focus, refresh and mobile layout in an authorized browser session. |
-| 2 · Next | Guest · [Sales leads and inventory](../app/dashboard/staff/SalesConsultantView.tsx) | Test a failed lead read, a failed inventory read and both failing. Keep returned records visible. The existing error flag combines both reads. Avoid claiming an empty queue or zero stock when the result is uncertain. Request separate flags from backend if needed. |
-| 3 · Ready | Guest · [Customer enquiries](../app/dashboard/user/UserDashboardView.tsx) | Test initial loading, empty results, failure, retry and stale responses. Verify a retry reads once, creates no request and announces the result. Keep focus usable after refresh. |
-| 4 · After each fix | Guest and QA · keyboard and responsive checks | Use synthetic fixtures locally. At 320, 390, 768 and 1280px, verify visible focus, skip links, tab order, reachable retry controls and no page overflow. Confirm one announcement per result with a screen reader. Record browser, role, width and pass or failure. |
-| 5 · Review | Team lead · Guest preview | Check the dashboard suites, payment and invoice retry keys, TypeScript and build with locked dependencies. Record preview SHA and outstanding hosted checks. Review each change independently before integration. |
+| 2 · Done in source | Guest · [Sales leads and inventory](../app/dashboard/staff/SalesConsultantView.tsx), `43d0e6a` | [Seven render tests](../tests/sales-consultant-states.test.mjs) cover partial reads, failure, retry and search. The combined error flag still prevents independent totals. |
+| 3 · Done in source | Guest · [Customer enquiries](../app/dashboard/user/UserDashboardView.tsx), `d5e12db` | [Six tests](../tests/customer-enquiry-states.test.mjs) cover loading, duplicate activation, retry, stale responses and empty results. Verify focus after a real refresh. |
+| 4 · Local pass | Guest and QA · [keyboard and responsive checks](reports/GT-03-guest-dashboard-qa.md), `953bdfe` | Static fixtures passed at 320, 390, 768 and 1280 px. Repeat with authenticated sessions and a screen reader. |
+| 5 · Partial | Guest preview review | The [Vercel build](https://vercel.com/08rushis-projects/yamaha/FGX467ruX1udanuZDdcJpbt5VEJX) succeeded for [953bdfe](https://github.com/08rushi/YAMAHA/commit/953bdfe604f63ea54f511f13613c339113fdc06f). See the local review below. |
+| 6 · Next | QA and team lead · integration checks | Run the locked build and type check in a complete checkout, then run the isolated database checks below. Verify retry focus, one announcement per result and record isolation using authorized test accounts. Record environment, SHA and results before integration. |
+
+### GT-03 integration review · 24 December 2026
+
+The [Guest changes since ChatGPT](https://github.com/08rushi/YAMAHA/compare/69afc00...953bdfe) affect dashboard presentation, tests and documentation. The server actions, authorization and migrations are unchanged. This review does not approve a production release.
+
+**Local evidence.** All 63 targeted checks passed, comprising 57 dashboard checks, two invoice amount tests and four billing retry tests. Run from the repository root with Node 24.
+
+```sh
+node --test tests/dashboard-*.test.mjs tests/sales-consultant-states.test.mjs tests/service-advisor-states.test.mjs tests/customer-enquiry-states.test.mjs tests/invoice-amounts.test.mjs tests/payment-form-retry.test.mjs
+```
+
+The [billing tests](../tests/payment-form-retry.test.mjs) exercise the mounted staff form and [accounting actions](../app/dashboard/staff/operational-actions.ts) with simulated React hooks, authorization and database responses. Missing keys stop before the database call. Unconfirmed saves and changed-detail conflicts keep the key. Only a confirmed save resets the form and permits a new key. Reloading or remounting the form loses the key. Check the invoice register or recorded payments before resubmitting after a reload.
+
+**Open verification.** This sparse checkout used the TypeScript fallback. Next.js, React declarations and some application imports were missing, so a local locked build and type check could not be completed. PostgreSQL was unavailable. In a disposable database with synthetic accounts, run the [payment replay](../tests/integration/payment-request-idempotency.sql), [invoice issuance and visibility](../tests/integration/customer-invoices.sql) and [concurrency](../tests/integration/accounting-concurrency.mjs) checks. Confirm identical retries return the same record, changed details are rejected and concurrent payments cannot exceed the balance. Keep these checks away from production.
 
 Keep each Guest change within five files or 400 changed lines. Preserve server actions, permission checks and database contracts. Hosted acceptance requires authorized sessions. Preview success alone does not close GT-03.
 
