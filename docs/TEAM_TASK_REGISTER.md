@@ -20,6 +20,14 @@ ChatGPT fast-forwarded to Guest at `082d834`. The Guest preview redirected signe
 
 **EX-04, EX-05 and EX-09** now have a [disposable booking check](../tests/integration/customer-booking-checks.sql). The runner creates a separate loopback database from the migrated template. Two synthetic customers exercise signup role assignment, contact edits, inactive history denial, linked request ownership and the failure of the second insert. The final check looks for remaining appointments, job cards, notifications and test objects. Do not run the fixture scripts against a hosted database.
 
+### EX-15 appointment concurrency · 26 December 2026
+
+The [disposable PostgreSQL run](https://github.com/08rushi/YAMAHA/actions/runs/51862568563) reproduced duplicate intake before the separate edit test failed its timestamp comparison. In both manual and saved-vehicle booking, two overlapping submissions by the same customer produced two requested appointments. A third identical submission produced a third appointment. Each had a separate history record, workshop job and requested notice. The Garage row lock serialized the writes without deduplicating them. Two different customers submitting for the same slot received separate records.
+
+The [concurrency check](../tests/integration/appointment-concurrency.mjs) reports duplicate intake as a warning. Passing the integrity checks does not establish retry protection or available capacity. The edit race uses the database predicates from the staff action, with the version bound as text to preserve microseconds.
+
+**Next backend decision.** Review a per-customer request key for both booking paths. Identical retries should return the original receipt. Reject changed details for a reused key, and verify one history entry, workshop job and notice under concurrency. Keep distinct intentional requests separate. Slot limits and which statuses consume capacity still require DEC-01. No production rules changed.
+
 ### GT-03 integration review · 24 December 2026
 
 The [Guest changes since ChatGPT](https://github.com/08rushi/YAMAHA/compare/69afc00...953bdfe) affect dashboard presentation, tests and documentation. The server actions, authorization and migrations are unchanged. This review does not approve a production release.

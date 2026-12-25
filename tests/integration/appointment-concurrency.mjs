@@ -97,10 +97,14 @@ export async function verifyAppointmentConcurrency(sql) {
   // Mirror the status + updated_at predicate in the staff action. Keep microseconds.
   for (const [id, status] of [[first.appointment_id, 'requested'], [second.appointment_id, 'confirmed']]) {
     const [{ version }] = await sql`select updated_at::text as version from service_appointments where id=${id}`;
+    // Bind as text so Postgres.js cannot round-trip the version through a millisecond JS Date.
+    const [{ matches }] = await sql`select updated_at = ${version}::text::timestamptz as matches
+      from service_appointments where id=${id}`;
+    assert.equal(matches, true, 'Loaded version must match before racing the two writes');
     const edit = (next, notes) => async tx => {
       await tx`set local role service_role`;
       const changed = await tx`update service_appointments set status=${next}, notes=${notes}, updated_at=clock_timestamp()
-        where id=${id} and status='requested' and updated_at=${version} returning id`;
+        where id=${id} and status='requested' and updated_at=${version}::text::timestamptz returning id`;
       return changed.length;
     };
     const race = await overlap(sql, edit(status, 'First edit'), edit('cancelled', 'Stale edit'));
