@@ -25,7 +25,7 @@ const bundle = await build({
         const profile = { id: 'fixture', email: 'fixture@example.invalid' };
         const staff = { profile, configured: true, loadError: failure };
         if (window.role === 'advisor') return <Advisor {...staff} appointments={[]} vehicles={[]} />;
-        if (window.role === 'sales') return <Sales {...staff} leads={[]} inventory={[]} />;
+        if (window.role === 'sales') return <Sales profile={profile} configured leads={failure ? null : []} inventory={failure ? null : []} />;
         return <Customer profile={profile} records={[]} />;
       }
       const root = createRoot(document.getElementById('root'));

@@ -64,13 +64,21 @@ export default async function StaffDashboardPage() {
     if (!configured) return <SalesConsultantView profile={profile} configured={false} leads={[]} inventory={[]} />;
     try {
       const { admin } = await requireStaffAdminClient(['sales_consultant']);
-      const [leadsRes, inventoryRes] = await Promise.all([
+      const [leads, inventory] = await Promise.allSettled([
         admin.from('sales_leads').select('id,customer_name,email,phone,interest,source,status,notes,assigned_to,created_at').or(`assigned_to.eq.${profile.id},assigned_to.is.null`).order('created_at', { ascending: false }).limit(500),
         admin.from('vehicle_inventory').select('id,model,variant,color,stock_code,quantity,indicative_price,status,updated_at').order('model').limit(500),
       ]);
-      return <SalesConsultantView profile={profile} configured={true} leads={leadsRes.data ?? []} inventory={inventoryRes.data ?? []} loadError={leadsRes.error || inventoryRes.error ? 'Some sales records could not be loaded from the database.' : undefined} />;
+      // Only a successful read can confirm an empty list.
+      return (
+        <SalesConsultantView
+          profile={profile}
+          configured
+          leads={leads.status === 'fulfilled' && !leads.value.error ? leads.value.data ?? null : null}
+          inventory={inventory.status === 'fulfilled' && !inventory.value.error ? inventory.value.data ?? null : null}
+        />
+      );
     } catch {
-      return <SalesConsultantView profile={profile} configured={true} leads={[]} inventory={[]} loadError="Unable to connect to the CRM data service. Verify server environment configuration." />;
+      return <SalesConsultantView profile={profile} configured leads={null} inventory={null} />;
     }
   }
 
@@ -78,11 +86,28 @@ export default async function StaffDashboardPage() {
     if (!configured) return <ServiceAdvisorView profile={profile} configured={false} appointments={[]} />;
     try {
       const { admin } = await requireStaffAdminClient(['service_advisor']);
-      const [appointmentsRes, garage] = await Promise.all([
-        admin.from('service_appointments').select('id,customer_name,phone,model,service_date,service_slot,status,notes,created_at,updated_at').order('service_date', { ascending: true }).limit(500),
-        advisorGarage(),
-      ]);
-      return <ServiceAdvisorView profile={profile} configured={true} {...garage} appointments={appointmentsRes.data ?? []} loadError={appointmentsRes.error ? 'Service appointments could not be loaded from the database.' : undefined} />;
+      // Keep a failed schedule read independent of the cookie-authorized review queue.
+      async function readAppointments() {
+        try {
+          const { data, error } = await admin.from('service_appointments')
+            .select('id,customer_name,phone,model,service_date,service_slot,status,notes,created_at,updated_at')
+            .order('service_date', { ascending: true }).limit(500);
+          return !error && Array.isArray(data) ? data : null;
+        } catch {
+          return null;
+        }
+      }
+
+      const [appointments, garage] = await Promise.all([readAppointments(), advisorGarage()]);
+      return (
+        <ServiceAdvisorView
+          profile={profile}
+          configured
+          {...garage}
+          appointments={appointments ?? []}
+          loadError={appointments === null ? 'Service appointments could not be loaded. Please try again.' : undefined}
+        />
+      );
     } catch {
       return <ServiceAdvisorView profile={profile} configured={true} appointments={[]} loadError="Unable to connect to the workshop data service. Verify server environment configuration." />;
     }

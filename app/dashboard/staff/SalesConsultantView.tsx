@@ -40,9 +40,8 @@ interface Props {
     role: string;
   };
   configured: boolean;
-  leads: Lead[];
-  inventory: InventoryItem[];
-  loadError?: string;
+  leads: Lead[] | null;
+  inventory: InventoryItem[] | null;
 }
 
 type Tab = 'assigned' | 'unassigned' | 'inventory';
@@ -59,7 +58,7 @@ const fmtDate = (v: string) => {
     : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 };
 
-export default function SalesConsultantView({ profile, configured, leads, inventory, loadError }: Props) {
+export default function SalesConsultantView({ profile, configured, leads: leadRows, inventory: inventoryRows }: Props) {
   const [activeTab, setActiveTab] = useState<Tab>('assigned');
   const [query, setQuery] = useState('');
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>(null);
@@ -69,8 +68,11 @@ export default function SalesConsultantView({ profile, configured, leads, invent
   const router = useRouter();
   const [refreshing, startRefresh] = useTransition();
   const term = query.trim().toLowerCase();
-  // Both reads share one error flag. Returned rows are useful, but totals are uncertain.
-  const complete = configured && !loadError;
+  const leadsReady = configured && leadRows !== null;
+  const stockReady = configured && inventoryRows !== null;
+  const complete = leadsReady && stockReady;
+  const leads = useMemo(() => leadRows ?? [], [leadRows]);
+  const inventory = useMemo(() => inventoryRows ?? [], [inventoryRows]);
   const retryButton = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const retryTab = useRef<Tab | null>(null);
@@ -135,7 +137,7 @@ export default function SalesConsultantView({ profile, configured, leads, invent
   const selectedLead = myLeads.find((x) => x.id === selectedLeadId) ?? null;
 
   const rows = activeTab === 'assigned' ? myLeads : activeTab === 'unassigned' ? unassignedLeads : inventory;
-  const canShowTab = configured && (complete || rows.length > 0);
+  const canShowTab = activeTab === 'inventory' ? stockReady : leadsReady;
   function emptyState(icon: string, title: string, hint: string) {
     if (!rows.length) {
       return (
@@ -197,7 +199,7 @@ export default function SalesConsultantView({ profile, configured, leads, invent
               <span className={styles.navGlyph} aria-hidden="true">
                 ◎
               </span>
-              My Assigned Leads{complete && ` (${myLeads.length})`}
+              My Assigned Leads{leadsReady && ` (${myLeads.length})`}
             </button>
 
             <button
@@ -212,7 +214,7 @@ export default function SalesConsultantView({ profile, configured, leads, invent
               <span className={styles.navGlyph} aria-hidden="true">
                 ◇
               </span>
-              Unassigned Pool{complete && ` (${unassignedLeads.length})`}
+              Unassigned Pool{leadsReady && ` (${unassignedLeads.length})`}
             </button>
 
             <button
@@ -295,12 +297,13 @@ export default function SalesConsultantView({ profile, configured, leads, invent
               </div>
             )}
 
-            {configured && loadError && (
+            {configured && !complete && (
               <div className={styles.warning}>
                 <div role="alert">
-                  <strong>{leads.length || inventory.length ? 'Some sales records are unavailable' : 'Sales records unavailable'}</strong>
-                  <p>{loadError}</p>
-                  {!canShowTab && <p>{activeTab === 'inventory' ? 'Stock levels' : 'Leads in this view'} could not be confirmed.</p>}
+                  <strong>{leadsReady ? 'Inventory unavailable' : stockReady ? 'Sales leads unavailable' : 'Sales records unavailable'}</strong>
+                  <p>{leadsReady ? 'Stock levels could not be confirmed.' : stockReady
+                    ? 'Leads in this view could not be confirmed.'
+                    : 'Unable to load leads and inventory. Please try again.'}</p>
                 </div>
                 <button
                   type="button"
@@ -326,41 +329,42 @@ export default function SalesConsultantView({ profile, configured, leads, invent
             </div>
 
             {/* Metrics */}
-            {complete && <div className={styles.metricsGrid}>
-              <article className={styles.metricCard}>
-                <div className={styles.metricTop}>
-                  <span>Active Leads</span>
-                  <span className={styles.metricGlyph} aria-hidden="true">
-                    ◎
-                  </span>
-                </div>
-                <strong className={styles.metricValue}>{activeLeadsCount}</strong>
-                <small>Requires contact / qualification</small>
-              </article>
+            {(leadsReady || stockReady) && <div className={styles.metricsGrid}>
+              {leadsReady && <>
+                <article className={styles.metricCard}>
+                  <div className={styles.metricTop}>
+                    <span>Active Leads</span>
+                    <span className={styles.metricGlyph} aria-hidden="true">
+                      ◎
+                    </span>
+                  </div>
+                  <strong className={styles.metricValue}>{activeLeadsCount}</strong>
+                  <small>Requires contact / qualification</small>
+                </article>
 
-              <article className={styles.metricCard}>
-                <div className={styles.metricTop}>
-                  <span>Converted Clients</span>
-                  <span className={styles.metricGlyph} aria-hidden="true">
-                    ✓
-                  </span>
-                </div>
-                <strong className={styles.metricValue}>{convertedLeadsCount}</strong>
-                <small>Successfully closed purchases</small>
-              </article>
+                <article className={styles.metricCard}>
+                  <div className={styles.metricTop}>
+                    <span>Converted Clients</span>
+                    <span className={styles.metricGlyph} aria-hidden="true">
+                      ✓
+                    </span>
+                  </div>
+                  <strong className={styles.metricValue}>{convertedLeadsCount}</strong>
+                  <small>Successfully closed purchases</small>
+                </article>
 
-              <article className={styles.metricCard}>
-                <div className={styles.metricTop}>
-                  <span>Unassigned Pool</span>
-                  <span className={styles.metricGlyph} aria-hidden="true">
-                    ◇
-                  </span>
-                </div>
-                <strong className={styles.metricValue}>{unassignedLeads.length}</strong>
-                <small>Available to claim and follow up</small>
-              </article>
-
-              <article className={styles.metricCard}>
+                <article className={styles.metricCard}>
+                  <div className={styles.metricTop}>
+                    <span>Unassigned Pool</span>
+                    <span className={styles.metricGlyph} aria-hidden="true">
+                      ◇
+                    </span>
+                  </div>
+                  <strong className={styles.metricValue}>{unassignedLeads.length}</strong>
+                  <small>Available to claim and follow up</small>
+                </article>
+              </>}
+              {stockReady && <article className={styles.metricCard}>
                 <div className={styles.metricTop}>
                   <span>Available Inventory</span>
                   <span className={styles.metricGlyph} aria-hidden="true">
@@ -371,7 +375,7 @@ export default function SalesConsultantView({ profile, configured, leads, invent
                   {inventory.filter((x) => x.status === 'available').reduce((acc, x) => acc + x.quantity, 0)}
                 </strong>
                 <small>Units in stock across models</small>
-              </article>
+              </article>}
             </div>}
 
             {/* Search Box */}
@@ -393,7 +397,7 @@ export default function SalesConsultantView({ profile, configured, leads, invent
                 <section className={styles.panel}>
                   <div className={styles.panelHeader}>
                     <div>
-                      <h2>My Assigned Leads{complete && ` (${filteredMyLeads.length})`}</h2>
+                      <h2>My Assigned Leads{leadsReady && ` (${filteredMyLeads.length})`}</h2>
                       <p>Customer enquiries assigned to your consultant profile</p>
                     </div>
                   </div>
@@ -515,7 +519,7 @@ export default function SalesConsultantView({ profile, configured, leads, invent
               <section className={styles.panel}>
                 <div className={styles.panelHeader}>
                   <div>
-                    <h2>Unassigned Customer Leads Pool{complete && ` (${filteredUnassigned.length})`}</h2>
+                    <h2>Unassigned Customer Leads Pool{leadsReady && ` (${filteredUnassigned.length})`}</h2>
                     <p>New inquiries submitted through the showroom website awaiting consultant pickup</p>
                   </div>
                 </div>

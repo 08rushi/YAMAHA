@@ -584,6 +584,61 @@ export async function runAuthorizationCases() {
       else assert.equal(props.profile.role, role);
     });
   }
+  for (const failed of ['sales_leads', 'vehicle_inventory']) {
+    await check('sales dashboard isolates failure of ' + failed, async () => {
+      const filters = [];
+      const dashboardClient = { from(table) {
+        return {
+          select() { return this; },
+          or(filter) { filters.push(filter); return this; },
+          order() { return this; },
+          async limit() {
+            if (table !== failed) return { data: [{ id: table }], error: null };
+            if (table === 'vehicle_inventory') throw new Error('PRIVATE_DATABASE_DETAIL');
+            return { data: [{ id: 'partial' }], error: { message: 'PRIVATE_DATABASE_DETAIL' } };
+          },
+        };
+      } };
+      h.reset('sales_consultant', { dashboardClient });
+      const props = await pages.staff();
+      assert.deepEqual(filters, [`assigned_to.eq.${props.profile.id},assigned_to.is.null`]);
+      assert.deepEqual(props.leads, failed === 'sales_leads' ? null : [{ id: 'sales_leads' }]);
+      assert.deepEqual(props.inventory, failed === 'vehicle_inventory' ? null : [{ id: 'vehicle_inventory' }]);
+      assert.doesNotMatch(JSON.stringify(props), /PRIVATE_DATABASE_DETAIL/);
+    });
+  }
+  for (const failure of ['rejected', 'partial', 'missing', 'garage', 'both', 'none']) {
+    await check('advisor dashboard isolates reads: ' + failure, async () => {
+      const garageFailed = failure === 'garage' || failure === 'both';
+      const appointmentsFailed = failure !== 'garage' && failure !== 'none';
+      const error = { message: 'PRIVATE_DATABASE_DETAIL' };
+      const dashboardClient = { from(table) {
+        assert.equal(table, 'service_appointments');
+        return {
+          select() { return this; }, order() { return this; },
+          async limit() {
+            if (failure === 'rejected' || failure === 'both') throw new Error(error.message);
+            if (failure === 'missing') return { data: null, error: null };
+            if (failure === 'partial') return { data: [{ id: 'partial' }], error };
+            return { data: failure === 'none' ? [] : [{ id: 'appointment' }], error: null };
+          },
+        };
+      } };
+      h.reset('service_advisor', {
+        dashboardClient,
+        cookieRpcResult: garageFailed ? { data: null, error }
+          : { data: failure === 'none' ? [] : [{ id: 'review', status: 'pending' }], error: null },
+      });
+      const props = await pages.staff();
+      assert.deepEqual(h.state.rpcs.map(call => call.name), ['garage_review_queue']);
+      assert.equal(Boolean(props.loadError), appointmentsFailed);
+      assert.equal(Boolean(props.garageError), garageFailed);
+      assert.equal(Array.isArray(props.appointments) && Array.isArray(props.vehicles), true);
+      assert.deepEqual(Array.from(props.appointments, row => row.id), failure === 'garage' ? ['appointment'] : []);
+      assert.deepEqual(Array.from(props.vehicles, row => row.id), garageFailed || failure === 'none' ? [] : ['review']);
+      assert.doesNotMatch(JSON.stringify(props), /PRIVATE_DATABASE_DETAIL/);
+    });
+  }
   const claimForm = actionForm();
   claimForm.set('id', 'lead-a');
   const claimLead = h.modules.staff.claimSalesLeadAction;

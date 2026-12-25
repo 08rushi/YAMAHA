@@ -9,7 +9,7 @@ import { compileDashboard } from './helpers/compile-dashboard.mjs';
 const code = await compileDashboard('staff/SalesConsultantView.tsx');
 const lead = { id: 'a', assigned_to: 'sales', customer_name: 'Fixture rider', status: 'new' };
 const stock = { id: 'b', model: 'Fixture model', quantity: 3, status: 'available' };
-const failure = { loadError: 'Read failed' };
+const failure = { leads: null, inventory: null };
 const misleading = /Active Leads|Available Inventory|Unassigned Pool \(0\)|My Assigned Leads \(0\)|No assigned leads|No unassigned leads|No stock records/;
 
 function render(tab, props = {}, query = '', refreshing = false) {
@@ -56,7 +56,8 @@ test('failed lead read keeps returned stock searchable', () => {
   for (const tab of ['assigned', 'unassigned']) {
     const { html } = render(tab, props);
     assert.match(html, /Leads in this view could not be confirmed/);
-    assert.doesNotMatch(html, misleading);
+    assert.match(html, /Available Inventory.*?<strong>3<\/strong>/);
+    assert.doesNotMatch(html, /Active Leads|Converted Clients|My Assigned Leads \(0\)|No assigned leads|No unassigned leads/);
   }
 });
 
@@ -66,12 +67,14 @@ test('failed inventory read keeps assigned and claimable leads visible', () => {
   assert.match(render('unassigned', props).html, /Claim Lead/);
   const { html } = render('inventory', props);
   assert.match(html, /Stock levels could not be confirmed/);
-  assert.doesNotMatch(html, misleading);
+  assert.match(html, /Active Leads.*?<strong>1<\/strong>/);
+  assert.match(html, /Unassigned Pool \(1\)/);
+  assert.doesNotMatch(html, /Available Inventory|No stock records/);
 });
 
 test('both reads fail without presenting empty results or resetting the current filter on retry', () => {
   const view = render('inventory', failure, 'bike');
-  assert.match(view.html, /role="alert".*Read failed/);
+  assert.match(view.html, /role="alert".*Sales records unavailable/);
   assert.doesNotMatch(view.html, misleading);
   assert.doesNotMatch(view.html, /type="search"/);
   const retry = view.buttons.get('Retry sales records');
@@ -108,3 +111,14 @@ for (const [tab, empty] of [
     assert.ok(view.focused());
   });
 }
+
+test('confirmed empty lists still show zero counts when the other read fails', () => {
+  const leads = render('assigned', { inventory: null }).html;
+  assert.match(leads, /My Assigned Leads \(0\)/);
+  assert.match(leads, /No assigned leads found/);
+  assert.doesNotMatch(leads, /Available Inventory/);
+  const stock = render('inventory', { leads: null }).html;
+  assert.match(stock, /Available Inventory.*?<strong>0<\/strong>/);
+  assert.match(stock, /No stock records found/);
+  assert.doesNotMatch(stock, /Active Leads/);
+});
