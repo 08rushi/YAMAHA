@@ -42,7 +42,7 @@ for name in payment-request-idempotency customer-invoices; do
 done
 
 # The journey requires empty Auth data. Each suite commits fixtures in its own database.
-for db in billing journey booking; do
+for db in billing journey booking appointments; do
   createdb --maintenance-db=template1 --template=postgres "$db"
 done
 run_sql -d booking -f tests/integration/customer-booking-checks.sql
@@ -50,9 +50,10 @@ run_sql -d booking -f tests/integration/customer-booking-checks.sql
 node --experimental-vm-modules --input-type=module <<'JS'
 import { createRequire } from 'node:module';
 import { verifyAccountingConcurrency } from './tests/integration/accounting-concurrency.mjs';
+import { verifyAppointmentConcurrency } from "./tests/integration/appointment-concurrency.mjs";
 import { verifyCustomerJourney } from './tests/integration/customer-journey.mjs';
 const postgres = createRequire(process.env.RUNNER_TEMP + "/guest-tools/package.json")("postgres");
-for (const [database, verify] of [['billing', verifyAccountingConcurrency], ['journey', verifyCustomerJourney]]) {
+for (const [database, verify] of [['billing', verifyAccountingConcurrency], ['journey', verifyCustomerJourney], ['appointments', verifyAppointmentConcurrency]]) {
   const sql = postgres({
     host: '127.0.0.1', port: 55439, database, username: 'postgres',
     password: process.env.PGPASSWORD, max: 5, connect_timeout: 5,

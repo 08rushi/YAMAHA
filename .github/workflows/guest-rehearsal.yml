@@ -15,6 +15,7 @@ on:
       - '.github/workflows/guest-rehearsal.yml'
       - 'tests/integration/guest-rehearsal.sh'
       - 'tests/integration/accounting-concurrency.mjs'
+      - 'tests/integration/appointment-concurrency.mjs'
       - 'tests/integration/customer-journey.mjs'
       - 'tests/integration/customer-invoices.sql'
       - 'tests/integration/payment-request-idempotency.sql'
