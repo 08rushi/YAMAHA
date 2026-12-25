@@ -1,9 +1,15 @@
-name: Guest billing and dashboard checks
+name: Billing, booking and dashboard checks
 
 on:
   push:
-    branches: ['feature/YAMAHA/Guest']
+    branches: ['feature/YAMAHA/Guest', 'feature/YAMAHA/chatGpt']
     paths:
+      - 'tests/integration/customer-booking-checks.sql'
+      - 'tests/integration/customer-service-request-rollback.sql'
+      - 'tests/integration/customer-owned-records.sql'
+      - 'tests/integration/customer-contact-edit.sql'
+      - 'tests/integration/customer-history-active-policy.sql'
+      - 'supabase/migrations/*.sql'
       - "tests/integration/dashboard-accessibility.mjs"
       - "tests/integration/orca-observer.py"
       - '.github/workflows/guest-rehearsal.yml'

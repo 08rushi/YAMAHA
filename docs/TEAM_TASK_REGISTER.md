@@ -12,7 +12,13 @@
 | 3 · Done in source | Guest · [Customer enquiries](../app/dashboard/user/UserDashboardView.tsx), `d5e12db` | [Six tests](../tests/customer-enquiry-states.test.mjs) cover loading, duplicate activation, retry, stale responses and empty results. Verify focus after a real refresh. |
 | 4 · Local pass | Guest and QA · [keyboard and responsive checks](reports/GT-03-guest-dashboard-qa.md), `953bdfe` | Static fixtures passed at 320, 390, 768 and 1280 px. Repeat with authenticated sessions and a screen reader. |
 | 5 · Partial | Guest preview review | The [Vercel build](https://vercel.com/08rushis-projects/yamaha/FGX467ruX1udanuZDdcJpbt5VEJX) succeeded for [953bdfe](https://github.com/08rushi/YAMAHA/commit/953bdfe604f63ea54f511f13613c339113fdc06f). See the local review below. |
-| 6 · Next | QA and team lead · integration checks | Run the locked build and type check in a complete checkout, then run the isolated database checks below. Verify retry focus, one announcement per result and record isolation using authorized test accounts. Record environment, SHA and results before integration. |
+| 6 · CI passed | QA and team lead · integration checks | The [Guest workflow](https://github.com/08rushi/YAMAHA/actions/runs/51583056913) verified 230 tests, TypeScript, build, disposable PostgreSQL and six Firefox/Orca retry outcomes at `082d834`. Hosted account checks remain open. |
+
+### ChatGPT handoff · 26 December 2026
+
+ChatGPT fast-forwarded to Guest at `082d834`. The Guest preview redirected signed-out visitors to the appropriate portal, but lacked Supabase authentication configuration. The browser checks used synthetic records. Confirm the customer and staff flows in authorized sessions before closing GT-03.
+
+**EX-04, EX-05 and EX-09** now have a [disposable booking check](../tests/integration/customer-booking-checks.sql). The runner creates a separate loopback database from the migrated template. Two synthetic customers exercise signup role assignment, contact edits, inactive history denial, linked request ownership and the failure of the second insert. The final check looks for remaining appointments, job cards, notifications and test objects. Do not run the fixture scripts against a hosted database.
 
 ### GT-03 integration review · 24 December 2026
 
@@ -26,7 +32,7 @@ node --test tests/dashboard-*.test.mjs tests/sales-consultant-states.test.mjs te
 
 The [billing tests](../tests/payment-form-retry.test.mjs) exercise the mounted staff form and [accounting actions](../app/dashboard/staff/operational-actions.ts) with simulated React hooks, authorization and database responses. Missing keys stop before the database call. Unconfirmed saves and changed-detail conflicts keep the key. Only a confirmed save resets the form and permits a new key. Reloading or remounting the form loses the key. Check the invoice register or recorded payments before resubmitting after a reload.
 
-**Open verification.** This sparse checkout used the TypeScript fallback. Next.js, React declarations and some application imports were missing, so a local locked build and type check could not be completed. PostgreSQL was unavailable. In a disposable database with synthetic accounts, run the [payment replay](../tests/integration/payment-request-idempotency.sql), [invoice issuance and visibility](../tests/integration/customer-invoices.sql) and [concurrency](../tests/integration/accounting-concurrency.mjs) checks. Confirm identical retries return the same record, changed details are rejected and concurrent payments cannot exceed the balance. Keep these checks away from production.
+**Historical local limitations.** This sparse checkout used the TypeScript fallback. Next.js, React declarations and some application imports were missing, so a local locked build and type check could not be completed. PostgreSQL was unavailable. In a disposable database with synthetic accounts, run the [payment replay](../tests/integration/payment-request-idempotency.sql), [invoice issuance and visibility](../tests/integration/customer-invoices.sql) and [concurrency](../tests/integration/accounting-concurrency.mjs) checks. Confirm identical retries return the same record, changed details are rejected and concurrent payments cannot exceed the balance. Keep these checks away from production.
 
 Keep each Guest change within five files or 400 changed lines. Preserve server actions, permission checks and database contracts. Hosted acceptance requires authorized sessions. Preview success alone does not close GT-03.
 

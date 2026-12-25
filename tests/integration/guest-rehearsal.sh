@@ -42,9 +42,11 @@ for name in payment-request-idempotency customer-invoices; do
 done
 
 # The journey requires empty Auth data. Each suite commits fixtures in its own database.
-for db in billing journey; do
+for db in billing journey booking; do
   createdb --maintenance-db=template1 --template=postgres "$db"
 done
+run_sql -d booking -f tests/integration/customer-booking-checks.sql
+
 node --experimental-vm-modules --input-type=module <<'JS'
 import { createRequire } from 'node:module';
 import { verifyAccountingConcurrency } from './tests/integration/accounting-concurrency.mjs';
