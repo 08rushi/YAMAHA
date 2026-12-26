@@ -202,15 +202,25 @@ function FinanceApplications({ applications }: { applications: Finance[] }) {
 }
 
 export function AccountingManagerDashboard({ profile, invoices, loadError }: { profile: Profile; invoices: Invoice[]; loadError?: string }) {
-  const { rows, billed, received, outstanding } = summarizeInvoices(invoices);
   return <main className={styles.page} id="operations-main" tabIndex={-1}>
     <Header profile={profile} eyebrow="Accounts / Receivables" title="Accounts & Billing" description="Issue invoices, record showroom receipts and monitor outstanding balances." />
-    {loadError && <div className={styles.alert} role="alert">{loadError}</div>}
+    {loadError ? (
+      <div className={styles.alert} role="alert">{loadError}</div>
+    ) : <InvoiceRegister invoices={invoices} />}
+  </main>;
+}
+
+function InvoiceRegister({ invoices }: { invoices: Invoice[] }) {
+  const { rows, billed, received, outstanding } = summarizeInvoices(invoices);
+  return <>
+    {rows.length === 500 && (
+      <p className={styles.alert} role="note">Counts and totals cover only the 500 invoices shown.</p>
+    )}
     <div className={styles.metrics}>
       <Metric label="Invoice records" value={rows.length} note="Invoices in the register" />
-      <Metric label="Total billed" value={formatPaise(billed)} note="Excluding cancelled invoices" />
+      <Metric label="Total billed" value={formatPaise(billed)} note="Excluding drafts and cancelled invoices" />
       <Metric label="Payments received" value={formatPaise(received)} note="Recorded receipts for invoices shown" />
-      <Metric label="Outstanding" value={formatPaise(outstanding)} note="Unpaid balances on non-cancelled invoices" />
+      <Metric label="Outstanding" value={formatPaise(outstanding)} note="Unpaid balances on issued invoices" />
     </div>
     <Section title="Create invoice" description="Issue a showroom invoice with one initial line item."><StaffActionForm invoiceRequest action={createInvoiceAction} submitLabel="Create and issue invoice" className={styles.form}><div className={styles.formGrid}><Field label="Customer name" name="customer_name" required /><Field label="Phone" name="phone" /><SelectField label="Invoice type" name="invoice_type" options={['vehicle','service','parts','other']} /><Field label="Issue date" name="issue_date" type="date" required defaultValue={todayInIST()} /><Field label="Due date" name="due_date" type="date" /><Field label="Description" name="description" required /><Field label="Quantity" name="quantity" type="number" min="0.01" step="0.01" defaultValue={1} required /><Field label="Unit price (₹)" name="unit_price" type="number" min="0" step="0.01" required /><Field label="Tax rate (%)" name="tax_rate" type="number" min="0" max="100" step="0.01" defaultValue={0} /></div><TextArea label="Notes" name="notes" /></StaffActionForm></Section>
     <Section title="Invoice register" description="Record payments against issued invoices and review balances.">
@@ -272,5 +282,5 @@ export function AccountingManagerDashboard({ profile, invoices, loadError }: { p
         </div>
       ) : <Empty>No invoices yet. Create an invoice to begin tracking receivables.</Empty>}
     </Section>
-  </main>;
+  </>;
 }

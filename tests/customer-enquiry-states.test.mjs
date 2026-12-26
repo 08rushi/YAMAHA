@@ -44,7 +44,7 @@ function portal() {
     './actions': { submitServiceRequestCustomerAction() { assert.fail('Unexpected submission'); } },
     'next/navigation': { useRouter: () => ({ refresh() { assert.fail('Unexpected route refresh'); } }) },
     './appointmentSelection': { selectMostRelevantAppointment: () => undefined },
-    '../istDate': { todayInIST: () => '2026-12-24' },
+    '../ServiceDateField': { ...stub, useTodayInIST: () => '2026-12-24' },
     './UserDashboard.module.css': { __esModule: true, default: {} },
     './CustomerActionForm': stub, './ServiceNotices': stub, './GaragePanel': stub, 'next/link': stub,
     '@/app/login/actions': { signOutAction() {} },

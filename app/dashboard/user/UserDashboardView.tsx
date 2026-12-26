@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { signOutAction } from '@/app/login/actions';
 import CustomerActionForm from './CustomerActionForm';
+import ServiceDateField, { useTodayInIST } from '../ServiceDateField';
 import ServiceNotices, { type ServiceFeed } from './ServiceNotices';
 import GaragePanel, { vehicleLabel } from './GaragePanel';
 import type { GarageVehicle } from '../garageTypes';
@@ -16,7 +17,6 @@ import {
 import styles from './UserDashboard.module.css';
 import { CUSTOMER_SLOT_OPTIONS } from '@/utils/appointmentSlots';
 import { FiCheck, FiAlertCircle } from 'react-icons/fi';
-import { todayInIST } from '../istDate';
 import { statusLabel } from '../statusLabels';
 import {
   selectMostRelevantAppointment,
@@ -83,7 +83,7 @@ const fmtDate = (v: string | null) => {
   const d = new Date(v);
   return Number.isNaN(d.getTime())
     ? v
-    : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    : d.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric' });
 };
 
 const SERVICE_STAGES = [
@@ -282,7 +282,6 @@ export default function UserDashboardView({
   const modelId = useId();
   const savedVehicleId = useId();
   const historyFilterId = useId();
-  const dateId = useId();
   const slotId = useId();
   const notesId = useId();
 
@@ -305,7 +304,7 @@ export default function UserDashboardView({
     [records]
   );
 
-  const todayStr = todayInIST();
+  const todayStr = useTodayInIST();
   const relevantAppointment = useMemo(
     () => overviewAppointment ?? selectMostRelevantAppointment(appointments, todayStr),
     [overviewAppointment, appointments, todayStr]
@@ -589,6 +588,7 @@ export default function UserDashboardView({
 
               {showBookingForm ? (
                 <CustomerActionForm
+                  bookingRequest
                   action={submitServiceRequestCustomerAction}
                   submitLabel="Submit Service Request"
                   onReset={() => setBookingVehicle(null)}
@@ -644,17 +644,12 @@ export default function UserDashboardView({
                     />
                   </div>
 
-                  <div className={styles.field}>
-                    <label htmlFor={dateId}>Preferred Service Date *</label>
-                    <input
-                      id={dateId}
-                      name="service_date"
-                      type="date"
-                      defaultValue={todayStr}
-                      min={todayStr}
-                      required
-                    />
-                  </div>
+                  <ServiceDateField
+                    today={todayStr}
+                    label="Preferred Service Date"
+                    className={styles.field}
+                    errorClassName={styles.errorText}
+                  />
 
                   <div className={styles.field}>
                     <label htmlFor={slotId}>Preferred Time Slot *</label>

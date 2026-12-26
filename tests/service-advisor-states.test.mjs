@@ -2,11 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 import * as React from 'react';
+import * as slots from '../utils/appointmentSlots.ts';
 import * as runtime from 'react/jsx-runtime';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { compileDashboard } from './helpers/compile-dashboard.mjs';
 
 const code = await compileDashboard('staff/ServiceAdvisorView.tsx');
+const dateField = await compileDashboard('ServiceDateField.tsx');
 const today = '2026-12-24';
 const job = {
   id: 'job', customer_name: 'Test rider', phone: '000', model: 'R15',
@@ -14,16 +16,20 @@ const job = {
 };
 
 // Render the real view with a fixed clock and no network or write actions.
-function fixture(props = {}, { tab = 'today', query = '', refreshing = false } = {}) {
+function fixture(props = {}, { tab = 'today', query = '', refreshing = false, day = today, selected = null } = {}) {
   let reads = 0;
   let focused = false;
   const controls = new Map();
-  const state = [tab, query, null];
+  const state = [tab, query, selected];
   let index = 0;
   function capture(type, props) {
     if (type === 'button' && typeof props.children === 'string') controls.set(props.children, props);
     if (type === 'input' && props.type === 'search') props.ref.current = { focus() { focused = true; } };
   }
+  const field = {};
+  runInNewContext(dateField, { exports: field, require: id => ({
+    react: React, 'react/jsx-runtime': runtime, './istDate': { todayInIST: () => day },
+  })[id] });
   const imports = {
     react: {
       ...React,
@@ -42,9 +48,10 @@ function fixture(props = {}, { tab = 'today', query = '', refreshing = false } =
     '@/app/login/actions': { signOutAction() {} },
     './GarageReviewPanel': { __esModule: true, default: ({ vehicles, error }) => error || 'Reviews: ' + vehicles.length },
     './StaffDashboard.module.css': { __esModule: true, default: {} },
-    '../istDate': { todayInIST: () => today },
+    '../ServiceDateField': { __esModule: true, default: field.default, useTodayInIST: () => day },
     '../statusLabels': { statusLabel: value => value },
-    './actions': {}, './StaffActionForm': {}, '../versionKey': {}, '@/utils/appointmentSlots': {},
+    './actions': {}, './StaffActionForm': { __esModule: true, default: ({ children }) => children },
+    '../versionKey': { versionedKey: id => id }, '@/utils/appointmentSlots': slots,
   };
   const exports = {};
   runInNewContext(code, { exports, require: id => imports[id] });
@@ -106,4 +113,27 @@ test('Garage distinguishes unavailable data from an independently loaded queue',
   const loaded = garage([{ status: 'pending' }]);
   assert.match(loaded, /Reviews: 1/);
   assert.doesNotMatch(loaded, /Read failed|Retry appointments/);
+});
+
+test('India midnight changes the schedule while retaining the open job and edit version', () => {
+  const next = { ...job, id: 'next', customer_name: 'Next rider', service_date: '2026-12-25' };
+  const original = { ...job, updated_at: '2026-12-24T09:10:11.123456Z', notes: 'Fixture note' };
+  const props = { appointments: [original, next] };
+  const before = fixture(props, { selected: job.id });
+  assert.doesNotMatch(before.html, /Next rider|outside today/);
+  const after = fixture(props, { day: next.service_date, selected: job.id, query: 'r15' });
+  assert.match(after.html, /Next rider/);
+  assert.match(after.html, /Update Job: Test rider/);
+  assert.match(after.html, /24 Dec 2026 \(IST\)/);
+  assert.match(after.html, /outside today’s schedule/);
+  assert.match(after.html, /value="2026-12-24T09:10:11.123456Z"/);
+  assert.match(after.html, /Fixture note/);
+  assert.equal(after.reads(), 0);
+});
+
+test('walk-in scheduling uses the current India date for its default and minimum', () => {
+  const { html } = fixture({}, { tab: 'create', day: '2027-01-01' });
+  assert.match(html, /Service Date \(IST\)/);
+  assert.match(html, /min="2027-01-01"/);
+  assert.match(html, /value="2027-01-01"/);
 });

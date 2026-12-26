@@ -3,6 +3,7 @@ import test from 'node:test';
 import vm from 'node:vm';
 import { compileDashboard } from './helpers/compile-dashboard.mjs';
 
+const bookingCode = await compileDashboard('user/CustomerActionForm.tsx');
 const formCode = await compileDashboard('staff/StaffActionForm.tsx');
 const actionCode = await compileDashboard('staff/operational-actions.ts');
 const key = n => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
@@ -33,10 +34,11 @@ function mount(kind) {
     react,
     'react/jsx-runtime': { jsx: node, jsxs: node },
     '../ActionFeedback': { FormFeedback: () => null },
+    './UserDashboard.module.css': { __esModule: true, default: {} },
     './StaffDashboard.module.css': { __esModule: true, default: {} },
   };
   const exports = {};
-  vm.runInNewContext(formCode, {
+  vm.runInNewContext(kind === 'booking' ? bookingCode : formCode, {
     exports,
     require: id => imports[id],
     FormData: class extends FormData {
@@ -82,7 +84,17 @@ const cases = {
   },
 };
 
-for (const [kind, spec] of Object.entries(cases)) {
+test('booking ignores a second submit before pending renders', () => {
+  const view = mount('booking');
+  view.submit();
+  view.submit();
+  assert.deepEqual(view.keys(), [key(1)]);
+  view.state = { error: 'Request interrupted' };
+  view.submit();
+  assert.deepEqual(view.keys(), [key(1), key(1)]);
+});
+
+for (const kind of [...Object.keys(cases), 'booking']) {
   test(kind + ' form preserves its retry key until a confirmed save', () => {
     const view = mount(kind);
     view.submit();
@@ -108,7 +120,9 @@ for (const [kind, spec] of Object.entries(cases)) {
     assert.equal(view.keys().at(-1), null);
     assert.equal(view.generated(), 2);
   });
+}
 
+for (const [kind, spec] of Object.entries(cases)) {
   test(kind + ' passes the original key through the server action after uncertainty and conflict', async () => {
     const calls = [];
     const refreshed = [];

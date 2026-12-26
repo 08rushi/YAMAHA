@@ -4,6 +4,20 @@ type InvoiceAmounts = {
   payments: readonly { amount: number | string; status: string }[];
 };
 
+// Reject missing nested reads before they can look like unpaid invoices.
+function validAmount(value: unknown): boolean {
+  return (typeof value === 'number' || typeof value === 'string')
+    && /^\d{1,10}(?:\.\d{1,2})?$/.test(String(value));
+}
+
+export function hasInvoiceAmounts(invoice: InvoiceAmounts | null): boolean {
+  return Boolean(invoice && validAmount(invoice.total_amount)
+    && ['draft', 'issued', 'partially_paid', 'paid', 'overdue', 'cancelled'].includes(invoice.status)
+    && Array.isArray(invoice.payments)
+    && invoice.payments.every(payment => payment && validAmount(payment.amount)
+      && Number(payment.amount) > 0 && ['recorded', 'reversed'].includes(payment.status)));
+}
+
 const invoiceCurrency = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
 
 export function formatPaise(paise: number): string {
@@ -20,10 +34,10 @@ export function summarizeInvoices<Invoice extends InvoiceAmounts>(invoices: read
     const payments = invoice.payments.reduce((sum, payment) => (
       payment.status === 'recorded' ? sum + Math.round(Number(payment.amount) * 100) : sum
     ), 0);
-    const cancelled = invoice.status === 'cancelled';
-    const balance = cancelled ? 0 : Math.max(0, total - payments);
+    const billable = invoice.status !== 'cancelled' && invoice.status !== 'draft';
+    const balance = billable ? Math.max(0, total - payments) : 0;
 
-    if (!cancelled) billed += total;
+    if (billable) billed += total;
     received += payments;
     outstanding += balance;
     return { invoice, total, received: payments, balance };

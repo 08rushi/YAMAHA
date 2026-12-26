@@ -9,6 +9,7 @@ import {
   MechanicDashboard,
 } from './StaffOperationalViews';
 import RoleWorkspace from './RoleWorkspace';
+import { hasInvoiceAmounts } from '@/app/dashboard/staff/invoiceAmounts';
 import { loadMessage } from '../featureAvailability';
 import { PERMISSION_CATALOGUE } from '@/lib/auth/permissions';
 import { advisorGarage } from '@/app/dashboard/garageReads';
@@ -86,8 +87,15 @@ export default async function StaffDashboardPage() {
         }
         return <FinanceManagerDashboard profile={profile} applications={data} />;
       }
-      const invoices = await admin.from('invoices').select('id,review_version,verified_account,verified_visit,released_at,invoice_number,customer_name,phone,invoice_type,status,issue_date,due_date,subtotal,tax_amount,total_amount,payments(id,amount,payment_date,method,status)').order('issue_date', { ascending: false }).limit(500);
-      return <AccountingManagerDashboard profile={profile} invoices={invoices.data ?? []} loadError={loadMessage([invoices.error], 'The invoicing workspace is not enabled yet.', 'Accounting records could not be loaded. Please try again.')} />;
+      const { data, error } = await admin.from('invoices')
+        .select('id,review_version,verified_account,verified_visit,released_at,invoice_number,customer_name,phone,invoice_type,status,issue_date,due_date,subtotal,tax_amount,total_amount,payments(id,amount,payment_date,method,status)')
+        .order('issue_date', { ascending: false }).limit(500);
+      if (error || !Array.isArray(data) || !data.every(hasInvoiceAmounts)) {
+        const fallback = 'Invoice and payment details could not be confirmed. Refresh to try again.';
+        const message = loadMessage([error], 'The invoicing workspace is not enabled yet.', fallback);
+        return <AccountingManagerDashboard profile={profile} invoices={[]} loadError={message ?? fallback} />;
+      }
+      return <AccountingManagerDashboard profile={profile} invoices={data} />;
     } catch {
       const message = 'Unable to load this dashboard. Please try again, or contact the showroom owner if it continues.';
       if (profile.role === 'store_inventory_manager') return <InventoryManagerDashboard profile={profile} vehicles={null} parts={null} loadError={message} />;

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { formatPaise, summarizeInvoices } from '../app/dashboard/staff/invoiceAmounts.ts';
+import { formatPaise, hasInvoiceAmounts, summarizeInvoices } from '../app/dashboard/staff/invoiceAmounts.ts';
 
 test('invoice balances keep paise and ignore reversed payments', () => {
   const summary = summarizeInvoices([{
@@ -24,4 +24,16 @@ test('cancelled invoices and overpayments do not reduce another invoice balance'
 
   assert.deepEqual(summary.rows.map(({ balance }) => balance), [0, 0, 10_000]);
   assert.deepEqual([summary.billed, summary.received, summary.outstanding], [15_000, 11_000, 10_000]);
+});
+
+test('invoice and payment values must match the database precision and range', () => {
+  const invoice = { status: 'issued', total_amount: '9999999999.99', payments: [] };
+  assert.equal(hasInvoiceAmounts(invoice), true);
+  assert.equal(hasInvoiceAmounts({ ...invoice, total_amount: 0 }), true);
+  for (const amount of [null, '', '1.001', -1, '10000000000', NaN, Infinity]) {
+    assert.equal(hasInvoiceAmounts({ ...invoice, total_amount: amount }), false);
+    assert.equal(hasInvoiceAmounts({ ...invoice, payments: [{ amount, status: 'recorded' }] }), false);
+  }
+  assert.equal(hasInvoiceAmounts({ ...invoice, payments: [{ amount: 0, status: 'recorded' }] }), false);
+  assert.equal(hasInvoiceAmounts({ ...invoice, payments: [{ amount: 0.01, status: 'reversed' }] }), true);
 });

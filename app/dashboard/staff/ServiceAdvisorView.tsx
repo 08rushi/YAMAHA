@@ -11,7 +11,7 @@ import {
   createServiceAppointmentStaffAction,
 } from './actions';
 import styles from './StaffDashboard.module.css';
-import { todayInIST } from '../istDate';
+import ServiceDateField, { useTodayInIST } from '../ServiceDateField';
 import { statusLabel } from '../statusLabels';
 import { versionedKey } from '../versionKey';
 import { STAFF_SLOT_OPTIONS, getAllowedTargetStatuses, APPOINTMENT_STATUS_LABELS, type AppointmentStatus } from '@/utils/appointmentSlots';
@@ -49,7 +49,7 @@ const fmtDate = (v: string) => {
   const d = new Date(v);
   return Number.isNaN(d.getTime())
     ? v
-    : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    : d.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric' });
 };
 
 export default function ServiceAdvisorView({ profile, configured, appointments, loadError, vehicles, garageError }: Props) {
@@ -83,7 +83,7 @@ export default function ServiceAdvisorView({ profile, configured, appointments, 
   // A failed page read omits vehicles. An independently loaded empty queue is [].
   const reviewError = garageError || (!configured || !vehicles ? 'Garage review is unavailable.' : undefined);
 
-  const todayStr = todayInIST();
+  const todayStr = useTodayInIST();
 
   const todayAppointments = useMemo(
     () => appointments.filter((x) => x.service_date === todayStr),
@@ -294,7 +294,7 @@ export default function ServiceAdvisorView({ profile, configured, appointments, 
                   </span>
                 </div>
                 <strong className={styles.metricValue}>{todayAppointments.length}</strong>
-                <small>Bikes booked for today</small>
+                <small>{fmtDate(todayStr)} (IST)</small>
               </article>
 
               <article className={styles.metricCard}>
@@ -321,13 +321,13 @@ export default function ServiceAdvisorView({ profile, configured, appointments, 
 
               <article className={styles.metricCard}>
                 <div className={styles.metricTop}>
-                  <span>Completed Today</span>
+                  <span>Completed on today’s schedule</span>
                   <span className={styles.metricGlyph} aria-hidden="true">
                     ✓
                   </span>
                 </div>
                 <strong className={styles.metricValue}>{completedTodayCount}</strong>
-                <small>Ready for customer handover</small>
+                <small>Scheduled today and marked complete</small>
               </article>
             </div>
 
@@ -444,7 +444,10 @@ export default function ServiceAdvisorView({ profile, configured, appointments, 
                     <div className={styles.panelHeader}>
                       <div>
                         <h2>Update Job: {selectedAppointment.customer_name}</h2>
-                        <p>{selectedAppointment.model} · Slot: {selectedAppointment.service_slot}</p>
+                        <p>{selectedAppointment.model} · {fmtDate(selectedAppointment.service_date)} (IST) · {selectedAppointment.service_slot}</p>
+                        {activeTab === 'today' && selectedAppointment.service_date !== todayStr && (
+                          <p role="status">This job is outside today’s schedule. Your edits are still open.</p>
+                        )}
                       </div>
                       <button
                         type="button"
@@ -545,17 +548,12 @@ export default function ServiceAdvisorView({ profile, configured, appointments, 
                     </div>
 
                     <div>
-                      <div className={styles.field}>
-                        <label htmlFor="new-service-date">Service Date *</label>
-                        <input
-                          id="new-service-date"
-                          name="service_date"
-                          type="date"
-                          required
-                          min={todayStr}
-                          defaultValue={todayStr}
-                        />
-                      </div>
+                      <ServiceDateField
+                        today={todayStr}
+                        label="Service Date"
+                        className={styles.field}
+                        errorClassName={styles.errorText}
+                      />
 
                       <div className={styles.field}>
                         <label htmlFor="new-service-slot">Service Time Bay Slot *</label>

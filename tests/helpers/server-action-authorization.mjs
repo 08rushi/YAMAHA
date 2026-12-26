@@ -728,6 +728,35 @@ export async function runAuthorizationCases() {
       assert.doesNotMatch(JSON.stringify(props), /PRIVATE_DATABASE_DETAIL|partial/);
     });
   }
+  for (const result of ['rejected', 'partial', 'missing', 'noPayments', 'badAmount', 'unknownStatus', 'empty', 'loaded']) {
+    await check('accounting dashboard handles ' + result + ' results', async () => {
+      const reads = [];
+      const dashboardClient = { from(table) {
+        return {
+          select(fields) { reads.push([table, fields.includes('payments(id,amount,payment_date,method,status)')]); return this; },
+          order(field, options) { reads.push([field, options.ascending]); return this; },
+          async limit(count) {
+            reads.push(count);
+            const invoice = { id: 'invoice', status: 'issued', total_amount: '50.25', payments: [] };
+            if (result === 'rejected') throw new Error('PRIVATE_DATABASE_DETAIL');
+            if (result === 'partial') return { data: [invoice], error: { message: 'PRIVATE_DATABASE_DETAIL' } };
+            if (result === 'missing') return { data: null, error: null };
+            if (result === 'noPayments') invoice.payments = null;
+            if (result === 'badAmount') invoice.total_amount = null;
+            if (result === 'unknownStatus') invoice.payments = [{ amount: 10, status: 'unknown' }];
+            if (result === 'loaded') invoice.payments = [{ amount: '10.25', status: 'recorded' }];
+            return { data: result === 'empty' ? [] : [invoice], error: null };
+          },
+        };
+      } };
+      h.reset('accounting_manager', { dashboardClient });
+      const props = await pages.staff();
+      assert.deepEqual(reads, [['invoices', true], ['issue_date', false], 500]);
+      assert.equal(Boolean(props.loadError), !['empty', 'loaded'].includes(result));
+      assert.deepEqual(Array.from(props.invoices, row => row.id), result === 'loaded' ? ['invoice'] : []);
+      assert.doesNotMatch(JSON.stringify(props), /PRIVATE_DATABASE_DETAIL/);
+    });
+  }
   const financeForm = actionForm();
   financeForm.set('id', 'finance-a');
   financeForm.set('status', 'submitted');
