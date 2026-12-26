@@ -4,6 +4,16 @@ on:
   push:
     branches: ['feature/YAMAHA/Guest', 'feature/YAMAHA/chatGpt']
     paths:
+      - 'app/dashboard/notices.*'
+      - 'app/dashboard/staff/follow-ups/**'
+      - 'app/dashboard/staff/SalesConsultantView.tsx'
+      - 'app/dashboard/user/notifications/**'
+      - 'app/dashboard/user/ServiceNotices.tsx'
+      - 'app/dashboard/user/UserDashboardView.tsx'
+      - 'scripts/notice-mail.mjs'
+      - 'tests/notice-mail.test.mjs'
+      - 'tests/integration/notifications.sql'
+      - 'tests/integration/customer-service-notices.sql'
       - 'app/dashboard/owner/analytics/**'
       - 'tests/integration/owner-analytics.sql'
       - 'tests/dashboard-analytics.test.mjs'
@@ -65,7 +75,7 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Dashboard, access and retry tests
         run: |
-          node --test tests/dashboard-*.test.mjs tests/role-authorization.test.mjs tests/owner-overview-metrics.test.mjs \
+          node --test tests/notice-mail.test.mjs tests/dashboard-*.test.mjs tests/role-authorization.test.mjs tests/owner-overview-metrics.test.mjs \
             tests/server-action-authorization.test.mjs tests/payment-form-retry.test.mjs \
             tests/invoice-amounts.test.mjs tests/customer-enquiry-states.test.mjs \
             tests/service-advisor-states.test.mjs tests/sales-consultant-states.test.mjs

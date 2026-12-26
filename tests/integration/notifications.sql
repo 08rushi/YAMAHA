@@ -44,8 +44,9 @@ begin
  perform public.finish_notice_mail((job->>'id')::uuid,(job->>'lease')::uuid,'retry');
  update public.notice_mail set available=now();
  perform public.save_notice_options(true,true,false);
- if public.claim_notice_mail() is not null or not exists(select from public.notice_mail where state='suppressed')
- then raise exception 'revocation'; end if;
+ job:=public.claim_notice_mail();
+ if job is not null then raise exception 'revoked job claimed'; end if;
+ if not exists(select from public.notice_mail where state='suppressed') then raise exception 'missing suppression'; end if;
  insert into public.service_appointments(id,customer_id,customer_name,phone,model,service_date,service_slot,status)
  values(v,c,'Test','9000000001','Fixture',today+case when next_time-interval '1 hour'>=today+time '09:00' then 1 else 0 end,
  '10:00-11:00','confirmed');
@@ -55,5 +56,14 @@ begin
  if job->>'topic' is distinct from 'cancelled' then raise exception 'stale notice'; end if;
  perform public.finish_notice_mail((job->>'id')::uuid,(job->>'lease')::uuid,'accepted');
  if public.claim_notice_mail() is not null then raise exception 'duplicate send'; end if;
+ update public.service_appointments set status='requested' where id=v;
+ for i in 1..4 loop
+  job:=public.claim_notice_mail();
+  if job is null then raise exception 'missing retry'; end if;
+  perform public.finish_notice_mail((job->>'id')::uuid,(job->>'lease')::uuid,'retry');
+  if public.claim_notice_mail() is not null then raise exception 'backoff'; end if;
+  update public.notice_mail set available=now() where state='pending';
+ end loop;
+ if not exists(select from public.notice_mail where state='failed' and attempts=4) then raise exception 'retry limit'; end if;
 end $$;
 rollback;
