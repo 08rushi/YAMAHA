@@ -1,8 +1,14 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+function confirmedCount(result: PromiseSettledResult<{ count: number | null; error: unknown }>) {
+  if (result.status === 'rejected' || result.value?.error) return null;
+  const value = result.value?.count;
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null;
+}
+
 export async function loadOwnerOverviewCounts(admin: SupabaseClient, today: string) {
   const count = { count: 'exact', head: true } as const;
-  const [leads, appointments, articles] = await Promise.all([
+  const [leads, appointments, articles] = await Promise.allSettled([
     admin.from('sales_leads').select('id', count).eq('status', 'new'),
     admin.from('service_appointments').select('id', count)
       .gte('service_date', today).not('status', 'in', '("completed","cancelled")'),
@@ -10,9 +16,9 @@ export async function loadOwnerOverviewCounts(admin: SupabaseClient, today: stri
   ]);
 
   return {
-    newLeads: leads.error ? null : leads.count,
-    upcomingAppointments: appointments.error ? null : appointments.count,
-    publishedArticles: articles.error ? null : articles.count,
+    newLeads: confirmedCount(leads),
+    upcomingAppointments: confirmedCount(appointments),
+    publishedArticles: confirmedCount(articles),
   };
 }
 
