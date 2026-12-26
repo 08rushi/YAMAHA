@@ -32,7 +32,7 @@ type Job = {
  id: string; customer_name: string; phone: string; vehicle_model: string; registration_number: string | null; complaint: string; diagnosis: string | null; status: string; priority: string; scheduled_for: string | null; mechanic_notes: string | null; assigned_mechanic: string | null; updated_at: string };
 type Finance = { id: string; customer_name: string; phone: string; vehicle_model: string; lender_name: string | null; requested_amount: number; down_payment: number; tenure_months: number; status: string; notes: string | null; created_at: string; updated_at: string };
 type Payment = { id: string; amount: number; payment_date: string; method: string; status: string };
-type Invoice = { review_version: number; verified_account: string | null; verified_visit: string | null; released_at: string | null; id: string; invoice_number: string; customer_name: string; phone: string | null; invoice_type: string; status: string; issue_date: string; due_date: string | null; subtotal: number; tax_amount: number; total_amount: number; payments: Payment[] };
+type Invoice = { credited?: number; review_version: number; verified_account: string | null; verified_visit: string | null; released_at: string | null; id: string; invoice_number: string; customer_name: string; phone: string | null; invoice_type: string; status: string; issue_date: string; due_date: string | null; subtotal: number; tax_amount: number; total_amount: number; payments: Payment[] };
 
 function money(value: number | null | undefined) {
   return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(Number(value || 0));
@@ -232,6 +232,7 @@ function FinanceApplications({ applications }: { applications: Finance[] }) {
 export function AccountingManagerDashboard({ profile, invoices, loadError }: { profile: Profile; invoices: Invoice[]; loadError?: string }) {
   return <main className={styles.page} id="operations-main" tabIndex={-1}>
     <Header profile={profile} eyebrow="Accounts / Receivables" title="Accounts & Billing" description="Issue invoices, record showroom receipts and monitor outstanding balances." />
+    <p className={styles.section}><Link href="/dashboard/staff/billing">Itemized invoices, credit notes and reconciliation →</Link></p>
     {loadError ? (
       <div className={styles.alert} role="alert">{loadError}</div>
     ) : <InvoiceRegister invoices={invoices} />}
@@ -254,7 +255,7 @@ function InvoiceRegister({ invoices }: { invoices: Invoice[] }) {
     <Section title="Invoice register" description="Record payments against issued invoices and review balances.">
       {rows.length ? (
         <div className={styles.cardList}>
-          {rows.map(({ invoice, total, received, balance }) => (
+          {rows.map(({ invoice, total, received, balance, credits }) => (
             <article className={styles.jobCard} key={invoice.id}>
               <div className={styles.jobTop}>
                 <div>
@@ -262,10 +263,11 @@ function InvoiceRegister({ invoices }: { invoices: Invoice[] }) {
                   <h3>{invoice.customer_name}</h3>
                   <p>{invoice.phone || 'No phone'} · Issued {date(invoice.issue_date)} · Due {date(invoice.due_date)}</p>
                 </div>
-                <span className={styles.status}>{statusLabel(invoice.status)}</span>
+                <span className={styles.status}>{invoice.status === 'paid' && credits ? 'Settled with credit' : statusLabel(invoice.status)}</span>
               </div>
               <div className={styles.financialLine}>
                 <span>Total <strong>{formatPaise(total)}</strong></span>
+                {credits > 0 && <span>Credits <strong>{formatPaise(credits)}</strong></span>}
                 <span>Received <strong>{formatPaise(received)}</strong></span>
                 <span>Balance <strong>{formatPaise(balance)}</strong></span>
               </div>

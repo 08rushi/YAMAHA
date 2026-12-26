@@ -65,3 +65,10 @@
 .rowField input,.rowField select{width:96px;min-width:0;background:#080f1c;border:1px solid #2a3a53;border-radius:8px;padding:7px 8px;color:#f1f5f9;font:inherit;font-size:.8rem}
 .rowField select{width:124px}
 .rowField input:focus-visible,.rowField select:focus-visible{outline:3px solid #93c5fd;outline-offset:1px}
+.page summary{cursor:pointer;padding:14px 0;color:#bcd8ff;font-weight:650}
+.page details{overflow-wrap:anywhere}
+.page details summary:focus-visible,.page a:focus-visible{outline:2px solid #60a5fa;outline-offset:3px}
+.line{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:12px;align-items:end;border:1px solid #30405c;border-radius:10px;min-width:0;padding:14px}
+.line legend{color:#93c5fd;padding:0 6px}
+.line button{background:none;color:#fca5a5;border:1px solid currentColor;border-radius:6px;min-height:42px;cursor:pointer}
+@media(max-width:640px){.page .inlineForm,.page .form{display:grid;grid-template-columns:minmax(0,1fr)}.page .field input,.page .field select,.page button{min-height:44px;max-width:100%}.page .jobCard{overflow-wrap:anywhere}}

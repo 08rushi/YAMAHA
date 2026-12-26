@@ -436,3 +436,64 @@ export async function recordLabourAction(_previous: OperationalActionState, form
     return done('Performed work saved.');
   } catch (error) { return fail(error, 'staff.job_card.labour'); }
 }
+
+export async function issueItemizedAction(_previous: OperationalActionState, form: FormData): Promise<OperationalActionState> {
+  try {
+    const { admin, profile } = await requireStaffAdminClient(['accounting_manager']);
+    const key = value(form,'operation_key');
+    const job = value(form,'job_id');
+    const date = value(form,'issue_date');
+    const due = value(form,'due_date');
+    const name = value(form,'customer_name');
+    const kind = value(form,'invoice_type');
+    if (!isUuid(key) || !isCalendarDate(date) || (due && (!isCalendarDate(due) || due < date))
+        || (job ? !isUuid(job) : (!name || name.length > 120 || !['service','parts','vehicle','other'].includes(kind)))) {
+      return { error: 'Check the customer, invoice type and dates.' };
+    }
+    const list = (field: string) => form.getAll(field).map(v => String(v).trim());
+    const ids = list('charge_id'), descriptions = list('line_description'), quantities = list('line_quantity');
+    const prices = list('line_price'), taxes = list('line_tax');
+    const decimal = (v: string) => /^\d{1,10}(\.\d{1,2})?$/.test(v);
+    if (!taxes.length || taxes.length > 250 || taxes.some(t => !decimal(t) || Number(t)>100)
+        || (job ? ids.length !== taxes.length || !ids.every(isUuid) :
+          [descriptions, quantities, prices].some(items => items.length !== taxes.length) ||
+          descriptions.some(d => !d || d.length > 200) || quantities.some(q => !decimal(q) || Number(q)<=0)
+          || !prices.every(decimal))) return { error: 'Check item descriptions, units, prices and tax rates.' };
+    const lines = taxes.map((tax,i) => job ? { id: ids[i], tax } :
+      { description: descriptions[i], quantity: quantities[i], price: prices[i], tax });
+    const { data, error } = await admin.rpc('issue_itemized_invoice', {
+      p_key: key, p_actor: profile.id, p_job: job || null, p_name: job ? null : name,
+      p_phone: job ? null : value(form,'phone',30), p_kind: job ? 'service' : kind,
+      p_date: date, p_due: due || null, p_lines: lines,
+    });
+    if (error?.code === 'P1910') return { error: 'Job already billed or charges changed. Refresh the register.' };
+    if (error?.code === 'P1010') return { error: 'The original request is already saved. Check the register.' };
+    if (error || !isUuid(data)) return { error: 'Invoice could not be confirmed. Check the lines and retry.' };
+    revalidatePath('/dashboard/staff/billing');
+    return done('Itemized invoice issued.');
+  } catch (error) { return fail(error,'staff.invoice.itemized'); }
+}
+
+export async function adjustAccountAction(_previous: OperationalActionState, form: FormData): Promise<OperationalActionState> {
+  try {
+    const { admin, profile } = await requireStaffAdminClient(['accounting_manager']);
+    const operation = value(form,'operation');
+    const key = value(form,'operation_key');
+    const id = value(form,'target_id');
+    const amount = decimalValue(form,'amount');
+    const detail = value(form,'detail');
+    if (!['credit','match'].includes(operation) || !isUuid(key) || !isUuid(id) || !(amount>0)
+        || !detail || detail.length > (operation === 'credit' ? 200 : 120)) {
+      return { error: 'Check the selected entry, amount and supporting details.' };
+    }
+    const { data, error } = operation === 'credit'
+      ? await admin.rpc('post_invoice_credit', { p_key:key, p_actor:profile.id, p_invoice:id, p_amount:amount, p_reason:detail })
+      : await admin.rpc('match_receipt', { p_payment:id, p_actor:profile.id, p_amount:amount, p_reference:detail });
+    if (error?.code === 'P1911') return { error: 'Credit exceeds the unpaid balance or this invoice is closed.' };
+    if (error?.code === 'P1912') return { error: 'Check the statement amount and use a unique reference.' };
+    if (error || !isUuid(data)) return { error: 'Entry could not be confirmed. Review the register before retrying.' };
+    revalidatePath('/dashboard/staff/billing');
+    revalidatePath('/dashboard/user');
+    return done(operation === 'credit' ? 'Credit note posted.' : 'Payment reconciled.');
+  } catch (error) { return fail(error,'staff.invoice.adjust'); }
+}

@@ -53,6 +53,8 @@ interface Props {
     subtotal: number;
     tax_amount: number;
     total_amount: number;
+    credited?: number;
+    outstanding?: number;
   }[] | null;
   vehicles?: GarageVehicle[];
   garageError?: string;
@@ -775,13 +777,15 @@ export default function UserDashboardView({
                 {releasedInvoices.map(invoice => (
                   <article key={invoice.invoice_number} className={styles.recordCard}>
                     <div>
-                      <span className={styles.typeBadge}>{statusLabel(invoice.status)}</span>
+                      <span className={styles.typeBadge}>{invoice.status === 'paid' && Number(invoice.credited) > 0 ? 'Settled with credit' : statusLabel(invoice.status)}</span>
                       <strong>{invoice.invoice_number} · {statusLabel(invoice.invoice_type)}</strong>
                       <div className={styles.recordMeta}>
                         <span>Issue date: {invoice.issue_date}</span>
                         <span>Subtotal ₹{Number(invoice.subtotal).toFixed(2)}</span>
                         <span>Tax ₹{Number(invoice.tax_amount).toFixed(2)}</span>
                         <span>Total ₹{Number(invoice.total_amount).toFixed(2)}</span>
+                        {Number(invoice.credited) > 0 && <span>Credits ₹{Number(invoice.credited).toFixed(2)}</span>}
+                        {invoice.outstanding != null && <span>Outstanding ₹{Number(invoice.outstanding).toFixed(2)}</span>}
                       </div>
                     </div>
                   </article>

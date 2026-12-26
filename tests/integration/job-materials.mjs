@@ -47,4 +47,54 @@ export async function verifyMaterials(sql) {
   assert.equal(Number(report.units),3);
   assert.equal(Number(report.reserved),0);
   console.log('Stock history, concurrent reservations, retry, release, closure and labour passed');
+
+  const actor = randomUUID();
+  await sql`insert into auth.users(id,email) values(${actor},'billing@example.invalid')`;
+  await sql`update user_profiles set role='accounting_manager' where id=${actor}`;
+  const lines = await sql`select id,case when description='Fitting' then 10 else 5 end tax from job_charges where job_id=${a} order by id`;
+  const key = randomUUID();
+  const bill = (id, owner=actor, items=lines) => async tx => {
+    await tx`set local role service_role`;
+    const [row] = await tx`select issue_itemized_invoice(${id},${owner},${a},null,null,'service',
+      current_date,null,${tx.json([...items])}) as id`;
+    return row.id;
+  };
+  await assert.rejects(sql.begin(bill(key,mechanic)),{code:'42501'});
+  await assert.rejects(sql.begin(bill(key,actor,lines.slice(0,1))),{code:'P1910'});
+  const [invoice,replay] = await overlap(sql,bill(key),bill(key));
+  assert.equal(invoice,replay);
+  await assert.rejects(sql.begin(bill(randomUUID())),{code:'P1910'});
+  const [issued] = await sql`select subtotal,tax_amount,total_amount from invoices where id=${invoice}`;
+  assert.deepEqual(Object.values(issued).map(Number),[155,11.5,166.5]);
+  const credit = (amount, token=randomUUID()) => async tx => {
+    await tx`set local role service_role`;
+    await tx`select post_invoice_credit(${token},${actor},${invoice},${amount},'Adjustment')`;
+  };
+  const pay = amount => async tx => {
+    await tx`set local role service_role`;
+    const [row] = await tx`select record_invoice_payment_once(${invoice},${amount},current_date,
+      'upi','QA','',${actor},${randomUUID()}) as id`;
+    return row.id;
+  };
+  const creditKey = randomUUID();
+  await assert.rejects(overlap(sql,credit(16.5,creditKey),pay(151)),/exceeds/);
+  await sql.begin(credit(16.5,creditKey));
+  await assert.rejects(sql.begin(credit(1,creditKey)),{code:'P1010'});
+  await assert.rejects(overlap(sql,pay(100),credit(51)),{code:'P1911'});
+  const [payment] = await sql`select id from payments where invoice_id=${invoice}`;
+  const match = async (id,amount) => sql`select match_receipt(${id},${actor},${amount},'QA-REF')`;
+  await assert.rejects(match(payment.id,99),{code:'P1912'});
+  await match(payment.id,100);
+  await match(payment.id,100);
+  const final = await sql.begin(pay(50));
+  await assert.rejects(match(final,50),{code:'P1912'});
+  await assert.rejects(sql.begin(credit(0.01)),{code:'P1911'});
+  const [summary] = await sql`select * from billing_overview`;
+  assert.deepEqual(['billed','tax','credits','received','reconciled','unmatched','outstanding'].map(k=>Number(summary[k])),
+    [166.5,11.5,16.5,150,100,50,0]);
+  const [permissions] = await sql`select has_table_privilege('authenticated','billing_overview','select')
+    or has_table_privilege('authenticated','receipt_matches','select')
+    or has_function_privilege('authenticated','public.post_invoice_credit(uuid,uuid,uuid,numeric,text)','execute') as unsafe`;
+  assert.equal(permissions.unsafe,false);
+  console.log('Job invoice, line taxes, both credit/payment races, settlement, reconciliation and reports passed');
 }

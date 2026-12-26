@@ -24,6 +24,7 @@ const groups = {
     createSparePartAction: 'store_inventory_manager', updateSparePartStockAction: 'store_inventory_manager',
     createVehicleStockAction: 'store_inventory_manager', updateVehicleStockAction: 'store_inventory_manager',
     createFinanceApplicationAction: 'finance_manager', updateFinanceApplicationAction: 'finance_manager',
+    issueItemizedAction: 'accounting_manager', adjustAccountAction: 'accounting_manager',
     reviewInvoiceAction: 'accounting_manager', createInvoiceAction: 'accounting_manager', recordInvoicePaymentAction: 'accounting_manager',
   }],
   owner: ['app/dashboard/owner/actions.ts', Object.fromEntries([

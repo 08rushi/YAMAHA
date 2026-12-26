@@ -1,6 +1,7 @@
 type InvoiceAmounts = {
   status: string;
   total_amount: number | string;
+  credited?: number | string;
   payments: readonly { amount: number | string; status: string }[];
 };
 
@@ -12,6 +13,7 @@ function validAmount(value: unknown): boolean {
 
 export function hasInvoiceAmounts(invoice: InvoiceAmounts | null): boolean {
   return Boolean(invoice && validAmount(invoice.total_amount)
+    && (invoice.credited === undefined || (validAmount(invoice.credited) && Number(invoice.credited) <= Number(invoice.total_amount)))
     && ['draft', 'issued', 'partially_paid', 'paid', 'overdue', 'cancelled'].includes(invoice.status)
     && Array.isArray(invoice.payments)
     && invoice.payments.every(payment => payment && validAmount(payment.amount)
@@ -35,12 +37,13 @@ export function summarizeInvoices<Invoice extends InvoiceAmounts>(invoices: read
       payment.status === 'recorded' ? sum + Math.round(Number(payment.amount) * 100) : sum
     ), 0);
     const billable = invoice.status !== 'cancelled' && invoice.status !== 'draft';
-    const balance = billable ? Math.max(0, total - payments) : 0;
+    const credits = Math.round(Number(invoice.credited ?? 0) * 100);
+    const balance = billable ? Math.max(0, total - credits - payments) : 0;
 
     if (billable) billed += total;
     received += payments;
     outstanding += balance;
-    return { invoice, total, received: payments, balance };
+    return { invoice, total, received: payments, balance, credits };
   });
 
   return { rows, billed, received, outstanding };

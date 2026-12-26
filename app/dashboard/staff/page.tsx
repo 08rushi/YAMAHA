@@ -88,7 +88,7 @@ export default async function StaffDashboardPage() {
         return <FinanceManagerDashboard profile={profile} applications={data} />;
       }
       const { data, error } = await admin.from('invoices')
-        .select('id,review_version,verified_account,verified_visit,released_at,invoice_number,customer_name,phone,invoice_type,status,issue_date,due_date,subtotal,tax_amount,total_amount,payments(id,amount,payment_date,method,status)')
+        .select('id,review_version,verified_account,verified_visit,released_at,invoice_number,customer_name,phone,invoice_type,status,issue_date,due_date,subtotal,tax_amount,total_amount,credited,payments(id,amount,payment_date,method,status)')
         .order('issue_date', { ascending: false }).limit(500);
       if (error || !Array.isArray(data) || !data.every(hasInvoiceAmounts)) {
         const fallback = 'Invoice and payment details could not be confirmed. Refresh to try again.';

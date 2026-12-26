@@ -37,3 +37,12 @@ test('invoice and payment values must match the database precision and range', (
   assert.equal(hasInvoiceAmounts({ ...invoice, payments: [{ amount: 0, status: 'recorded' }] }), false);
   assert.equal(hasInvoiceAmounts({ ...invoice, payments: [{ amount: 0.01, status: 'reversed' }] }), true);
 });
+
+test('credits reduce balances without counting as payments or changing original billing', () => {
+  const row = { status: 'partially_paid', total_amount: '100.20', credited: '30.10',
+    payments: [{ status: 'recorded', amount: '20.05' }] };
+  assert.equal(hasInvoiceAmounts(row), true);
+  for (const credited of [null, -1, '0.001', '100.21']) assert.equal(hasInvoiceAmounts({...row,credited}), false);
+  const totals = summarizeInvoices([row]);
+  assert.deepEqual([totals.billed,totals.received,totals.outstanding],[10020,2005,5005]);
+});
