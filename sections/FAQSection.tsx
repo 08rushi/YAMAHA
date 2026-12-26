@@ -5,6 +5,7 @@ import styles from './FAQSection.module.css';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { FiChevronDown } from 'react-icons/fi';
 import clsx from 'clsx';
+import { CatalogueAssistant } from './CatalogueAssistant';
 
 const FAQS = [
   {
@@ -74,6 +75,7 @@ export const FAQSection: React.FC = () => {
             );
           })}
         </div>
+        <CatalogueAssistant />
       </div>
     </section>
   );

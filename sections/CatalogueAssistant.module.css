@@ -1,0 +1,61 @@
+.assistant {
+  margin-block-start: 1rem;
+  padding: 1rem clamp(1rem, 3vw, 1.75rem);
+  background: var(--color-obsidian-850);
+  border: 1px solid var(--color-obsidian-border);
+  border-radius: var(--radius-lg);
+}
+
+.assistant summary {
+  min-height: 24px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.assistant :focus-visible {
+  outline-color: #a5b4fc;
+}
+
+.form {
+  margin-top: 1rem;
+}
+
+.form label {
+  font-weight: 600;
+}
+
+.form p {
+  margin-block: 0.25rem 0.75rem;
+  color: #cbd5e1;
+  font-size: 0.875rem;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.controls input {
+  flex: 1 1 14rem;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #64748b;
+  border-radius: var(--radius-sm);
+  background: var(--color-obsidian-950);
+  color: var(--color-white);
+  font: inherit;
+}
+
+.answer:not(:empty) {
+  margin-top: 1rem;
+}
+
+.answer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  color: #c7d2fe;
+  text-decoration: underline;
+}
