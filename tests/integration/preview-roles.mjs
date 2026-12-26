@@ -17,7 +17,9 @@ const roles = { user: 'customer', staff: 'service_advisor', owner: 'owner' };
 const model = 'Preview service bike';
 const browser = await chromium.launch({ channel: 'chrome' });
 try {
-  for (const [home, role] of Object.entries(roles)) {
+  for (const role of [...Object.values(roles),'store_inventory_manager','mechanic','accounting_manager']) {
+    const home = role === 'owner' ? 'owner' : role === 'customer' ? 'user' : 'staff';
+    console.log('Starting',role);
     const email = home + '-' + randomUUID() + '@example.com';
     const password = randomUUID() + 'Aa9!';
     const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
@@ -54,7 +56,17 @@ try {
         await visit('/dashboard/' + other);
         await verifyHome();
       }
-      // All three users operate on the same appointment through the real UI.
+      const click = name => page.getByRole('button',{name,exact:true}).click();
+      const visible = text => page.getByText(text).first().waitFor();
+      const fill = (name,value) => page.locator('input[name='+name+']').fill(value);
+      const billing = '/dashboard/staff/billing';
+      const records = '/dashboard/staff/records';
+      for (const [target,allowed] of [[billing,'accounting_manager'],[records,'store_inventory_manager']]) {
+        if (role === allowed) continue;
+        await visit(target);
+        await verifyHome();
+      }
+      // One appointment passes through the customer, advisor, owner, workshop and accounts.
       if (home === 'user') {
         await page.getByRole('button', { name: 'Request Appointment' }).click();
         const form = page.locator('form').filter({ has: page.locator('input[name=model]') });
@@ -64,17 +76,85 @@ try {
         await form.locator('input[name=service_date]').fill(visitDate);
         await form.getByRole('button', { name: 'Submit Service Request' }).click();
         await page.getByText(/Your service request has been submitted/).first().waitFor();
-      } else if (home === 'staff') {
+      } else if (role === 'service_advisor') {
         await page.getByRole('button', { name: /All Scheduled Jobs/ }).click();
         const row = page.getByRole('row').filter({ hasText: model });
         await row.getByRole('button', { name: /Update Job/ }).click();
         await page.locator('#service-status-select').selectOption('confirmed');
         await page.getByRole('button', { name: 'Save Status & Notes' }).click();
         await page.getByText(/Service appointment updated/).first().waitFor();
-      } else {
+      } else if (role === 'owner') {
         await page.getByRole('button', { name: /Service operations/ }).click();
         const row = page.getByRole('row').filter({ hasText: model });
         assert.equal(await row.locator('select[name=status]').inputValue(), 'confirmed');
+        await row.locator('select[name=status]').selectOption('in_progress');
+        await row.getByRole('button',{name:'Update',exact:true}).click();
+        await visible(/Appointment status updated/);
+      } else if (role === 'store_inventory_manager') {
+        await fill('part_code','FILTER-1');
+        await fill('name','Preview filter');
+        await fill('unit_price','40');
+        await fill('stock_quantity','5');
+        await click('Add spare part');
+        await visible(/Spare part added/);
+        await visit(records);
+        await visible('FILTER-1');
+        await visible('Opening');
+        await visit(destination);
+      } else if (role === 'mechanic') {
+        await page.setViewportSize({width:390,height:844});
+        await click('Claim job');
+        await page.locator('select[name=operation]').waitFor();
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
+        await page.locator('form').filter({has:page.locator('select[name=operation]')}).locator('input[name=quantity]').fill('3');
+        await click('Update reservation');
+        await visible(/Reserved · Preview filter × 3/);
+        await click('Issue part');
+        await visible(/Issued · Preview filter × 1/);
+        await fill('description','Fitting');
+        await fill('rate','60');
+        await click('Record labour');
+        await visible(/Fitting ·/);
+        await page.locator('select[name=status]').selectOption('completed');
+        await click('Save job progress');
+        await visible(/No active job cards/);
+        const stock = await admin.from('spare_parts').select('stock_quantity,reserved_quantity').eq('part_code','FILTER-1').single();
+        assert.deepEqual(stock.data,{stock_quantity:4,reserved_quantity:0});
+        const history = await admin.from('customer_records').select('id').eq('record_type','service_history');
+        assert.equal(history.data?.length,1);
+      } else if (role === 'accounting_manager') {
+        await visit(billing);
+        await page.locator('summary').filter({hasText:model}).click();
+        const job = page.locator('form').filter({has:page.locator('input[name=job_id]')});
+        for (const tax of await job.locator('input[name=line_tax]').all()) await tax.fill('10');
+        await job.getByRole('button',{name:'Issue itemized invoice'}).click();
+        await visible('Gross ₹110.00');
+        await page.getByText('Credit unpaid balance').click();
+        await page.locator('input[name=amount]:visible').fill('10');
+        await page.locator('input[name=detail]:visible').fill('Preview allowance');
+        await click('Post credit note');
+        await visible('Due ₹100.00');
+        await visit(destination);
+        await fill('amount','100');
+        await click('Record payment');
+        await visible('Balance ₹0.00');
+        await visit(billing);
+        await page.locator('summary').filter({hasText:'Awaiting reconciliation'}).click();
+        await page.locator('input[name=amount]:visible').fill('100');
+        await page.locator('input[name=detail]:visible').fill('PREVIEW-001');
+        await click('Match payment');
+        await visible(/Matched to PREVIEW-001/);
+        await page.getByText('Create a manual itemized invoice').click();
+        await fill('customer_name','Counter fixture');
+        await click('Add item');
+        for (const [i,label] of ['Goods','Fitting'].entries()) {
+          await page.locator('input[name=line_description]').nth(i).fill(label);
+          await page.locator('input[name=line_price]').nth(i).fill('10');
+          await page.locator('input[name=line_tax]').nth(i).fill(String(i*10));
+        }
+        await click('Issue itemized invoice');
+        await visible('Gross ₹21.00');
+        await visit(destination);
       }
       await page.getByRole('button', { name: 'Sign out', exact: true }).first().click();
       await page.waitForURL(url => url.pathname === '/');
