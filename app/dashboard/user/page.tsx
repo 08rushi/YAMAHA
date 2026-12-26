@@ -25,19 +25,27 @@ export default async function CustomerDashboardPage() {
   try {
     const supabase = await createSupabaseServerClient();
     const todayIST = todayInIST();
-    const [recordsRes, appointmentResult, billing, notices] = await Promise.all([
-      supabase
+    // Read failures must stay local to the panel that requested the data.
+    async function readRecords(): Promise<CustomerRecord[] | null> {
+      const { data, error } = await supabase
         .from('customer_records')
         .select('id,record_type,title,summary,occurred_at,created_at,service_appointment_id')
         .eq('customer_id', profile.id)
         .order('created_at', { ascending: false })
-        .limit(100),
-      queryCustomerAppointments(supabase, profile.id, todayIST),
+        .limit(100);
+      return !error && Array.isArray(data) ? data as CustomerRecord[] : null;
+    }
+
+    const [recordRows, appointmentResult, billing, notices] = await Promise.all([
+      readRecords().catch(() => null),
+      queryCustomerAppointments(supabase, profile.id, todayIST).catch(() => ({
+        appointments: [], overviewAppointment: undefined, errors: [new Error('Appointments unavailable')],
+      })),
       Promise.resolve().then(() => supabase.rpc('customer_released_invoices')).catch(() => null),
       Promise.resolve().then(() => supabase.rpc('customer_service_notices')).catch(() => null),
     ]);
 
-    const records = (recordsRes.data ?? []) as CustomerRecord[];
+    const records: CustomerRecord[] = recordRows ?? [];
     const garage = await customerGarage(profile.id, records.flatMap(record =>
       record.record_type === 'service_history' && record.service_appointment_id ? [record.service_appointment_id] : []
     ));
@@ -45,7 +53,7 @@ export default async function CustomerDashboardPage() {
     // If appointment queries fail, preserve historical customer records rather than failing whole page.
     const { appointments, overviewAppointment, errors: appointmentErrors } = appointmentResult;
 
-    const loadError = recordsRes.error
+    const loadError = recordRows === null
       ? 'Account records could not be retrieved from the server. Please try again.'
       : undefined;
 

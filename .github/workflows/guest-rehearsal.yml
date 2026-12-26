@@ -4,6 +4,9 @@ on:
   push:
     branches: ['feature/YAMAHA/Guest', 'feature/YAMAHA/chatGpt']
     paths:
+      - 'app/dashboard/user/appointmentSelection.ts'
+      - 'app/dashboard/user/page.tsx'
+      - 'tests/dashboard-customer-reads.test.mjs'
       - 'app/dashboard/owner/OwnerDashboardView.tsx'
       - 'app/dashboard/owner/overviewMetrics.ts'
       - 'app/dashboard/owner/page.tsx'

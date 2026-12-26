@@ -192,7 +192,8 @@ export async function queryCustomerAppointments(
   customerId: string,
   todayIST: string
 ): Promise<CustomerAppointmentsQueryResult> {
-  const [historyRes, ...candidateResults] = await Promise.all([
+  // Each bounded read can contribute independently. Never use rows paired with an error.
+  const results = await Promise.allSettled([
     baseAppointmentQuery(supabase, customerId)
       .order('service_date', { ascending: false })
       .order('created_at', { ascending: false })
@@ -202,16 +203,24 @@ export async function queryCustomerAppointments(
     ),
   ]);
 
-  const responses = [historyRes, ...candidateResults];
-  const errors = responses.map((res) => res.error).filter(Boolean);
-  const appointments = historyRes.error
-    ? []
-    : ((historyRes.data ?? []) as CustomerAppointment[]);
+  const errors: unknown[] = [];
+  const responses = results.map((result): CustomerAppointment[] => {
+    if (result.status === 'rejected') {
+      errors.push(result.reason || new Error('Appointment read failed'));
+      return [];
+    }
+    const response = result.value;
+    if (response?.error || !Array.isArray(response?.data)) {
+      errors.push(response?.error || new Error('Missing appointment data'));
+      return [];
+    }
+    return response.data as CustomerAppointment[];
+  });
+  const appointments = responses[0];
 
   const candidatesById = new Map<string, CustomerAppointment>();
-  for (const res of responses) {
-    if (res.error || !Array.isArray(res.data)) continue;
-    for (const row of res.data as CustomerAppointment[]) {
+  for (const rows of responses) {
+    for (const row of rows) {
       candidatesById.set(row.id, row);
     }
   }
