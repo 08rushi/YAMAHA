@@ -8,6 +8,8 @@ This command blanks the application database credentials and environment marker 
 
 December 26 verification: Next.js 16.5.2, React 19.3.1, 468 regression tests, TypeScript and credential-free build passed; npm audit reported zero vulnerabilities. The previously installed Next.js 16.4.3 and React 19.2.8 did not match the lockfile.
 
+After the offline build, `node tests/integration/offline-routes.mjs` starts a temporary loopback production server on port 3029 and checks 11 public HTML routes, four signed-out dashboard redirects and the 404 response. It terminates its server when finished. This check passed on December 26; it does not replace browser accessibility or authenticated database acceptance.
+
 **Current decision (2026-12-09):** The main Yamaha Supabase project is the sole hosted database. The staging project and deployment instructions below are historical references. The existing startup guard and configuration remain as documented.
 **Do not** put real keys in this file, in `.env.example`, or in any commit.
 
