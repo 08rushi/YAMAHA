@@ -2,7 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { Navbar } from '@/layouts/Navbar';
 import { Footer } from '@/layouts/Footer';
-import { Button } from '@/components/ui/Button';
+import buttonStyles from '@/components/ui/Button.module.css';
 import { FiArrowLeft, FiSearch } from 'react-icons/fi';
 import styles from './not-found.module.css';
 
@@ -25,20 +25,15 @@ export default function NotFound() {
         </p>
 
         <div className={styles.btnGroup}>
-          <Link href="/motorcycles">
-            <Button variant="primary">
+          <Link href="/motorcycles" className={`${buttonStyles.button} ${buttonStyles.primary}`}>
               Browse Motorcycles
-            </Button>
           </Link>
-          <Link href="/scooters">
-            <Button variant="whiteOutline">
+          <Link href="/scooters" className={`${buttonStyles.button} ${buttonStyles.whiteOutline}`}>
               Browse Scooters
-            </Button>
           </Link>
-          <Link href="/">
-            <Button variant="whiteOutline" icon={<FiArrowLeft size={16} />}>
+          <Link href="/" className={`${buttonStyles.button} ${buttonStyles.whiteOutline}`}>
               Back to Home
-            </Button>
+              <FiArrowLeft size={16} aria-hidden="true" />
           </Link>
         </div>
       </section>
