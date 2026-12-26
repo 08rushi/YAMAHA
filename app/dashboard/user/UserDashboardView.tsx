@@ -500,7 +500,7 @@ export default function UserDashboardView({
 
         {/* Tab 1: Overview & Profile */}
         {activeTab === 'overview' && (
-          <div className={styles.twoColumns} id="customer-main-content">
+          <div className={styles.twoColumns} id="customer-main-content" tabIndex={-1}>
             <section className={styles.panel}>
               <div className={styles.panelHeader}>
                 <div>
@@ -708,7 +708,7 @@ export default function UserDashboardView({
 
         {/* Tab 2: Service History */}
         {activeTab === 'service_history' && (
-          <section className={styles.panel} id="customer-main-content">
+          <section className={styles.panel} id="customer-main-content" tabIndex={-1}>
             <div className={styles.panelHeader}>
               <div>
                 <h2>Verified Service History{!loadError && ` (${serviceHistory.length})`}</h2>
@@ -759,7 +759,7 @@ export default function UserDashboardView({
 
         {/* Account records do not establish issuance or payment. */}
         {activeTab === 'invoices' && (
-          <section className={styles.panel} id="customer-main-content">
+          <section className={styles.panel} id="customer-main-content" tabIndex={-1}>
             <div className={styles.panelHeader}>
               <div>
                 <h2>Released invoices</h2>
@@ -828,7 +828,7 @@ export default function UserDashboardView({
 
         {/* Tab 4: Service Requests */}
         {activeTab === 'service_requests' && (
-          <section className={styles.panel} id="customer-main-content">
+          <section className={styles.panel} id="customer-main-content" tabIndex={-1}>
             <div className={styles.panelHeader}>
               <div>
                 <h2>Your Service Requests{!loadError && !appointmentsLoadError && ` (${appointments.length || serviceRequests.length})`}</h2>
@@ -908,7 +908,7 @@ export default function UserDashboardView({
 
         {/* Tab 5: Account Notices */}
         {activeTab === 'notices' && (
-          <section className={styles.panel} id="customer-main-content">
+          <section className={styles.panel} id="customer-main-content" tabIndex={-1}>
             <div className={styles.panelHeader}>
               <div>
                 <h2>Account Notices</h2>
