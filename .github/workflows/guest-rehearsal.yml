@@ -50,8 +50,12 @@ jobs:
         if: always() && !cancelled() && steps.dependencies.outcome == 'success'
         run: ./node_modules/.bin/tsc --noEmit --incremental false
       - name: Production build without hosted database credentials
+        id: build
         if: always() && !cancelled() && steps.dependencies.outcome == 'success'
         run: npm run build
+      - name: Public routes and signed-out runtime containment
+        if: always() && !cancelled() && steps.build.outcome == 'success'
+        run: node tests/integration/offline-routes.mjs
 
   accessibility:
     runs-on: ubuntu-24.04
