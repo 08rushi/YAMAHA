@@ -1,5 +1,13 @@
 # Environment Configuration: Local, Staging, Production
 
+## Credential-free verification (December 26)
+
+After `npm ci --no-audit --no-fund`, run `node scripts/verify-offline.mjs` from the repository. It runs TypeScript, the Node regression suite and a production build using the installed locked tools. Failure stops the sequence and returns a nonzero exit status.
+
+This command blanks the application database credentials and environment marker only in child processes; it does not edit local environment files. It is useful when local settings contain placeholders. Its generated build is for offline verification, **not deployment**. Rebuild with the target environment before deploying. It does not verify hosted authentication, database workflows, notifications or recovery.
+
+December 26 verification: Next.js 16.5.2, React 19.3.1, 468 regression tests, TypeScript and credential-free build passed; npm audit reported zero vulnerabilities. The previously installed Next.js 16.4.3 and React 19.2.8 did not match the lockfile.
+
 **Current decision (2026-12-09):** The main Yamaha Supabase project is the sole hosted database. The staging project and deployment instructions below are historical references. The existing startup guard and configuration remain as documented.
 **Do not** put real keys in this file, in `.env.example`, or in any commit.
 
