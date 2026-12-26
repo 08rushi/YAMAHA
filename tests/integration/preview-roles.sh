@@ -16,6 +16,7 @@ unset DATABASE_URL SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD
   supabase start -x studio,storage-api,imgproxy,edge-runtime,realtime,logflare,vector,supavisor,mailpit,postgres-meta > /dev/null
   supabase status -o json > local.json
 )
+export NEXT_PUBLIC_APP_ENV=local
 export NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3017
 export NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
 [[ "$(jq -r .API_URL "$work/local.json")" == "$NEXT_PUBLIC_SUPABASE_URL" ]]

@@ -14,6 +14,7 @@ const admin = createClient(api, process.env.SUPABASE_SERVICE_ROLE_KEY, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
 const roles = { user: 'customer', staff: 'service_advisor', owner: 'owner' };
+const model = 'Preview service bike';
 const browser = await chromium.launch({ channel: 'chrome' });
 try {
   for (const [home, role] of Object.entries(roles)) {
@@ -52,6 +53,28 @@ try {
         if (other === home) continue;
         await visit('/dashboard/' + other);
         await verifyHome();
+      }
+      // All three users operate on the same appointment through the real UI.
+      if (home === 'user') {
+        await page.getByRole('button', { name: 'Request Appointment' }).click();
+        const form = page.locator('form').filter({ has: page.locator('input[name=model]') });
+        await form.locator('input[name=model]').fill(model);
+        await form.locator('input[name=phone]').fill('9000000001');
+        const visitDate = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
+        await form.locator('input[name=service_date]').fill(visitDate);
+        await form.getByRole('button', { name: 'Submit Service Request' }).click();
+        await page.getByText(/Your service request has been submitted/).first().waitFor();
+      } else if (home === 'staff') {
+        await page.getByRole('button', { name: /All Scheduled Jobs/ }).click();
+        const row = page.getByRole('row').filter({ hasText: model });
+        await row.getByRole('button', { name: /Update Job/ }).click();
+        await page.locator('#service-status-select').selectOption('confirmed');
+        await page.getByRole('button', { name: 'Save Status & Notes' }).click();
+        await page.getByText(/Service appointment updated/).first().waitFor();
+      } else {
+        await page.getByRole('button', { name: /Service operations/ }).click();
+        const row = page.getByRole('row').filter({ hasText: model });
+        assert.equal(await row.locator('select[name=status]').inputValue(), 'confirmed');
       }
       await page.getByRole('button', { name: 'Sign out', exact: true }).first().click();
       await page.waitForURL(url => url.pathname === '/');
