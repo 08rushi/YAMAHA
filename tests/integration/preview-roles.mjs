@@ -74,6 +74,23 @@ try {
         await visit(target);
         await verifyHome();
       }
+      const analytics = '/dashboard/owner/analytics';
+      await visit(analytics);
+      if (role === 'owner') {
+        await visible('Business analytics');
+        await visible('Daily activity');
+        await visible('Staff activity');
+        const response = await context.request.get(site+analytics+'/export?period=day');
+        assert.equal(response.status(),200);
+        assert.equal(response.headers()['cache-control'].includes('no-store'),true);
+        assert.match(await response.text(),/^Date \(IST\),Invoiced/);
+        await visit(destination);
+        console.log('Passed owner analytics and daily CSV download');
+      } else {
+        await verifyHome();
+        const denied = await context.request.get(site+analytics+'/export?period=day',{maxRedirects:0});
+        assert.ok([303,307,308].includes(denied.status()));
+      }
       // One appointment passes through the customer, advisor, owner, workshop and accounts.
       if (home === 'user') {
         await page.getByRole('button', { name: 'Request Appointment' }).click();

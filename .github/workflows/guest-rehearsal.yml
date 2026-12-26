@@ -4,6 +4,9 @@ on:
   push:
     branches: ['feature/YAMAHA/Guest', 'feature/YAMAHA/chatGpt']
     paths:
+      - 'app/dashboard/owner/analytics/**'
+      - 'tests/integration/owner-analytics.sql'
+      - 'tests/dashboard-analytics.test.mjs'
       - 'tests/integration/preview-roles.*'
       - 'app/login/**'
       - 'app/dashboard/*/actions.ts'

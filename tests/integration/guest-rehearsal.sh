@@ -36,7 +36,7 @@ for file in supabase/migrations/*.sql; do
   echo "Applying $file"
   run_sql -q -f "$file"
 done
-for name in payment-request-idempotency customer-invoices; do
+for name in payment-request-idempotency customer-invoices owner-analytics; do
   run_sql -f "tests/integration/$name.sql"
   echo "Passed $name"
 done

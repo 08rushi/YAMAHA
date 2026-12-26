@@ -1,0 +1,18 @@
+.page{min-height:100vh;background:#080e19;color:#e8f1ff;padding:clamp(18px,4vw,60px) max(5vw,calc((100vw - 1280px)/2));font-variant-numeric:tabular-nums;line-height:1.5}
+.page header,.page nav,.page form{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:22px 0}
+.page header{justify-content:space-between}.page form{align-items:end}
+.page h1{font-size:clamp(1.8rem,4vw,3rem);line-height:1.15;margin:8px 0}
+.page h2{font-size:1.15rem;margin:0 0 12px}.page small,.page a{color:#9ac5ff}
+.page p{color:#adbed5;font-size:.9rem;margin:12px 0 18px}
+.page nav a,.page input,.page button,.page header a{border:1px solid #365379;background:#111f35;color:#e6efff;padding:10px 14px;border-radius:9px;font:inherit;text-decoration:none;text-transform:capitalize;cursor:pointer}
+.page input{display:block;margin-top:6px;color-scheme:dark}.page button,.page nav [aria-current]{background:#285fc6;border-color:#72a6fb}
+.page :focus-visible{outline:3px solid #76dcea;outline-offset:3px}
+.grid,.split{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.split{grid-template-columns:1fr 1fr}.page section,.page article{background:#101b2d;border:1px solid #263b55;border-radius:14px;min-width:0;padding:18px;overflow-wrap:anywhere}
+.page section{margin:12px 0}.page article{color:#c6d6ef}.page strong{display:block;font-size:clamp(1.2rem,2vw,1.8rem);color:white;margin:6px 0}
+.page section article{margin:8px 0;background:#0c1626}.page section strong{font-size:1rem}
+.scroll{overflow:auto;max-height:390px}.page table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:.86rem}
+.page th,.page td{text-align:right;padding:12px;border-bottom:1px solid #243957}.page th:first-child{text-align:left}
+.page thead th{position:sticky;top:0;background:#17273d;color:#c2d8f4}.page i{display:block;height:4px;border-radius:4px;margin-top:4px}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.split{display:block}.page article{padding:12px}.page label{max-width:100%}.page input{max-width:100%}}
+@media(max-width:430px){.grid{grid-template-columns:1fr}}
