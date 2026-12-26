@@ -1637,6 +1637,39 @@ export async function runAuthorizationCases() {
     assert.equal(other.appointments.length, 0);
     assert.equal(other.overviewAppointment, undefined);
   });
+  await check('customer service request: invalid details and staff-only slots never reach the RPC', async () => {
+    for (const [field, value] of [
+      ['service_date', '2000-01-01'], ['service_date', '2099-02-29'],
+      ['service_slot', '13:00-14:00'], ['service_slot', '17:00-18:00'],
+      ['phone', '1234567890'], ['model', '   '],
+    ]) {
+      h.reset('customer');
+      const form = actionForm();
+      form.set(field, value);
+      const result = await h.modules.customer.submitServiceRequestCustomerAction({}, form);
+      assert.ok(result.error, field);
+      assert.equal(result.message, undefined);
+      assert.deepEqual(h.state.rpcs, []);
+      assert.deepEqual(h.state.invalidations, []);
+    }
+  });
+  await check('customer service request: RPC failure stays private and allows a successful retry', async () => {
+    h.reset('customer', { cookieRpcResult: { data: null, error: { message: 'PRIVATE_DATABASE_DETAIL' } } });
+    const book = h.modules.customer.submitServiceRequestCustomerAction;
+    const form = actionForm();
+    const failed = await book({}, form);
+    assert.equal(failed.error, 'Unable to submit your service request. Please try again.');
+    assert.equal(failed.message, undefined);
+    assert.equal(h.state.rpcs.length, 1);
+    assert.deepEqual(h.state.invalidations, []);
+    h.state.cookieRpcResult = null;
+    const retry = await book(failed, form);
+    assert.ok(retry.message);
+    assert.equal(retry.error, undefined);
+    assert.equal(h.state.rpcs.length, 2);
+    assert.deepEqual(h.state.invalidations, ['/dashboard/user']);
+    assert.equal(h.state.privilegedClients, 0);
+  });
   await check('customer service request: caller identity is not supplied to RPC', async () => {
     h.reset('customer');
     const data = actionForm(); data.set('customer_id', 'customer-b');
