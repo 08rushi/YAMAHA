@@ -33,6 +33,16 @@ The four earlier [version aliases](reports/codex-audit/DATABASE_ARCHITECTURE.md#
 
 Version 20261029110125 has a timestamp in its hosted name. Keep its existing version. Earlier catalog comparisons matched 58 selected checks but did not prove identical historical scripts. Preserve both histories. Do not reapply seeds or change ledger entries to align timestamps.
 
+### EX-02 migration preflight
+
+Run the [read-only planner](../scripts/plan-migrations.mjs) with a fresh ledger export shaped as `{"migrations":[{"version":"20261016223741"}]}`. The export must contain the complete applied version list.
+
+```sh
+node scripts/plan-migrations.mjs path/to/ledger.json
+```
+
+The planner returns pending filenames in migration order. It stops on missing baseline versions, duplicate or unknown timestamps, and out-of-order changes. The [regressions](../tests/migration-plan.test.mjs) exercise all eight reviewed historical aliases, partial rollout and later migrations. On the observed Yamaha production ledger, the planner selected the eight [release migrations](RELEASE_ACCEPTANCE.md#database-release-dependency). A PostgreSQL 17.12 rehearsal started from the 16 historical source migrations, replayed only the eight planned files and passed the booking, invoice, analytics and notification SQL checks. Adding the eight versions to the disposable ledger produced an empty plan on the next run.
+
 ### Read-only checks for an authorized SQL session
 
 Confirm the project reference above before querying. These queries inspect metadata only. Compare actual definitions against the linked files, including the roles and search paths. An absent result requires investigation.

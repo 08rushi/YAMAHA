@@ -4,7 +4,7 @@
 
 ## ChatGPT feature-branch acceptance
 
-The [release acceptance record](../../RELEASE_ACCEPTANCE.md) tracks responsive UI, the public catalogue assistant, current test gates and the production hold. Eight feature-branch migrations are absent from the live ledger. Continue EX-02 in isolation and EX-01 and EX-06 with authorized hosted sessions before closing EX-23.
+The [release acceptance record](../../RELEASE_ACCEPTANCE.md) tracks responsive UI, the public catalogue assistant, current test gates and the production hold. Eight feature-branch migrations are absent from the live ledger. EX-02 passed in isolation. EX-01 and EX-06 still require authorized hosted sessions before EX-23 can close.
 
 ## Whole-project progress
 
@@ -156,7 +156,7 @@ Use one task per review. Start with EX-01 and the read-only portion of EX-06 whi
 | ID | Status | Task | Depends on | Done when |
 |---|---|---|---|---|
 | EX-01 | Hosted origin and allowlist verified, two roles signed in by user report | Verify Auth callback and sessions (CUST-01, P13). | Approved test account and callback flow | Check code exchange and session continuity before closing. See Milestone 1E. |
-| EX-02 | Inventory complete | Record production migration history and schema metadata (P03-01 to P03-02). | Read-only production metadata | [All 16 versions mapped](../../MILESTONE_1B.md). Verify automated deployment skips historical aliases in isolation. |
+| EX-02 | Read-only plan and disposable upgrade verified | Record production migration history and schema metadata (P03-01 to P03-02). | Read-only production metadata and isolated database | The [version map and rehearsal](../../MILESTONE_1B.md#ex-02-migration-preflight) skipped all 16 applied versions and selected only the eight pending files. A second plan after replay was empty. |
 | EX-03 | QA batch inventoried; cleanup deferred | Track synthetic fixtures used for production testing (CUST-01). | Approval to remove the retained batch after testing | Re-run the [read-only fixture inventory](../../../tests/integration/production-qa-fixture-inventory.sql), review changed counts and dependencies, then verify approved cleanup. |
 | EX-04 | Production contact permissions verified; Auth browser checks pending | Verify customer session and contact editing (CUST-02). The [rollback regression](../../../tests/integration/customer-contact-edit.sql) verified own contact edits, cross-customer denial, and protected-column and anonymous grants. | EX-01 and an authorized browser session | Verify signup and recovery as approved, and confirm an authorized Customer can edit their own contact fields through the dashboard. |
 | EX-05 | Production history policy and role checks verified; browser pending | Verify customer-owned booking and history reads (CUST-04, OWN-02). The [SQL regression](../../../tests/integration/customer-history-active-policy.sql) verified active ownership, inactive denial, and anonymous grants. | Authorized Customer browser sessions | Verify signed-in Customer views respect the database access rules. |
