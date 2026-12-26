@@ -18,7 +18,7 @@ const FAQS = [
   },
   {
     question: 'Are financing and loan options available on-site?',
-    answer: 'Yes, our showroom assists customers with on-site financing consultations through partnerships with leading two-wheeler finance institutions and retail banks. Our finance desk can provide indicative EMI calculations and documentation guidance.'
+    answer: 'Financing availability, participating lenders, eligibility and terms must be confirmed with the showroom. The website EMI calculator provides estimates only; it is not a loan offer or approval.'
   },
   {
     question: 'What services are offered at the showroom workshop?',
