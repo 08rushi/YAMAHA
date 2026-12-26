@@ -126,6 +126,7 @@ export async function verifyPartIssue(h, check) {
     };
     const form = new FormData();
     form.set('job_card_id', job.id);
+    form.set('operation_key', '10000000-0000-4000-8000-000000000001');
     form.set('spare_part_id', 'part-a');
     form.set('quantity', '2');
     form.set('added_by', 'mechanic-b');
@@ -137,8 +138,8 @@ export async function verifyPartIssue(h, check) {
     const { form } = setup();
     assert.equal((await issue({}, form)).message, 'Part issued and stock updated.');
     assert.deepEqual(h.state.rpcs, [{
-      name: 'consume_job_card_part',
-      params: { p_job_card_id: 'job-a', p_spare_part_id: 'part-a', p_quantity: 2, p_added_by: 'mechanic-a' },
+      name: 'record_job_work',
+      params: { p_key: form.get('operation_key'), p_job: 'job-a', p_part: 'part-a', p_units: 2, p_actor: 'mechanic-a', p_action: 'issue', p_description: null, p_rate: null },
     }]);
     assert.deepEqual(h.state.invalidations, ['/dashboard/staff']);
   });

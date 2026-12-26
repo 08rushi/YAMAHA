@@ -112,11 +112,16 @@ export async function consumeJobCardPartAction(
     if (!jobId || !partId || !Number.isInteger(quantity) || quantity <= 0 || quantity > 100) return { error: 'Enter a valid part and quantity.' };
     const { data: job } = await admin.from('workshop_job_cards').select('id').eq('id', jobId).eq('assigned_mechanic', profile.id).not('status', 'in', '("completed","cancelled")').maybeSingle();
     if (!job) return { error: 'Job card is not assigned to your account or is closed.' };
-    const { error } = await admin.rpc('consume_job_card_part', {
-      p_job_card_id: jobId, p_spare_part_id: partId, p_quantity: quantity, p_added_by: profile.id,
+    const key = value(form, 'operation_key');
+    const operation = value(form, 'operation') || 'issue';
+    if (!isUuid(key) || !['reserve','release','issue'].includes(operation)) return { error: 'Refresh the job and try again.' };
+    const { data, error } = await admin.rpc('record_job_work', {
+      p_key: key, p_actor: profile.id, p_job: jobId, p_action: operation,
+      p_part: partId, p_units: quantity, p_description: null, p_rate: null,
     });
-    if (error) return { error: error.message.includes('Insufficient') ? 'Not enough stock is available for this part.' : 'Part could not be issued to this job card.' };
-    return done('Part issued and stock updated.');
+    if (error?.code === 'P1701') return { error: 'Check the available stock and quantity reserved for this job.' };
+    if (error || !data) return { error: error?.message.includes('Insufficient') ? 'Not enough stock is available for this part.' : 'Part could not be issued to this job card.' };
+    return done(operation === 'reserve' ? 'Parts reserved.' : operation === 'release' ? 'Reservation released.' : 'Part issued and stock updated.');
   } catch (error) { return fail(error, 'staff.job_card.part.issue'); }
 }
 
@@ -146,7 +151,7 @@ export async function updateSparePartStockAction(
   _previous: OperationalActionState, form: FormData
 ): Promise<OperationalActionState> {
   try {
-    const { admin } = await requireStaffAdminClient(['store_inventory_manager']);
+    const { admin, profile } = await requireStaffAdminClient(['store_inventory_manager']);
     const [id, encodedUpdatedAt] = value(form, 'id', 200).split('::');
     const expectedUpdatedAt = value(form, 'expected_updated_at', 80) || encodedUpdatedAt;
     const stock_quantity = numberValue(form, 'stock_quantity');
@@ -154,8 +159,9 @@ export async function updateSparePartStockAction(
     if (!id || !expectedUpdatedAt || !Number.isInteger(stock_quantity) || stock_quantity < 0 ||
         !Number.isInteger(reorder_level) || reorder_level < 0) return { error: 'Refresh the inventory and enter valid stock quantities.' };
     const { data, error } = await admin.from('spare_parts').update({
-      stock_quantity, reorder_level, updated_at: new Date().toISOString(),
+      stock_quantity, reorder_level, stock_actor: profile.id, updated_at: new Date().toISOString(),
     }).eq('id', id).eq('updated_at', expectedUpdatedAt).select('id').maybeSingle();
+    if (error?.code === '23514') return { error: 'Stock cannot be reduced below the units reserved for open jobs.' };
     let current: { id: string } | null = null;
     let lookupError: unknown = null;
     if (!error && !data) {
@@ -408,4 +414,25 @@ export async function updateVehicleStockAction(
     }
     return done('Vehicle stock updated.');
   } catch (error) { return fail(error, 'staff.vehicle_stock.update'); }
+}
+
+export async function recordLabourAction(_previous: OperationalActionState, form: FormData): Promise<OperationalActionState> {
+  try {
+    const { admin, profile } = await requireStaffAdminClient(['mechanic']);
+    const key = value(form, 'operation_key');
+    const job = value(form, 'job_card_id');
+    const description = value(form, 'description');
+    const units = decimalValue(form, 'units');
+    const rate = decimalValue(form, 'rate');
+    if (!isUuid(key) || !isUuid(job) || !description || description.length > 160 ||
+        !(units > 0 && units <= 10000) || !Number.isFinite(rate)) {
+      return { error: 'Enter the work performed, positive units and a non-negative rate.' };
+    }
+    const { data, error } = await admin.rpc('record_job_work', {
+      p_key: key, p_actor: profile.id, p_job: job, p_action: 'labour',
+      p_part: null, p_units: units, p_description: description, p_rate: rate,
+    });
+    if (error || !data) return { error: 'Work could not be saved. Check the job assignment and refresh.' };
+    return done('Performed work saved.');
+  } catch (error) { return fail(error, 'staff.job_card.labour'); }
 }

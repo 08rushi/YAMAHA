@@ -35,7 +35,7 @@ export default async function StaffDashboardPage() {
       if (profile.role === 'store_inventory_manager') {
         const [vehicleRead, partRead] = await Promise.allSettled([
           admin.from('vehicle_inventory').select('id,model,variant,color,stock_code,quantity,indicative_price,status,updated_at').order('model').limit(500),
-          admin.from('spare_parts').select('id,part_code,name,category,unit_price,stock_quantity,reorder_level,updated_at').eq('is_active', true).order('name').limit(500),
+          admin.from('spare_parts').select('id,part_code,name,category,unit_price,stock_quantity,reserved_quantity,reorder_level,updated_at').eq('is_active', true).order('name').limit(500),
         ]);
         const vehicles = vehicleRead.status === 'fulfilled' && !vehicleRead.value.error
           && Array.isArray(vehicleRead.value.data) ? vehicleRead.value.data : null;
@@ -57,8 +57,8 @@ export default async function StaffDashboardPage() {
       }
       if (profile.role === 'mechanic') {
         const [jobRead, partRead] = await Promise.allSettled([
-          admin.from('workshop_job_cards').select('id,customer_name,phone,vehicle_model,registration_number,complaint,diagnosis,status,priority,scheduled_for,mechanic_notes,assigned_mechanic,updated_at').or(`assigned_mechanic.eq.${profile.id},assigned_mechanic.is.null`).order('scheduled_for', { ascending: true }).limit(200),
-          admin.from('spare_parts').select('id,part_code,name,category,unit_price,stock_quantity,reorder_level,updated_at').eq('is_active', true).gt('stock_quantity', 0).order('name').limit(300),
+          admin.from('workshop_job_cards').select('id,customer_name,phone,vehicle_model,registration_number,complaint,diagnosis,status,priority,scheduled_for,mechanic_notes,assigned_mechanic,updated_at,job_reservations(part_id,units),job_labour(id,description,units,rate),job_card_parts(id,spare_part_id,quantity,unit_price)').or(`assigned_mechanic.eq.${profile.id},assigned_mechanic.is.null`).order('scheduled_for', { ascending: true }).limit(200),
+          admin.from('spare_parts').select('id,part_code,name,category,unit_price,stock_quantity,reserved_quantity,reorder_level,updated_at').eq('is_active', true).gt('stock_quantity', 0).order('name').limit(300),
         ]);
         const jobs = jobRead.status === 'fulfilled' && !jobRead.value.error
           && Array.isArray(jobRead.value.data) ? jobRead.value.data : null;

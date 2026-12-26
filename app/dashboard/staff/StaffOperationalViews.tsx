@@ -13,6 +13,7 @@ import {
   createFinanceApplicationAction,
   createInvoiceAction,
   reviewInvoiceAction,
+  recordLabourAction,
   createSparePartAction,
   createVehicleStockAction,
   recordInvoicePaymentAction,
@@ -23,8 +24,12 @@ import {
 } from './operational-actions';
 type Profile = { id: string; email: string; full_name: string | null; role: string };
 type Vehicle = { id: string; model: string; variant: string; color: string; stock_code: string; quantity: number; indicative_price: number | null; status: string; updated_at: string };
-type Part = { id: string; part_code: string; name: string; category: string; unit_price: number; stock_quantity: number; reorder_level: number; updated_at: string };
-type Job = { id: string; customer_name: string; phone: string; vehicle_model: string; registration_number: string | null; complaint: string; diagnosis: string | null; status: string; priority: string; scheduled_for: string | null; mechanic_notes: string | null; assigned_mechanic: string | null; updated_at: string };
+type Part = { id: string; part_code: string; name: string; category: string; unit_price: number; stock_quantity: number; reserved_quantity?: number; reorder_level: number; updated_at: string };
+type Job = {
+  job_reservations?: { part_id: string; units: number }[];
+  job_labour?: { id: string; description: string; units: number; rate: number }[];
+  job_card_parts?: { id: string; spare_part_id: string; quantity: number; unit_price: number }[];
+ id: string; customer_name: string; phone: string; vehicle_model: string; registration_number: string | null; complaint: string; diagnosis: string | null; status: string; priority: string; scheduled_for: string | null; mechanic_notes: string | null; assigned_mechanic: string | null; updated_at: string };
 type Finance = { id: string; customer_name: string; phone: string; vehicle_model: string; lender_name: string | null; requested_amount: number; down_payment: number; tenure_months: number; status: string; notes: string | null; created_at: string; updated_at: string };
 type Payment = { id: string; amount: number; payment_date: string; method: string; status: string };
 type Invoice = { review_version: number; verified_account: string | null; verified_visit: string | null; released_at: string | null; id: string; invoice_number: string; customer_name: string; phone: string | null; invoice_type: string; status: string; issue_date: string; due_date: string | null; subtotal: number; tax_amount: number; total_amount: number; payments: Payment[] };
@@ -83,6 +88,7 @@ export function InventoryManagerDashboard({ profile, vehicles, parts, loadError 
   return <main className={styles.page} id="operations-main" tabIndex={-1}>
     <Header profile={profile} eyebrow="Dealer operations / Inventory" title="Inventory Control" description="Manage showroom vehicle stock, spare parts availability and replenishment." />
     {loadError && <div className={styles.alert} role="alert">{loadError}</div>}
+    <p className={styles.section}><Link href="/dashboard/staff/records">Inventory report and stock history →</Link></p>
     {(vehicles?.length === 500 || parts?.length === 500) && (
       <p className={styles.alert} role="note">Totals cover the records shown. Each list displays up to 500 records.</p>
     )}
@@ -94,7 +100,7 @@ export function InventoryManagerDashboard({ profile, vehicles, parts, loadError 
         </>}
         {parts && <>
           <Metric label="Spare part SKUs" value={parts.length} note="Active catalogue" />
-          <Metric label="Low stock alerts" value={parts.filter(p => p.stock_quantity <= p.reorder_level).length} note="At or below reorder level" />
+          <Metric label="Low stock alerts" value={parts.filter(p => p.stock_quantity - (p.reserved_quantity ?? 0) <= p.reorder_level).length} note="At or below reorder level" />
         </>}
       </div>
     )}
@@ -103,7 +109,7 @@ export function InventoryManagerDashboard({ profile, vehicles, parts, loadError 
       {vehicles && <Section title="Add vehicle stock" description="Create a stock record for a model and variant."><StaffActionForm action={createVehicleStockAction} submitLabel="Add vehicle stock" className={styles.form}><Field label="Model" name="model" required /><Field label="Variant" name="variant" /><Field label="Colour" name="color" /><Field label="Stock code" name="stock_code" required /><Field label="Quantity" name="quantity" type="number" min="0" defaultValue={1} /><Field label="Indicative price (₹)" name="indicative_price" type="number" min="0" step="100" required /></StaffActionForm></Section>}
       {parts && <Section title="Add spare part" description="Register a part and its opening stock."><StaffActionForm action={createSparePartAction} submitLabel="Add spare part" className={styles.form}><Field label="Part code" name="part_code" required /><Field label="Part name" name="name" required /><Field label="Category" name="category" /><Field label="Unit price (₹)" name="unit_price" type="number" min="0" step="0.01" required /><Field label="Opening quantity" name="stock_quantity" type="number" min="0" defaultValue={0} /><Field label="Reorder level" name="reorder_level" type="number" min="0" defaultValue={2} /></StaffActionForm></Section>}
     </div>}
-    {parts && <Section title="Spare parts inventory" description="Low-stock parts are highlighted for replenishment."><Table caption="Spare parts inventory"><thead><tr><th scope="col">Part</th><th scope="col">Category</th><th scope="col">Unit price</th><th scope="col">Available</th><th scope="col">Reorder at</th><th scope="col">Adjust stock</th></tr></thead><tbody>{parts.map(p => <tr key={p.id}><td><strong>{p.name}</strong><small>{p.part_code}</small></td><td>{p.category}</td><td>{money(p.unit_price)}</td><td><span className={p.stock_quantity <= p.reorder_level ? styles.warningStatus : styles.status}>{p.stock_quantity}</span></td><td>{p.reorder_level}</td><td><StaffActionForm key={versionedKey(p.id, p.updated_at)} action={updateSparePartStockAction} submitLabel="Save" className={styles.rowForm}><input type="hidden" name="id" value={p.id} /><ConcurrencyToken updatedAt={p.updated_at} /><RowField label="Stock" context={p.name + ' (' + p.part_code + ')'} name="stock_quantity" defaultValue={p.stock_quantity} /><RowField label="Reorder at" context={p.name + ' (' + p.part_code + ')'} name="reorder_level" defaultValue={p.reorder_level} /></StaffActionForm></td></tr>)}</tbody></Table>{!parts.length && <Empty>No spare parts have been registered yet.</Empty>}</Section>}
+    {parts && <Section title="Spare parts inventory" description="Low-stock parts are highlighted for replenishment."><Table caption="Spare parts inventory"><thead><tr><th scope="col">Part</th><th scope="col">Category</th><th scope="col">Unit price</th><th scope="col">Available</th><th scope="col">Reorder at</th><th scope="col">Adjust stock</th></tr></thead><tbody>{parts.map(p => <tr key={p.id}><td><strong>{p.name}</strong><small>{p.part_code}</small></td><td>{p.category}</td><td>{money(p.unit_price)}</td><td><span className={p.stock_quantity - (p.reserved_quantity ?? 0) <= p.reorder_level ? styles.warningStatus : styles.status}>{p.stock_quantity - (p.reserved_quantity ?? 0)}</span><small>{p.reserved_quantity ?? 0} reserved</small></td><td>{p.reorder_level}</td><td><StaffActionForm key={versionedKey(p.id, p.updated_at)} action={updateSparePartStockAction} submitLabel="Save" className={styles.rowForm}><input type="hidden" name="id" value={p.id} /><ConcurrencyToken updatedAt={p.updated_at} /><RowField label="Stock" context={p.name + ' (' + p.part_code + ')'} name="stock_quantity" defaultValue={p.stock_quantity} /><RowField label="Reorder at" context={p.name + ' (' + p.part_code + ')'} name="reorder_level" defaultValue={p.reorder_level} /></StaffActionForm></td></tr>)}</tbody></Table>{!parts.length && <Empty>No spare parts have been registered yet.</Empty>}</Section>}
   </main>;
 }
 
@@ -149,17 +155,39 @@ function WorkshopQueue({ profile, jobs, parts }: { profile: Profile; jobs: Job[]
                   <TextArea label="Mechanic notes" name="mechanic_notes" defaultValue={job.mechanic_notes ?? ''} />
                 </Fragment>
               </StaffActionForm>
+              <div className={styles.partIssue}>
+                <h4>Performed work</h4>
+                {job.job_labour?.map(line => <p key={line.id}>{line.description} · {line.units} × {formatPaise(Math.round(line.rate * 100))}</p>)}
+                <StaffActionForm operationRequest action={recordLabourAction} submitLabel="Record labour" className={styles.form}>
+                  <input type="hidden" name="job_card_id" value={job.id} />
+                  <Field label="Work performed" name="description" required />
+                  <Field label="Labour units" name="units" type="number" min="0.01" step="0.01" defaultValue={1} required />
+                  <Field label="Rate per unit (₹)" name="rate" type="number" min="0" step="0.01" required />
+                </StaffActionForm>
+                {job.job_card_parts?.map(line => <p key={line.id}>Issued · {parts?.find(p => p.id === line.spare_part_id)?.name ?? line.spare_part_id} × {line.quantity}</p>)}
+                {job.job_reservations?.map(line => <p key={line.part_id}>Reserved · {parts?.find(p => p.id === line.part_id)?.name ?? line.part_id} × {line.units}</p>)}
+              </div>
               {issuableParts && (
                 <div className={styles.partIssue}>
                   <h4>Issue a spare part</h4>
                   {issuableParts.length ? (
-                    <StaffActionForm action={consumeJobCardPartAction} submitLabel="Issue part" className={styles.inlineForm}>
+                    <>
+                    <StaffActionForm operationRequest action={consumeJobCardPartAction} submitLabel="Update reservation" className={styles.inlineForm}>
+                      <input type="hidden" name="job_card_id" value={job.id} />
+                      <SelectField label="Reservation" name="operation" options={['reserve','release']} />
+                      <SelectField label="Stock item" name="spare_part_id" options={issuableParts.map(p => ({
+                        value: p.id, label: p.name + ' · ' + (p.stock_quantity - (p.reserved_quantity ?? 0)) + ' free',
+                      }))} />
+                      <Field label="Units" name="quantity" type="number" min="1" max="100" defaultValue={1} required />
+                    </StaffActionForm>
+                    <StaffActionForm operationRequest action={consumeJobCardPartAction} submitLabel="Issue part" className={styles.inlineForm}>
                       <input type="hidden" name="job_card_id" value={job.id} />
                       <SelectField label="Part" name="spare_part_id" options={issuableParts.map(p => ({
                         value: p.id, label: p.name + ' (' + p.stock_quantity + ' in stock)',
                       }))} />
                       <Field label="Quantity" name="quantity" type="number" min="1" defaultValue={1} required />
                     </StaffActionForm>
+                    </>
                   ) : <small>No spare parts are currently in stock to issue.</small>}
                 </div>
               )}

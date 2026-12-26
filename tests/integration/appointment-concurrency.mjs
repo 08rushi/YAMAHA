@@ -5,7 +5,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 // Keep the first transaction open until the second either commits or waits for it.
 // The third connection observes the two specific backend PIDs without timing guesses.
-async function overlap(sql, first, second) {
+export async function overlap(sql, first, second) {
   let contender, secondPid, completed = false;
   const winner = await sql.begin(async tx => {
     const [{ pid }] = await tx`select pg_backend_pid() as pid`;

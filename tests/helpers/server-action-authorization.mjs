@@ -20,7 +20,7 @@ const groups = {
   }],
   operations: ['app/dashboard/staff/operational-actions.ts', {
     createWorkshopJobCardAction: 'service_advisor', updateMechanicJobCardAction: 'mechanic',
-    consumeJobCardPartAction: 'mechanic', claimWorkshopJobCardAction: 'mechanic',
+    consumeJobCardPartAction: 'mechanic', recordLabourAction: 'mechanic', claimWorkshopJobCardAction: 'mechanic',
     createSparePartAction: 'store_inventory_manager', updateSparePartStockAction: 'store_inventory_manager',
     createVehicleStockAction: 'store_inventory_manager', updateVehicleStockAction: 'store_inventory_manager',
     createFinanceApplicationAction: 'finance_manager', updateFinanceApplicationAction: 'finance_manager',

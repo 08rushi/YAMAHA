@@ -12,6 +12,7 @@ interface Props {
   className?: string;
   paymentRequest?: boolean;
   invoiceRequest?: boolean;
+  operationRequest?: boolean;
 }
 
 /**
@@ -23,7 +24,7 @@ interface Props {
  * wiped what the user had typed. Here the fields are cleared only after a successful result, so a
  * validation error or a stock conflict (C-4) leaves the user's input in place to correct or re-apply.
  */
-export default function StaffActionForm({ action, submitLabel, children, className, paymentRequest = false, invoiceRequest = false }: Props) {
+export default function StaffActionForm({ action, submitLabel, children, className, paymentRequest = false, invoiceRequest = false, operationRequest = false }: Props) {
   const [state, formAction, pending] = useActionState(action, {} as ActionResultView);
   const formRef = useRef<HTMLFormElement>(null);
   const requestKey = useRef<string | undefined>(undefined);
@@ -39,9 +40,9 @@ export default function StaffActionForm({ action, submitLabel, children, classNa
     event.preventDefault();
     if (pending) return;
     const data = new FormData(event.currentTarget);
-    if (paymentRequest || invoiceRequest) {
+    if (paymentRequest || invoiceRequest || operationRequest) {
       requestKey.current ??= crypto.randomUUID();
-      data.set(invoiceRequest ? 'invoice_request_key' : 'payment_request_key', requestKey.current);
+      data.set(operationRequest ? 'operation_key' : invoiceRequest ? 'invoice_request_key' : 'payment_request_key', requestKey.current);
     }
     startTransition(() => {
       formAction(data);
