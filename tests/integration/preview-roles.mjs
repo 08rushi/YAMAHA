@@ -9,17 +9,20 @@ const site = 'http://127.0.0.1:3017';
 const api = 'http://127.0.0.1:54321';
 assert.equal(process.env.NEXT_PUBLIC_SUPABASE_URL, api);
 assert.equal(process.env.NEXT_PUBLIC_SITE_URL, site);
-assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted');
-const { chromium } = createRequire(process.env.RUNNER_TEMP + '/preview-tools/package.json')('playwright-core');
+assert.equal(process.env.YAMAHA_DISPOSABLE_PREVIEW, '1');
+const tools = createRequire(process.env.PLAYWRIGHT_TOOLS || process.env.RUNNER_TEMP + '/preview-tools/package.json');
+const { chromium } = tools('playwright-core');
 const admin = createClient(api, process.env.SUPABASE_SERVICE_ROLE_KEY, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
 const roles = { user: 'customer', staff: 'service_advisor', owner: 'owner' };
 let customerAccount;
 const model = 'Preview service bike';
-const browser = await chromium.launch({ channel: 'chrome' });
+const browser = await chromium.launch(process.env.CHROMIUM_PATH
+  ? { executablePath: process.env.CHROMIUM_PATH }
+  : { channel: 'chrome' });
 try {
-  for (const role of [...Object.values(roles),'store_inventory_manager','mechanic','accounting_manager','sales_consultant']) {
+  for (const role of [...Object.values(roles),'store_inventory_manager','mechanic','accounting_manager','sales_consultant','finance_manager']) {
     const home = role === 'owner' ? 'owner' : role === 'customer' ? 'user' : 'staff';
     console.log('Starting',role);
     const identity = 'Preview ' + role.replaceAll('_',' ');
@@ -49,10 +52,10 @@ try {
       await page.getByRole('button', { name: 'Sign in securely', exact: true }).click();
       const verifyHome = async () => {
         await page.waitForURL(url => url.pathname === destination);
-        const operational = ['store_inventory_manager','mechanic','accounting_manager'].includes(role);
+        const operational = ['store_inventory_manager','mechanic','accounting_manager','finance_manager'].includes(role);
         await page.getByText(operational ? identity : email, { exact: true }).first().waitFor();
         if (operational) await page.getByRole('heading',{level:1,name:{
-          mechanic:'My Workshop',store_inventory_manager:'Inventory Control',accounting_manager:'Accounts & Billing',
+          mechanic:'My Workshop',store_inventory_manager:'Inventory Control',accounting_manager:'Accounts & Billing',finance_manager:'Finance Desk',
         }[role]}).waitFor();
         await page.getByRole('button', { name: 'Sign out', exact: true }).first().waitFor();
         assert.equal(new URL(page.url()).pathname, destination);
@@ -60,6 +63,11 @@ try {
       await verifyHome();
       await page.reload();
       await verifyHome();
+      await page.setViewportSize({ width: 390, height: 844 });
+      await verifyHome();
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+        role + ' dashboard overflows the mobile viewport');
+      await page.setViewportSize({ width: 1440, height: 900 });
       for (const other of Object.keys(roles)) {
         if (other === home) continue;
         await visit('/dashboard/' + other);
@@ -184,6 +192,26 @@ try {
         assert.deepEqual(stock.data,{stock_quantity:4,reserved_quantity:0});
         const history = await admin.from('customer_records').select('id').eq('record_type','service_history');
         assert.equal(history.data?.length,1);
+      } else if (role === 'finance_manager') {
+        const newApplication = page.locator('form').filter({ has: page.getByRole('button', { name: 'Create application', exact: true }) });
+        await newApplication.getByLabel('Customer name').fill('Preview finance customer');
+        await newApplication.getByLabel('Phone').fill('9000000000');
+        await newApplication.getByLabel('Vehicle model').fill(model);
+        await newApplication.getByLabel('Requested amount').fill('100000');
+        await newApplication.getByLabel('Down payment').fill('25000');
+        await click('Create application');
+        await visible('Finance application created.');
+
+        const application = page.locator('article').filter({ hasText: 'Preview finance customer' });
+        await application.getByLabel('Application status').selectOption('under_review');
+        await application.getByLabel('Notes').fill('Preview lender follow-up');
+        await application.getByRole('button', { name: 'Update application', exact: true }).click();
+        await visible('Finance application updated.');
+        await page.reload();
+        await verifyHome();
+        assert.equal(await application.getByLabel('Application status').inputValue(), 'under_review');
+        assert.equal(await application.getByLabel('Notes').inputValue(), 'Preview lender follow-up');
+        console.log('Passed signed-in finance application, status and note persistence');
       } else if (role === 'accounting_manager') {
         await visit(billing);
         await page.locator('summary').filter({hasText:model}).click();

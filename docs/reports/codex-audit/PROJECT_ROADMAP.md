@@ -2,6 +2,10 @@
 
 **Updated 2026-12-24** on `feature/YAMAHA/Guest` after reviewing ChatGPT commit `69afc00`. The 14-phase register tracks 130 task IDs. The execution queue and [Customer](../../CUSTOMER_DEVELOPMENT_ROADMAP.md) and [Owner](../../OWNER_DEVELOPMENT_ROADMAP.md) roadmaps provide detail for overlapping work and are counted once through the phase register.
 
+## ChatGPT feature-branch acceptance
+
+The [release acceptance record](../../RELEASE_ACCEPTANCE.md) tracks responsive UI, the public catalogue assistant, current test gates and the production hold. Eight feature-branch migrations are absent from the live ledger. Continue EX-02 in isolation and EX-01 and EX-06 with authorized hosted sessions before closing EX-23.
+
 ## Whole-project progress
 
 **42.7% complete and 57.3% remaining** across the full roadmap, including planned reporting, notifications, and AI work. This is an equal-task progress estimate. Completed tasks receive one point, partial work or work needing verification receives half, and pending or blocked tasks receive zero. The numerator is 55.5 points out of 130.

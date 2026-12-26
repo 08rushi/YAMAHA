@@ -4,55 +4,21 @@ on:
   push:
     branches: ['feature/YAMAHA/Guest', 'feature/YAMAHA/chatGpt']
     paths:
-      - 'app/dashboard/notices.*'
-      - 'app/dashboard/staff/follow-ups/**'
-      - 'app/dashboard/staff/SalesConsultantView.tsx'
-      - 'app/dashboard/user/notifications/**'
-      - 'app/dashboard/user/ServiceNotices.tsx'
-      - 'app/dashboard/user/UserDashboardView.tsx'
-      - 'scripts/notice-mail.mjs'
-      - 'tests/notice-mail.test.mjs'
-      - 'tests/integration/notifications.sql'
-      - 'tests/integration/customer-service-notices.sql'
-      - 'app/dashboard/owner/analytics/**'
-      - 'tests/integration/owner-analytics.sql'
-      - 'tests/dashboard-analytics.test.mjs'
-      - 'tests/integration/preview-roles.*'
-      - 'app/login/**'
-      - 'app/dashboard/*/actions.ts'
-      - 'lib/auth/**'
-      - 'proxy.ts'
-      - 'app/dashboard/user/appointmentSelection.ts'
-      - 'app/dashboard/user/page.tsx'
-      - 'tests/dashboard-customer-reads.test.mjs'
-      - 'app/dashboard/owner/OwnerDashboardView.tsx'
-      - 'app/dashboard/owner/overviewMetrics.ts'
-      - 'app/dashboard/owner/page.tsx'
-      - 'tests/dashboard-owner.test.mjs'
-      - 'tests/owner-overview-metrics.test.mjs'
-      - 'app/dashboard/staff/StaffOperationalViews.tsx'
-      - 'app/dashboard/staff/page.tsx'
-      - 'tests/dashboard-finance.test.mjs'
-      - 'tests/dashboard-inventory.test.mjs'
-      - 'tests/dashboard-mechanic.test.mjs'
-      - 'tests/helpers/operational-views.mjs'
-      - 'tests/helpers/server-action-authorization.mjs'
-      - 'tests/server-action-authorization.test.mjs'
-      - 'tests/integration/customer-booking-checks.sql'
-      - 'tests/integration/customer-service-request-rollback.sql'
-      - 'tests/integration/customer-owned-records.sql'
-      - 'tests/integration/customer-contact-edit.sql'
-      - 'tests/integration/customer-history-active-policy.sql'
+      - 'app/**'
+      - 'components/**'
+      - 'hooks/**'
+      - 'layouts/**'
+      - 'lib/**'
+      - 'sections/**'
+      - 'utils/**'
+      - 'scripts/**'
       - 'supabase/migrations/*.sql'
-      - "tests/integration/dashboard-accessibility.mjs"
-      - "tests/integration/orca-observer.py"
+      - 'tests/**'
+      - 'package*.json'
+      - 'next.config.mjs'
+      - 'proxy.ts'
+      - 'tsconfig.json'
       - '.github/workflows/guest-rehearsal.yml'
-      - 'tests/integration/guest-rehearsal.sh'
-      - 'tests/integration/accounting-concurrency.mjs'
-      - 'tests/integration/appointment-concurrency.mjs'
-      - 'tests/integration/customer-journey.mjs'
-      - 'tests/integration/customer-invoices.sql'
-      - 'tests/integration/payment-request-idempotency.sql'
 
 permissions:
   contents: read
@@ -73,12 +39,8 @@ jobs:
       - name: Install locked application dependencies
         id: dependencies
         run: npm ci --no-audit --no-fund
-      - name: Dashboard, access and retry tests
-        run: |
-          node --test tests/notice-mail.test.mjs tests/dashboard-*.test.mjs tests/role-authorization.test.mjs tests/owner-overview-metrics.test.mjs \
-            tests/server-action-authorization.test.mjs tests/payment-form-retry.test.mjs \
-            tests/invoice-amounts.test.mjs tests/customer-enquiry-states.test.mjs \
-            tests/service-advisor-states.test.mjs tests/sales-consultant-states.test.mjs
+      - name: Application regression tests
+        run: node --experimental-vm-modules --test tests/*.test.mjs
       - name: Disposable PostgreSQL billing and customer isolation
         if: always() && !cancelled() && steps.dependencies.outcome == 'success'
         run: |
@@ -150,5 +112,5 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm install --prefix "$RUNNER_TEMP/preview-tools" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
-      - name: Real Auth sessions on a disposable preview
+      - name: Public browser acceptance and real Auth on a disposable preview
         run: bash tests/integration/preview-roles.sh

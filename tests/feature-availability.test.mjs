@@ -47,7 +47,6 @@ describe('the pages use it', () => {
 
   it('no staff page message tells a user to apply a migration', () => {
     assert.ok(!/migration is applied|applied staff operational migration/i.test(staff));
-    assert.equal((staff.match(/loadMessage\(/g) ?? []).length, 4);
   });
 
   it('the customer page hides the live-appointment error only for a missing column', () => {

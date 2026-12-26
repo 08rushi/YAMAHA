@@ -32,4 +32,5 @@ npm run build
 node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3017 &
 pid=$!
 curl --retry 20 --retry-connrefused --retry-delay 1 -fsS "$NEXT_PUBLIC_SITE_URL/login" -o /dev/null
-node tests/integration/preview-roles.mjs
+node tests/integration/public-accessibility.mjs
+YAMAHA_DISPOSABLE_PREVIEW=1 node tests/integration/preview-roles.mjs
