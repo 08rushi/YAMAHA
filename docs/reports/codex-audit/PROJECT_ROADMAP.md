@@ -8,23 +8,23 @@ The [release acceptance record](../../RELEASE_ACCEPTANCE.md) tracks responsive U
 
 ## Whole-project progress
 
-**51.5% complete and 48.5% remaining** across the full roadmap, including planned reporting, notifications, and AI work. This is an equal-task progress estimate. Completed tasks receive one point, partial work or work needing verification receives half, and pending or blocked tasks receive zero. The numerator is 67 points out of 130.
+**51.9% complete and 48.1% remaining** across the full roadmap, including planned reporting, notifications, and AI work. This is an equal-task progress estimate. Completed tasks receive one point, partial work or work needing verification receives half, and pending or blocked tasks receive zero. The numerator is 67.5 points out of 130.
 
 | Status | Tasks |
 |---|---:|
 | Complete | 13 |
-| Partially complete | 107 |
+| Partially complete | 108 |
 | Needs verification | 1 |
-| Pending | 8 |
+| Pending | 7 |
 | Blocked | 1 |
 
-**Change since December 24:** 23 pending tasks moved to partial (+11.5 points). No new task met all exit criteria. Only 13 of 130 tasks (10%) are fully closed. The score measures plan coverage, not elapsed effort or production readiness.
+**Change since December 24:** 24 pending tasks moved to partial (+12 points). No new task met all exit criteria. Only 13 of 130 tasks (10%) are fully closed. The score measures plan coverage, not elapsed effort or production readiness.
 
 ### December 26 execution order
 
 1. **Release hold:** follow the [exit checks](../../RELEASE_ACCEPTANCE.md#release-exit-checks). Confirm candidate, recovery, rollback and alert ownership. Recheck the ledger before any approved rollout. The eight migrations passed isolated replay, not production application.
 2. **Hosted acceptance:** close EX-01 and EX-06 with authorized sessions, including two-customer isolation. Recheck concurrent booking, cancellation, stock, billing, reports and consent on the approved target before EX-23.
-3. **Finish partial workflows:** prioritize operational sign-off over new features. Eight untouched items remain: typography/spacing, rendering optimization, vehicle purchase bookings, three private AI capabilities, performance testing and final approval. Defer private AI until its data boundaries are approved.
+3. **Finish partial workflows:** prioritize operational sign-off over new features. Seven untouched items remain: typography/spacing, rendering optimization, vehicle purchase bookings, three private AI capabilities and final approval. Defer private AI until its data boundaries are approved.
 
 **Local review at 4941265:** 468/468 Node tests and TypeScript passed. The configured build rejected the local Supabase URL. A credential-free run generated all 19 pages but exited 1 at the Next.js security upgrade prompt. Follow-up: npm ci restored locked Next.js 16.5.2 and React 19.3.1; npm audit reported zero vulnerabilities. TypeScript, all 468 tests and a credential-free production build passed. The local placeholder URL remains unsuitable for authenticated runtime acceptance. Earlier CI evidence below is historical.
 
@@ -449,7 +449,7 @@ Acceptance: Critical workflows pass staging acceptance; release blockers resolve
 | P13-06 | Regression testing | P3 | Approved staging gate; relevant feature phase | PARTIALLY COMPLETED | 26be3e4: disposable candidate checks; see RELEASE_ACCEPTANCE.md | Repeat on the release candidate; isolated results do not establish hosted acceptance. | Regression testing: Critical workflows pass staging acceptance; release blockers resolved; rollback proven; deployment separately approved. |
 | P13-07 | Responsive testing | P3 | Approved staging gate; relevant feature phase | PARTIALLY COMPLETED | 26be3e4: disposable candidate checks; see RELEASE_ACCEPTANCE.md | Repeat on the release candidate; isolated results do not establish hosted acceptance. | Responsive testing: Critical workflows pass staging acceptance; release blockers resolved; rollback proven; deployment separately approved. |
 | P13-08 | Accessibility testing | P3 | Approved staging gate; relevant feature phase | PARTIALLY COMPLETED | 26be3e4: disposable candidate checks; see RELEASE_ACCEPTANCE.md | Repeat on the release candidate; isolated results do not establish hosted acceptance. | Accessibility testing: Critical workflows pass staging acceptance; release blockers resolved; rollback proven; deployment separately approved. |
-| P13-09 | Performance testing | P3 | Approved staging gate; relevant feature phase | PENDING | TESTING_STATUS.md; tests/; docs/DEPLOYMENT.md; docs/STAGING_RUNTIME_TEST_PLAN.md | Not executed for this capability; TESTING_STATUS.md | Performance testing: Critical workflows pass staging acceptance; release blockers resolved; rollback proven; deployment separately approved. |
+| P13-09 | Performance testing | P3 | Approved staging gate; relevant feature phase | PARTIALLY COMPLETED | tests/integration/offline-routes.mjs --timings; docs/ENVIRONMENT_CONFIGURATION.md | Local warm sequential HTTP baseline only; browser Web Vitals, concurrent load and hosted targets remain unverified | Performance testing: Critical workflows pass staging acceptance; release blockers resolved; rollback proven; deployment separately approved. |
 | P13-10 | Security review | P3 | Approved staging gate; relevant feature phase | PARTIALLY COMPLETED | TESTING_STATUS.md; tests/; docs/DEPLOYMENT.md; docs/STAGING_RUNTIME_TEST_PLAN.md | Source review and mocked action tests are available; staging checks and findings remain open | Security review: Critical workflows pass staging acceptance; release blockers resolved; rollback proven; deployment separately approved. |
 | P13-11 | Hosted release acceptance | P0 | Vercel access, hosted release target and authorized sessions | BLOCKED | TESTING_STATUS.md; tests/; docs/DEPLOYMENT.md; docs/STAGING_RUNTIME_TEST_PLAN.md | Hosted access, an approved release target and authorized browser sessions are still required. | Verify hosted configuration and complete the hosted workflow acceptance checks. |
 | P13-12 | Production deployment checklist | P3 | Approved staging gate and release owner | PARTIALLY COMPLETED | [Deployment guide](../../DEPLOYMENT.md) and Milestone 1F above | GitHub protections and Vercel alignment proposed. | Confirm reviewers, approve each change separately and recheck the serving deployment. |

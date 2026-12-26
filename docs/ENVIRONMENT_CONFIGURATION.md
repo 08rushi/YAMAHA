@@ -10,6 +10,8 @@ December 26 verification: Next.js 16.5.2, React 19.3.1, 468 regression tests, Ty
 
 After the offline build, `node tests/integration/offline-routes.mjs` starts a temporary loopback production server on port 3029 and checks 11 public HTML routes, four signed-out dashboard redirects and the 404 response. It terminates its server when finished. This check passed on December 26; it does not replace browser accessibility or authenticated database acceptance.
 
+Add `--timings` for a warm sequential loopback baseline (20 full-response samples per route, nearest-rank p50/p95). December 26 Windows/Next.js 16.5.2 results in milliseconds: home 3.53/4.80, motorcycles 1.99/2.45, services 2.29/2.82, login 4.46/5.87. These are development-machine measurements, not production SLOs, load capacity, database latency or browser Web Vitals. P13-09 remains partial pending those measurements and agreed performance targets.
+
 **Current decision (2026-12-09):** The main Yamaha Supabase project is the sole hosted database. The staging project and deployment instructions below are historical references. The existing startup guard and configuration remain as documented.
 **Do not** put real keys in this file, in `.env.example`, or in any commit.
 

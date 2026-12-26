@@ -37,6 +37,25 @@ try {
   const missing = await fetch(origin + '/this-route-does-not-exist', { signal: AbortSignal.timeout(15000) });
   assert.equal(missing.status, 404);
   console.log('PASS missing route returns 404');
+  if (process.argv.includes('--timings')) {
+    const measurements = [];
+    for (const path of ['/', '/motorcycles', '/services', '/login']) {
+      // Warm the route before sampling. Consume each body so transfer time is included.
+      await (await fetch(origin + path)).arrayBuffer();
+      const samples = [];
+      for (let index = 0; index < 20; index++) {
+        const start = performance.now();
+        const response = await fetch(origin + path, { signal: AbortSignal.timeout(15000) });
+        assert.equal(response.status, 200, path);
+        await response.arrayBuffer();
+        samples.push(performance.now() - start);
+      }
+      samples.sort((a, b) => a - b);
+      measurements.push({ path, samples: samples.length,
+        p50Ms: Number(samples[9].toFixed(2)), p95Ms: Number(samples[18].toFixed(2)) });
+    }
+    console.log(JSON.stringify({ scope: 'Warm sequential loopback HTTP including body; no browser, database or load simulation', measurements }, null, 2));
+  }
 } finally {
   child.kill();
   await exited;
