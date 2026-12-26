@@ -23,7 +23,7 @@ create role anon nologin;
 create role authenticated nologin;
 create role service_role nologin bypassrls;
 create schema auth;
-create table auth.users(id uuid primary key, email text, raw_user_meta_data jsonb);
+create table auth.users(id uuid primary key, email text, email_confirmed_at timestamptz, raw_user_meta_data jsonb);
 create function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
 $$;
@@ -36,7 +36,7 @@ for file in supabase/migrations/*.sql; do
   echo "Applying $file"
   run_sql -q -f "$file"
 done
-for name in payment-request-idempotency customer-invoices owner-analytics; do
+for name in payment-request-idempotency customer-invoices owner-analytics customer-service-notices notifications; do
   run_sql -f "tests/integration/$name.sql"
   echo "Passed $name"
 done

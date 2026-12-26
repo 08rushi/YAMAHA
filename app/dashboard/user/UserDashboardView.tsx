@@ -917,6 +917,7 @@ export default function UserDashboardView({
               {!loadError && refreshButton}
             </div>
 
+            <a href="/dashboard/user/notifications">Sales follow-ups and email preferences →</a>
             <ServiceNotices feed={serviceNotices} />
             <h3 className={styles.subheading}>Other notices from your latest 100 account records</h3>
             {!loadError && notices.length === 0 && (

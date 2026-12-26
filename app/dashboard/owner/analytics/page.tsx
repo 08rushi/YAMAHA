@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { reportFor, labels, metrics, type Metric, type Filters } from './report';
 import { periods } from './period';
 import s from './report.module.css';
@@ -10,6 +11,7 @@ const show = (key:Metric,n:number) => ['billed','receipts','credits'].includes(k
 export default async function Analytics({searchParams}:{searchParams:Promise<Filters>}) {
   const params = await searchParams;
   const {data,range,page,error} = await reportFor(params);
+  const delivery = data ? await (await createSupabaseServerClient()).rpc("notice_delivery_summary") : null;
   const query = range ? new URLSearchParams({period:'custom',from:range.begin,to:range.end}).toString() : '';
   const high = Math.max(1,...(data?.days.map(d=>Math.max(d.amounts.receipts??0,d.amounts.billed??0))??[]));
   return <main className={s.page}>
@@ -28,6 +30,11 @@ export default async function Analytics({searchParams}:{searchParams:Promise<Fil
         <strong>{show(k,data.current[k]??0)}</strong><small>Previous {show(k,data.prior[k]??0)}</small></article>)}</div>
       <p>Lead conversion counts current outcomes of leads created in the period. Visits use scheduled dates, including cancellations.
         Invoices use issue dates, receipts use payment dates and credits use posting dates. These figures measure activity and cash collection. Profit requires verified costs.</p>
+      <section><h2>Email activity · all time</h2>
+        <p>Accepted means the relay received the email. Inbox delivery is unconfirmed.</p>
+        {delivery?.error ? <p>Delivery totals unavailable.</p> : !delivery?.data?.length ? <p>No email attempts yet.</p> :
+          delivery.data.map((row:{category:string;state:string;total:number})=><p key={row.category+row.state}>{row.category} · {row.state} · {row.total}</p>)}
+      </section>
       <section><h2>Daily activity</h2><p>Blue bars show invoices. Teal bars show payments. Both use the same scale.</p>
         <div className={s.scroll} tabIndex={0} role="region" aria-label="Daily showroom activity"><table>
           <thead><tr><th>Date</th>{metrics.map(k=><th key={k}>{labels[k]}</th>)}</tr></thead>

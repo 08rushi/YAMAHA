@@ -1,4 +1,5 @@
 // Run only against the disposable Supabase stack created by preview-roles.sh.
+import { dispatch } from '../../scripts/notice-mail.mjs';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
@@ -18,7 +19,7 @@ let customerAccount;
 const model = 'Preview service bike';
 const browser = await chromium.launch({ channel: 'chrome' });
 try {
-  for (const role of [...Object.values(roles),'store_inventory_manager','mechanic','accounting_manager']) {
+  for (const role of [...Object.values(roles),'store_inventory_manager','mechanic','accounting_manager','sales_consultant']) {
     const home = role === 'owner' ? 'owner' : role === 'customer' ? 'user' : 'staff';
     console.log('Starting',role);
     const identity = 'Preview ' + role.replaceAll('_',' ');
@@ -93,6 +94,17 @@ try {
       }
       // One appointment passes through the customer, advisor, owner, workshop and accounts.
       if (home === 'user') {
+        await visit('/dashboard/user/notifications');
+        for (const name of ['bookings','reminders','sales']) {
+          const box=page.locator('input[name='+name+']');
+          assert.equal(await box.isChecked(),false);
+          await box.check();
+        }
+        await click('Save email preferences');
+        await visible('Email preferences saved.');
+        await page.reload();
+        assert.ok(await page.locator('input[name=bookings]').isChecked());
+        await visit(destination);
         await page.getByRole('button', { name: 'Request Appointment' }).click();
         const form = page.locator('form').filter({ has: page.locator('input[name=model]') });
         await form.locator('input[name=model]').fill(model);
@@ -101,6 +113,31 @@ try {
         await form.locator('input[name=service_date]').fill(visitDate);
         await form.getByRole('button', { name: 'Submit Service Request' }).click();
         await page.getByText(/Your service request has been submitted/).first().waitFor();
+        let delivered=false;
+        const relay = async (_,options)=>{
+          const payload=JSON.parse(options.body);
+          if(payload.to!==customerAccount.email || !payload.text.includes('requested')) return {status:400};
+          delivered=true;
+          console.log('Verified synthetic recipient and booking update');
+          return {ok:true};
+        };
+        assert.equal(await dispatch(admin,'https://example.invalid','fixture',relay),1);
+        assert.equal(delivered,true);
+        assert.equal(await dispatch(admin,'https://example.invalid','fixture',relay),0);
+      } else if (role==='sales_consultant') {
+        const lead=await admin.from('sales_leads').insert({
+          customer_name:'Preview customer',phone:'9000000001',interest:'Fixture',
+          customer_id:customerAccount.id,customer_link_provenance:'authenticated_submission',assigned_to:data.user.id,
+        }).select('id').single();
+        assert.ifError(lead.error);
+        await visit('/dashboard/staff/follow-ups?lead='+lead.data.id);
+        await fill('due',new Date(Date.now()+86400000).toISOString().slice(0,16));
+        await click('Schedule follow-up');
+        await visible('Follow-up scheduled.');
+        await click('Cancel follow-up');
+        await visible('Follow-up cancelled.');
+        await visit(destination);
+        console.log('Passed linked sales scheduling and cancellation');
       } else if (role === 'service_advisor') {
         await page.getByRole('button', { name: /All Scheduled Jobs/ }).click();
         const row = page.getByRole('row').filter({ hasText: model });

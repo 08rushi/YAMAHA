@@ -471,6 +471,7 @@ export default function SalesConsultantView({ profile, configured, leads: leadRo
                       </button>
                     </div>
 
+                    <a href={`/dashboard/staff/follow-ups?lead=${selectedLead.id}`}>Manage customer follow-ups →</a>
                     <StaffActionForm action={updateSalesLeadAction} submitLabel="Save Lead Updates">
                       <input type="hidden" name="id" value={selectedLead.id} />
 

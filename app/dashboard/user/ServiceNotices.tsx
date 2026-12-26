@@ -35,7 +35,7 @@ export default function ServiceNotices({ feed }: { feed: ServiceFeed | null }) {
       <div className={styles.noticeBox}>
         <strong>Dashboard reminders are {feed.enabled ? 'on' : 'off'}</strong>
         <p>Open or refresh this dashboard from 9 AM IST the day before a confirmed visit until the visit starts.
-          Reminders appear here only. Service updates stay available either way.</p>
+          Email reminders have a separate setting. Service updates stay available either way.</p>
         <CustomerActionForm action={setServiceRemindersAction} submitLabel={feed.enabled ? 'Turn off reminders' : 'Turn on reminders'}>
           <input type="hidden" name="reminders" value={feed.enabled ? 'off' : 'on'} />
         </CustomerActionForm>
