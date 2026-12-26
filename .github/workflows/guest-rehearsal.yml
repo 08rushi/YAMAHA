@@ -4,6 +4,11 @@ on:
   push:
     branches: ['feature/YAMAHA/Guest', 'feature/YAMAHA/chatGpt']
     paths:
+      - 'tests/integration/preview-roles.*'
+      - 'app/login/**'
+      - 'app/dashboard/*/actions.ts'
+      - 'lib/auth/**'
+      - 'proxy.ts'
       - 'app/dashboard/user/appointmentSelection.ts'
       - 'app/dashboard/user/page.tsx'
       - 'tests/dashboard-customer-reads.test.mjs'
@@ -111,3 +116,26 @@ jobs:
             exit 1
           }
           SHELL
+
+  preview-roles:
+    if: github.ref == 'refs/heads/feature/YAMAHA/chatGpt'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Install preview test tools
+        run: |
+          npm ci --no-audit --no-fund
+          npm install --prefix "$RUNNER_TEMP/preview-tools" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+      - name: Real Auth sessions on a disposable preview
+        run: bash tests/integration/preview-roles.sh
