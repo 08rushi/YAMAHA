@@ -110,19 +110,29 @@ export async function submitServiceRequestCustomerAction(
     // Use the cookie-authenticated client so the function can verify auth.uid();
     // no service-role key is needed for this customer-owned operation.
     const supabase = await createSupabaseServerClient();
+    const key = String(formData.get('booking_request_key') ?? '');
+    if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(key)) {
+      return { error: 'Refresh the booking form before submitting a service request.' };
+    }
     const request = {
+      p_request_key: key,
       p_phone: phone,
       p_service_date: preferred_date,
       p_service_slot: preferred_slot,
       p_notes: notes || null,
     };
-    const { error: requestError } = vehicleId
+    const { data: receipt, error: requestError } = vehicleId
       ? await supabase.rpc('submit_garage_service_request', { ...request, p_vehicle_id: vehicleId, p_revision: revision })
       : await supabase.rpc('submit_customer_service_request', { ...request, p_model: model });
     if (requestError?.code === 'P0810') {
       return { error: 'This vehicle has changed or is unavailable. Refresh and select an approved vehicle.' };
     }
-    if (requestError) throw requestError;
+    if (requestError?.code === 'P0811') {
+      return { error: 'This request was already saved with different details. Check your appointments before starting a new booking.' };
+    }
+    if (requestError || receipt?.success !== true || !receipt.appointment_id || !receipt.record_id) {
+      return { error: 'Booking could not be confirmed. Retry the same request or check your appointments.' };
+    }
 
     revalidatePath('/dashboard/user');
     return {

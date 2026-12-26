@@ -187,6 +187,7 @@ export async function updateServiceAppointmentStatusAction(
       .select('id')
       .maybeSingle();
 
+    if (updateErr?.code === 'P0812') return { error: 'This workshop slot is full. Choose another date or time.' };
     if (updateErr) throw updateErr;
     if (!updated) return conflict;
 
@@ -242,6 +243,7 @@ export async function createServiceAppointmentStaffAction(
       .select('id')
       .single();
 
+    if (insertErr?.code === 'P0812') return { error: 'This workshop slot is full. Choose another date or time.' };
     if (insertErr) throw insertErr;
 
     await audit(admin, profile.id, 'service.appointment_created', 'service_appointment', data.id, {

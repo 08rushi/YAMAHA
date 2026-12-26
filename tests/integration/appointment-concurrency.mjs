@@ -1,4 +1,4 @@
-// Characterize duplicate intake separately from capacity. No slot limit is approved yet.
+// Provisional requests do not reserve a bay. Confirmations compete for two bays.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -45,12 +45,12 @@ export async function verifyAppointmentConcurrency(sql) {
     values (${vehicle},${a},'Test bike','Fixture','approved')`;
   const [{ day }] = await sql`select ((now() at time zone 'Asia/Kolkata')::date + 2)::text as day`;
 
-  const book = (customer, slot, garage = false) => async tx => {
+  const book = (customer, slot, garage = false, key = randomUUID(), notes = 'QA') => async tx => {
     await tx`set local role authenticated`;
     await tx`select set_config('request.jwt.claim.sub',${customer},true)`;
     const [row] = garage
-      ? await tx`select public.submit_garage_service_request(${vehicle},1,'9000000000',${day},${slot},'QA') as receipt`
-      : await tx`select public.submit_customer_service_request('9000000000','Test bike',${day},${slot},'QA') as receipt`;
+      ? await tx`select public.submit_garage_service_request(${vehicle},1,'9000000000',${day},${slot},${notes},${key}) as receipt`
+      : await tx`select public.submit_customer_service_request('9000000000','Test bike',${day},${slot},${notes},${key}) as receipt`;
     assert.equal(row.receipt.success, true);
     return row.receipt;
   };
@@ -76,19 +76,27 @@ export async function verifyAppointmentConcurrency(sql) {
   }
 
   for (const [slot, garage] of [['10:00-11:00', false], ['11:00-12:00', true]]) {
-    const submit = book(a, slot, garage);
+    const key = randomUUID();
+    const submit = book(a, slot, garage, key);
     const [first, second, blocked] = await overlap(sql, submit, submit);
     const concurrent = await inspect(slot, [first, second], garage);
     const replay = await sql.begin(submit);
     const all = await inspect(slot, [first, second, replay], garage);
     assert.ok(all.every(row => row.customer_id === a));
-    const path = garage ? 'Garage' : 'Manual';
-    console.log(path, 'overlapping requests:', concurrent.length, 'after retry:', all.length, 'waited:', blocked);
-    if (all.length > 1) console.warn('::warning::' + path + ' identical submissions created multiple requested appointments');
+    assert.equal(blocked, true);
+    assert.equal(concurrent.length, 1);
+    assert.equal(all.length, 1);
+    assert.deepEqual(first, second);
+    assert.deepEqual(first, replay);
+    await assert.rejects(sql.begin(book(a, slot, garage, key, 'Edited')), { code: 'P0811' });
+    await assert.rejects(sql.begin(book(a, slot, !garage, key)), { code: 'P0811' });
+    await inspect(slot, [first], garage);
+    console.log(garage ? 'Garage' : 'Manual', 'one receipt, history, job and notification');
   }
 
   const slot = '12:00-13:00';
-  const [first, second] = await overlap(sql, book(a, slot), book(b, slot));
+  const sharedKey = randomUUID();
+  const [first, second] = await overlap(sql, book(a, slot, false, sharedKey), book(b, slot, false, sharedKey));
   const shared = await inspect(slot, [first, second]);
   assert.equal(shared.find(r => r.id === first.appointment_id).customer_id, a);
   assert.equal(shared.find(r => r.id === second.appointment_id).customer_id, b);
@@ -114,4 +122,52 @@ export async function verifyAppointmentConcurrency(sql) {
     assert.equal(saved.notes, 'First edit');
     console.log('Stale write rejected after first edit with status', status);
   }
+
+  // One confirmed booking already occupies the first bay. Two different rows
+  // race for the last bay, so an appointment row lock alone cannot protect it.
+  const third = await sql.begin(book(a, slot));
+  const change = (id, status) => async tx => {
+    await tx`set local role service_role`;
+    const rows = await tx`update service_appointments set status=${status}
+      where id=${id} returning id`;
+    assert.equal(rows.length, 1);
+  };
+  const count = async expected => {
+    const [usage] = await sql`select reserved from workshop_slot_usage
+      where service_date=${day} and service_slot=${slot}`;
+    assert.equal(usage.reserved, expected);
+    const [actual] = await sql`select count(*)::int as n from service_appointments
+      where service_date=${day} and service_slot=${slot} and status in ('confirmed','in_progress')`;
+    assert.equal(actual.n, expected);
+  };
+  await count(1);
+  await assert.rejects(overlap(sql, change(first.appointment_id,'confirmed'),
+    change(third.appointment_id,'confirmed')), { code: 'P0812' });
+  await count(2);
+  const [loser] = await sql`select status from service_appointments where id=${third.appointment_id}`;
+  assert.equal(loser.status,'requested');
+  const [notices] = await sql`select count(*)::int as n from service_notice_events
+    where appointment_id=${third.appointment_id} and event_kind='confirmed'`;
+  assert.equal(notices.n, 0);
+  const walkIn = async () => sql`insert into service_appointments
+    (customer_name,phone,model,service_date,service_slot,status)
+    values ('Fixture','9000000000','Test bike',${day},${slot},'confirmed')`;
+  await assert.rejects(walkIn(), { code: 'P0812' });
+  await sql.begin(change(first.appointment_id,'in_progress'));
+  await count(2);
+  await sql.begin(change(second.appointment_id,'cancelled'));
+  await count(1);
+  await sql.begin(change(third.appointment_id,'confirmed'));
+  await count(2);
+  await sql.begin(change(first.appointment_id,'completed'));
+  await count(1);
+  await walkIn();
+  await count(2);
+  const [access] = await sql`select
+    has_function_privilege('authenticated','public.submit_customer_service_request(text,text,date,text,text)','execute')
+    or has_function_privilege('authenticated','public.submit_garage_service_request(uuid,integer,text,date,text,text)','execute')
+    or has_table_privilege('authenticated','public.booking_receipts','select')
+    or has_table_privilege('authenticated','public.workshop_slot_usage','update') as bypass`;
+  assert.equal(access.bypass, false);
+  console.log('Two-bay capacity, rollback, walk-ins, status changes and access restrictions passed');
 }

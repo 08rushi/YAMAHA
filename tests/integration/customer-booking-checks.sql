@@ -33,7 +33,8 @@ select id, 'service_history', 'Fixture history' from public.user_profiles;
 -- Inspect the result as the database owner so row policies cannot conceal leftovers.
 do $$
 begin
-  if exists (select from public.service_appointments)
+  if exists (select from public.booking_receipts)
+    or exists (select from public.service_appointments)
     or exists (select from public.workshop_job_cards)
     or exists (select from public.service_notice_events)
     or (select count(*) from public.customer_records) <> 2

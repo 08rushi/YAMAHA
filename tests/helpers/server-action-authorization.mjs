@@ -44,6 +44,7 @@ function actionForm() {
   const data = new FormData();
   // Valid role-action input is necessary: those actions validate before the guard.
   for (const [key, value] of Object.entries({
+    booking_request_key: '10000000-0000-4000-8000-000000000001',
     label: 'Workshop custom', role_key: 'workshop_custom', expected_updated_at: '2026-11-15T10:00:00Z',
     full_name: 'Test Customer', phone: '9000000001', model: 'Test Model',
     service_date: '2099-12-01', service_slot: '10:00-11:00',
@@ -127,6 +128,9 @@ export async function harness({ customerRpc } = {}) {
     async rpc(name, params) {
       state.rpcs.push({ name, params });
       if (customerRpc) return customerRpc(name, params);
+      if (!state.cookieRpcResult && ['submit_customer_service_request','submit_garage_service_request'].includes(name)) {
+        return { data: { success: true, appointment_id: 'appointment-a', record_id: 'record-a' }, error: null };
+      }
       return state.cookieRpcResult ?? { data: { success: true }, error: null };
     },
   };
@@ -898,6 +902,14 @@ export async function runAuthorizationCases() {
     const currentRow = { status: 'requested', updated_at: version };
     const expectedFilters = [['id', 'appointment-a'], ['status', 'requested'], ['updated_at', version]];
 
+    await check(`${role}: a full workshop slot prevents confirmation and audit`, async () => {
+      h.reset(role, { ownerMutation: { currentRow, updateError: { code: 'P0812', message: 'private' } } });
+      const result = await action({}, form);
+      assert.match(result.error, /workshop slot is full/);
+      assert.doesNotMatch(result.error, /private/);
+      assert.deepEqual(h.state.audits, []);
+      assert.deepEqual(h.state.invalidations, []);
+    });
     await check(`${role}: appointment confirmation uses the prior status and audits the saved row`, async () => {
       h.reset(role, { ownerMutation: { currentRow, updatedRow: { id: 'appointment-a' } } });
       assert.ok((await action({}, form)).message);
@@ -1592,7 +1604,7 @@ export async function runAuthorizationCases() {
     const { name, params } = h.state.rpcs[0];
     assert.equal(name, 'submit_customer_service_request');
     assert.deepEqual({ ...params }, {
-      p_model: 'Test Model', p_phone: '9000000001', p_service_date: '2099-12-01',
+      p_request_key: '10000000-0000-4000-8000-000000000001', p_model: 'Test Model', p_phone: '9000000001', p_service_date: '2099-12-01',
       p_service_slot: '10:00-11:00', p_notes: null,
     });
 
@@ -1658,7 +1670,8 @@ export async function runAuthorizationCases() {
     const book = h.modules.customer.submitServiceRequestCustomerAction;
     const form = actionForm();
     const failed = await book({}, form);
-    assert.equal(failed.error, 'Unable to submit your service request. Please try again.');
+    assert.match(failed.error, /Retry the same request/);
+    assert.doesNotMatch(failed.error, /PRIVATE_DATABASE_DETAIL/);
     assert.equal(failed.message, undefined);
     assert.equal(h.state.rpcs.length, 1);
     assert.deepEqual(h.state.invalidations, []);
@@ -1670,6 +1683,49 @@ export async function runAuthorizationCases() {
     assert.deepEqual(h.state.invalidations, ['/dashboard/user']);
     assert.equal(h.state.privilegedClients, 0);
   });
+  await check('booking: require a key, reject a conflicting replay and never claim an incomplete receipt', async () => {
+    const book = h.modules.customer.submitServiceRequestCustomerAction;
+    for (const garage of [false, true]) {
+      h.reset('customer', { cookieRpcResult: { data: { success: true } } });
+      const form = actionForm();
+      if (garage) {
+        form.set('vehicle_id', vehicleId);
+        form.set('vehicle_revision', '1');
+      }
+      const key = form.get('booking_request_key');
+      for (const invalid of ['', 'invalid']) {
+        form.set('booking_request_key', invalid);
+        assert.match((await book({}, form)).error, /Refresh/);
+      }
+      assert.equal(h.state.rpcs.length, 0);
+      form.set('booking_request_key', key);
+      assert.match((await book({}, form)).error, /Retry/);
+      h.state.cookieRpcResult = { error: { code: 'P0811', message: 'PRIVATE' } };
+      assert.match((await book({}, form)).error, /different details/);
+      assert.deepEqual(h.state.rpcs.map(r => r.params.p_request_key), [key, key]);
+      assert.deepEqual(h.state.invalidations, []);
+    }
+  });
+  for (const role of ['customer', ...staffRoles, 'owner']) {
+    await check('session: login, route isolation and logout for ' + role, async () => {
+      const home = role === 'customer' ? 'user' : role === 'owner' ? 'owner' : 'staff';
+      h.reset(role, { user: false });
+      const redirect = { message: 'REDIRECT:/dashboard/' + home };
+      await assert.rejects(h.modules.login.signInAction({}, accountForm()), redirect);
+      for (const route of Object.keys(pages)) {
+        if (route !== home) await assert.rejects(pages[route](), redirect);
+      }
+      assert.equal(h.state.privilegedClients, 0);
+      assert.deepEqual(h.state.customerReads, []);
+      const workspace = await pages[home]();
+      assert.equal(workspace.profile.id, h.state.userId);
+      assert.equal(workspace.profile.role, role);
+      await assert.rejects(h.modules.login.signOutAction(), /^Error: REDIRECT:\/$/);
+      const before = h.state.privilegedClients;
+      for (const page of Object.values(pages)) await assert.rejects(page(), /REDIRECT:\/login/);
+      assert.equal(h.state.privilegedClients, before);
+    });
+  }
   await check('customer service request: caller identity is not supplied to RPC', async () => {
     h.reset('customer');
     const data = actionForm(); data.set('customer_id', 'customer-b');
@@ -1678,7 +1734,7 @@ export async function runAuthorizationCases() {
     assert.equal(h.state.privilegedClients, 0);
     assert.equal(h.state.rpcs.length, 1);
     assert.equal(h.state.rpcs[0].name, 'submit_customer_service_request');
-    assert.deepEqual(Object.keys(h.state.rpcs[0].params).sort(), ['p_model', 'p_notes', 'p_phone', 'p_service_date', 'p_service_slot']);
+    assert.deepEqual(Object.keys(h.state.rpcs[0].params).sort(), ['p_model', 'p_notes', 'p_phone', 'p_request_key', 'p_service_date', 'p_service_slot']);
   });
   await check('profile resolver: missing or mismatched staff role definition fails closed', async () => {
     for (const options of [{ roleExists: false }, { isSystem: false }]) {

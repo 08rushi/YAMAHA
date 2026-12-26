@@ -19,7 +19,7 @@ set local role authenticated;
 do $request$
 declare booking jsonb;
 begin
-  booking := public.submit_customer_service_request('9000000000','QA-20261216-7E91 Customer test',(now() at time zone 'Asia/Kolkata')::date+1,'10:00-11:00','Synthetic rollback test. Do not contact.');
+  booking := public.submit_customer_service_request('9000000000','QA-20261216-7E91 Customer test',(now() at time zone 'Asia/Kolkata')::date+1,'10:00-11:00','Synthetic rollback test. Do not contact.',gen_random_uuid());
   if booking->>'success' is distinct from 'true' then raise exception 'Fixture submission failed'; end if;
   perform set_config('qa.appointment',booking->>'appointment_id',true);
   perform set_config('qa.history',booking->>'record_id',true);

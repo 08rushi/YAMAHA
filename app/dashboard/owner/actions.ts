@@ -82,7 +82,7 @@ export async function updateInventoryAction(_s: OwnerActionState, d: FormData): 
     return err(e, 'owner.inventory.update');
   }
 }
-export async function createAppointmentAction(_s:OwnerActionState,d:FormData):Promise<OwnerActionState>{try{const {admin,profile}=await requireOwnerAdminClient();const customer_name=val(d,'customer_name',120),phone=val(d,'phone',30),model=val(d,'model',100),service_date=val(d,'service_date',10),service_slot=val(d,'service_slot',30);if(!customer_name||!/^([6-9][0-9]{9})$/.test(phone)||!model||!isValidServiceDate(service_date)||!isStaffServiceSlot(service_slot))return{error:'Complete the required fields and choose a valid showroom service slot.'};const {data,error}=await admin.from('service_appointments').insert({customer_name,phone,model,service_date,service_slot,notes:val(d,'notes',1000)}).select('id').single();if(error)throw error;await audit(admin,profile.id,'appointment.created','service_appointment',data.id);revalidatePath('/dashboard/owner');return{message:'Appointment created.'};}catch(e){return err(e,'owner.appointment.create');}}
+export async function createAppointmentAction(_s:OwnerActionState,d:FormData):Promise<OwnerActionState>{try{const {admin,profile}=await requireOwnerAdminClient();const customer_name=val(d,'customer_name',120),phone=val(d,'phone',30),model=val(d,'model',100),service_date=val(d,'service_date',10),service_slot=val(d,'service_slot',30);if(!customer_name||!/^([6-9][0-9]{9})$/.test(phone)||!model||!isValidServiceDate(service_date)||!isStaffServiceSlot(service_slot))return{error:'Complete the required fields and choose a valid showroom service slot.'};const {data,error}=await admin.from('service_appointments').insert({customer_name,phone,model,service_date,service_slot,notes:val(d,'notes',1000)}).select('id').single();if(error?.code==='P0812') return { error: 'This workshop slot is full. Choose another date or time.' }; if(error)throw error;await audit(admin,profile.id,'appointment.created','service_appointment',data.id);revalidatePath('/dashboard/owner');return{message:'Appointment created.'};}catch(e){return err(e,'owner.appointment.create');}}
 export async function updateAppointmentAction(_s: OwnerActionState, d: FormData): Promise<OwnerActionState> {
   try {
     const { admin, profile } = await requireOwnerAdminClient();
@@ -101,6 +101,7 @@ export async function updateAppointmentAction(_s: OwnerActionState, d: FormData)
     const currentStatus = appointment.status as AppointmentStatus;
     if (!isValidStatusTransition(currentStatus, status)) return { error: 'This appointment status transition is not permitted.' };
     const { data: updated, error } = await admin.from('service_appointments').update({ status, updated_at: new Date().toISOString() }).eq('id', id).eq('status', currentStatus).eq('updated_at', expectedUpdatedAt).select('id').maybeSingle();
+    if (error?.code === 'P0812') return { error: 'This workshop slot is full. Choose another date or time.' };
     if (error) throw error;
     if (!updated) return conflict;
     await audit(admin, profile.id, 'appointment.status_updated', 'service_appointment', id, { previous_status: currentStatus, status });

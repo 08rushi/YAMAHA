@@ -48,7 +48,7 @@ begin
     raise exception 'Customer approved a vehicle';
   exception when insufficient_privilege then null; end;
   begin
-    perform public.submit_garage_service_request(first_id,1,'9000000000',d,'10:00-11:00',null);
+    perform public.submit_garage_service_request(first_id,1,'9000000000',d,'10:00-11:00',null,gen_random_uuid());
     raise exception 'Pending vehicle booked';
   exception when sqlstate 'P0810' then null; end;
   perform set_config('request.jwt.claim.sub',advisor,true);
@@ -69,20 +69,20 @@ begin
     raise exception 'Cross-account archive succeeded';
   exception when sqlstate 'P0810' then null; end;
   begin
-    perform public.submit_garage_service_request(first_id,2,'9000000000',d,'10:00-11:00',null);
+    perform public.submit_garage_service_request(first_id,2,'9000000000',d,'10:00-11:00',null,gen_random_uuid());
     raise exception 'Cross-account booking succeeded';
   exception when sqlstate 'P0810' then null; end;
   target := public.save_garage_vehicle('add',null,null,'MT-15','Commuter');
   perform set_config('qa.target',target::text,true);
 
   perform set_config('request.jwt.claim.sub',a,true);
-  booking := public.submit_garage_service_request(first_id,2,'9000000000',d,'10:00-11:00',null);
+  booking := public.submit_garage_service_request(first_id,2,'9000000000',d,'10:00-11:00',null,gen_random_uuid());
   perform set_config('qa.visit',(booking->>'appointment_id'),true);
-  perform public.submit_garage_service_request(second_id,2,'9000000000',d,'11:00-12:00',null);
-  perform public.submit_customer_service_request('9000000000','MT-15',d,'12:00-13:00',null);
+  perform public.submit_garage_service_request(second_id,2,'9000000000',d,'11:00-12:00',null,gen_random_uuid());
+  perform public.submit_customer_service_request('9000000000','MT-15',d,'12:00-13:00',null,gen_random_uuid());
   perform public.save_garage_vehicle('edit',first_id,2,'MT-15','Renamed');
   begin
-    perform public.submit_garage_service_request(first_id,2,'9000000000',d,'10:00-11:00',null);
+    perform public.submit_garage_service_request(first_id,2,'9000000000',d,'10:00-11:00',null,gen_random_uuid());
     raise exception 'Stale booking succeeded';
   exception when sqlstate 'P0810' then null; end;
   perform public.save_garage_vehicle('edit',second_id,2,'R15','Black');
@@ -90,7 +90,7 @@ begin
   then raise exception 'Model change retained approval'; end if;
   perform public.save_garage_vehicle('archive',second_id,3,null,null);
   begin
-    perform public.submit_garage_service_request(second_id,4,'9000000000',d,'11:00-12:00',null);
+    perform public.submit_garage_service_request(second_id,4,'9000000000',d,'11:00-12:00',null,gen_random_uuid());
     raise exception 'Archived booking succeeded';
   exception when sqlstate 'P0810' then null; end;
   if (select count(id) from public.service_appointments)<>3
@@ -128,7 +128,7 @@ begin
   if exists(select id from public.service_appointments where id=visit)
     or exists(select id from public.customer_records where service_appointment_id=visit)
   then raise exception 'Transfer exposed prior customer history'; end if;
-  perform public.submit_garage_service_request(target,2,'9000000000',current_date+3,'10:00-11:00',null);
+  perform public.submit_garage_service_request(target,2,'9000000000',current_date+3,'10:00-11:00',null,gen_random_uuid());
   perform set_config('request.jwt.claim.sub',current_setting('qa.a'),true);
   if (select count(*) from jsonb_array_elements(public.customer_service_notices()->'events') e where e->>'kind'='completed')<>3
     or (select count(*) from jsonb_array_elements(public.customer_service_notices()->'events') e where e->>'kind'='in_progress')<>3

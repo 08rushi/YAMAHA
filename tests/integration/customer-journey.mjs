@@ -107,7 +107,7 @@ export async function verifyCustomerJourney(sql) {
   assert.equal(approved.status,'approved');
   const [{day}] = await sql`select (current_date + 2)::text as day`;
   await submit(customer.submitServiceRequestCustomerAction,{phone,vehicle_id:approved.id,
-    vehicle_revision:approved.revision,service_date:day,service_slot:'10:00-11:00'});
+    booking_request_key:randomUUID(),vehicle_revision:approved.revision,service_date:day,service_slot:'10:00-11:00'});
   const requested = await page();
   assert.equal(requested.serviceNotices.events[0].kind,'requested');
   const visit = requested.appointments[0].id;

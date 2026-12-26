@@ -40,8 +40,7 @@ begin
     json_build_object('sub', v_customer_id::text, 'role', 'authenticated')::text, true);
   v_result := public.submit_customer_service_request(
     v_phone, v_model, (now() at time zone 'Asia/Kolkata')::date,
-    '10:00-11:00', 'integration link test'
-  );
+    '10:00-11:00', 'integration link test',gen_random_uuid());
   v_appointment_id := (v_result->>'appointment_id')::uuid;
   v_record_id := (v_result->>'record_id')::uuid;
 
@@ -106,8 +105,7 @@ begin
 
   begin
     perform public.submit_customer_service_request(
-      v_phone, v_model, v_service_date, '10:00-11:00', 'integration rollback test'
-    );
+      v_phone, v_model, v_service_date, '10:00-11:00', 'integration rollback test',gen_random_uuid());
   exception when others then
     if sqlerrm not like 'Intentional integration-test failure on customer_records insert%' then
       raise;
