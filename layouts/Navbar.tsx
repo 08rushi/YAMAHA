@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useCallback, useId, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import styles from './Navbar.module.css';
@@ -9,8 +9,18 @@ import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { MegaMenu } from '@/components/mega-menu/MegaMenu';
 import { YamahaLogo } from '@/components/ui/YamahaLogo';
-import { FiMenu, FiX, FiUser } from 'react-icons/fi';
+import { FiMenu, FiUser } from 'react-icons/fi';
 import clsx from 'clsx';
+
+const navCategories = [
+  { label: 'Motorcycles', href: '/motorcycles' },
+  { label: 'Scooters', href: '/scooters' },
+  { label: 'Services', href: '/services' },
+  { label: 'Compare', href: '/compare' },
+  { label: 'Blogs & Reviews', href: '/blogs' },
+  { label: 'Request', href: '/request' },
+  { label: 'About', href: '/about' }
+];
 
 interface NavbarProps {
   onOpenTestRide?: () => void;
@@ -22,18 +32,12 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenTestRide }) => {
   const [previewOpen, setPreviewOpen] = useState(false);
   const pathname = usePathname();
 
-  const navCategories = [
-    { label: 'Motorcycles', href: '/motorcycles' },
-    { label: 'Scooters', href: '/scooters' },
-    { label: 'Services', href: '/services' },
-    { label: 'Compare', href: '/compare' },
-    { label: 'Blogs & Reviews', href: '/blogs' },
-    { label: 'Request', href: '/request' },
-    { label: 'About', href: '/about' }
-  ];
+  const menuId = useId();
+  const closeMenu = useCallback(() => setMobileMenuOpen(false), []);
 
   return (
     <>
+      <a className={styles.skipLink} href="#showroom-content">Skip to content</a>
       <header className={clsx(styles.headerWrapper, scrolled && styles.scrolled)}>
         {/* Main Navigation Bar */}
         <div className={styles.navbar}>
@@ -49,11 +53,12 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenTestRide }) => {
                 {navCategories.map((item) => {
                   const isActive =
                     pathname === item.href ||
-                    (item.href !== '/' && pathname.startsWith(item.href));
+                    (item.href !== '/' && pathname.startsWith(item.href + '/'));
                   return (
                     <li key={item.label} className={styles.navItem}>
                       <Link
                         href={item.href}
+                        aria-current={pathname === item.href ? 'page' : undefined}
                         className={clsx(styles.navLink, isActive && styles.activeNavLink)}
                       >
                         {item.label}
@@ -86,10 +91,14 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenTestRide }) => {
 
               <button
                 className={clsx(styles.iconBtn, styles.mobileMenuBtn)}
-                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                aria-label="Toggle menu"
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                aria-label="Open menu"
+                aria-haspopup="dialog"
+                aria-expanded={mobileMenuOpen}
+                aria-controls={menuId}
               >
-                {mobileMenuOpen ? <FiX size={18} /> : <FiMenu size={18} />}
+                <FiMenu size={18} aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -98,10 +107,13 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenTestRide }) => {
 
       {/* Mobile Drawer Navigation */}
       <MegaMenu
+        id={menuId}
         isOpen={mobileMenuOpen}
-        onClose={() => setMobileMenuOpen(false)}
-        activeTab="Motorcycles"
+        onClose={closeMenu}
+        primaryLinks={navCategories}
+        pathname={pathname}
       />
+      <div id="showroom-content" className={styles.skipTarget} tabIndex={-1} />
       {!onOpenTestRide && (
         <Modal isOpen={previewOpen} onClose={() => setPreviewOpen(false)} />
       )}

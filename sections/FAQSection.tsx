@@ -1,9 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import styles from './FAQSection.module.css';
 import { SectionHeading } from '@/components/ui/SectionHeading';
-import { motion, AnimatePresence } from 'framer-motion';
 import { FiChevronDown } from 'react-icons/fi';
 import clsx from 'clsx';
 
@@ -31,6 +30,7 @@ const FAQS = [
 ];
 
 export const FAQSection: React.FC = () => {
+  const accordionId = useId();
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (
@@ -49,46 +49,27 @@ export const FAQSection: React.FC = () => {
         <div className={styles.accordionList}>
           {FAQS.map((faq, index) => {
             const isOpen = openIndex === index;
+            const panelId = accordionId + '-' + index;
             return (
               <div
                 key={faq.question}
                 className={clsx(styles.item, isOpen && styles.activeItem)}
               >
-                <div
-                  className={styles.header}
-                  onClick={() => setOpenIndex(isOpen ? null : index)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      setOpenIndex(isOpen ? null : index);
-                    }
-                  }}
-                  aria-expanded={isOpen}
-                >
-                  <span>{faq.question}</span>
-                  <motion.div
-                    animate={{ rotate: isOpen ? 180 : 0 }}
-                    transition={{ duration: 0.3 }}
-                    className={styles.chevronIcon}
+                <h3>
+                  <button
+                    type="button"
+                    className={styles.header}
+                    onClick={() => setOpenIndex(isOpen ? null : index)}
+                    aria-expanded={isOpen}
+                    aria-controls={panelId}
                   >
-                    <FiChevronDown size={20} />
-                  </motion.div>
+                    <span>{faq.question}</span>
+                    <FiChevronDown size={20} className={styles.chevronIcon} aria-hidden="true" />
+                  </button>
+                </h3>
+                <div id={panelId} className={styles.content} hidden={!isOpen}>
+                  <p>{faq.answer}</p>
                 </div>
-
-                <AnimatePresence>
-                  {isOpen && (
-                    <motion.div
-                      className={styles.content}
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: 'auto', opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.3 }}
-                    >
-                      <p>{faq.answer}</p>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
               </div>
             );
           })}

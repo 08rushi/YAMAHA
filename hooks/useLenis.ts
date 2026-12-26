@@ -5,27 +5,28 @@ import Lenis from 'lenis';
 
 export function useLenis() {
   useEffect(() => {
-    const lenis = new Lenis({
-      duration: 1.2,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      orientation: 'vertical',
-      gestureOrientation: 'vertical',
-      smoothWheel: true,
-      wheelMultiplier: 1,
-      touchMultiplier: 2,
-    });
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let lenis: Lenis | undefined;
 
-    let rafId: number;
-    function raf(time: number) {
-      lenis.raf(time);
-      rafId = requestAnimationFrame(raf);
+    function syncScrolling() {
+      lenis?.destroy();
+      lenis = reducedMotion.matches ? undefined : new Lenis({
+        autoRaf: true,
+        duration: 1.2,
+        easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        orientation: 'vertical',
+        gestureOrientation: 'vertical',
+        smoothWheel: true,
+        wheelMultiplier: 1,
+        touchMultiplier: 2,
+      });
     }
 
-    rafId = requestAnimationFrame(raf);
-
+    syncScrolling();
+    reducedMotion.addEventListener('change', syncScrolling);
     return () => {
-      cancelAnimationFrame(rafId);
-      lenis.destroy();
+      reducedMotion.removeEventListener('change', syncScrolling);
+      lenis?.destroy();
     };
   }, []);
 }

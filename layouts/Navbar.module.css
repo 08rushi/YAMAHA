@@ -175,3 +175,34 @@
     padding: 0 1rem;
   }
 }
+
+.skipLink {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 1100;
+  padding: 0.5rem 0.75rem;
+  background: var(--color-white);
+  color: var(--color-black);
+  border-radius: var(--radius-sm);
+  transform: translateY(calc(-100% - 1rem));
+}
+
+.skipLink:focus {
+  transform: none;
+}
+
+.skipTarget {
+  scroll-margin-top: 72px;
+}
+
+.headerWrapper :focus-visible {
+  outline-color: #a5b4fc;
+}
+
+@media (max-width: 1024px) {
+  .mobileMenuBtn {
+    width: 44px;
+    height: 44px;
+  }
+}

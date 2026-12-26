@@ -51,6 +51,8 @@
 }
 
 .header {
+  width: 100%;
+  text-align: start;
   padding: 1.25rem 1.75rem;
   display: flex;
   align-items: center;
@@ -63,6 +65,11 @@
   gap: 1rem;
 }
 
+.header:focus-visible {
+  outline-color: #a5b4fc;
+  outline-offset: -3px;
+}
+
 .header span {
   color: #ffffff !important;
 }
@@ -70,6 +77,11 @@
 .chevronIcon {
   color: #00e5ff;
   flex-shrink: 0;
+  transition: transform 0.25s ease;
+}
+
+.header[aria-expanded='true'] .chevronIcon {
+  transform: rotate(180deg);
 }
 
 .activeItem {
