@@ -639,11 +639,95 @@ export async function runAuthorizationCases() {
       assert.doesNotMatch(JSON.stringify(props), /PRIVATE_DATABASE_DETAIL/);
     });
   }
+  for (const failure of ['vehicles', 'parts', 'both', 'none']) {
+    await check('inventory dashboard isolates reads: ' + failure, async () => {
+      const filters = [];
+      const dashboardClient = { from(table) {
+        return {
+          select() { return this; }, order() { return this; },
+          eq(key, value) { filters.push([table, key, value]); return this; },
+          async limit() {
+            if (table === 'vehicle_inventory' && ['vehicles', 'both'].includes(failure)) {
+              throw new Error('PRIVATE_DATABASE_DETAIL');
+            }
+            if (table === 'spare_parts' && ['parts', 'both'].includes(failure)) {
+              return { data: [{ id: 'partial' }], error: { message: 'PRIVATE_DATABASE_DETAIL' } };
+            }
+            return { data: failure === 'none' ? [] : [{ id: table }], error: null };
+          },
+        };
+      } };
+      h.reset('store_inventory_manager', { dashboardClient });
+      const props = await pages.staff();
+      assert.deepEqual(filters, [['spare_parts', 'is_active', true]]);
+      assert.deepEqual(props.vehicles, failure === 'none' ? [] : failure === 'parts' ? [{ id: 'vehicle_inventory' }] : null);
+      assert.deepEqual(props.parts, failure === 'none' ? [] : failure === 'vehicles' ? [{ id: 'spare_parts' }] : null);
+      assert.equal(Boolean(props.loadError), failure !== 'none');
+      assert.doesNotMatch(JSON.stringify(props), /PRIVATE_DATABASE_DETAIL|partial/);
+    });
+  }
+  for (const failure of ['jobs', 'parts', 'missing', 'both', 'none']) {
+    await check('mechanic dashboard isolates reads: ' + failure, async () => {
+      const filters = [];
+      const dashboardClient = { from(table) {
+        return {
+          select() { return this; }, order() { return this; },
+          or(condition) { filters.push([table, condition]); return this; },
+          eq(key, value) { filters.push([table, key, value]); return this; },
+          gt(key, value) { filters.push([table, key, value]); return this; },
+          async limit() {
+            if (table === 'workshop_job_cards' && ['jobs', 'both'].includes(failure)) {
+              return { data: [{ id: 'partial' }], error: { message: 'PRIVATE_DATABASE_DETAIL' } };
+            }
+            if (table === 'spare_parts') {
+              if (failure === 'missing') return { data: null, error: null };
+              if (['parts', 'both'].includes(failure)) throw new Error('PRIVATE_DATABASE_DETAIL');
+            }
+            return { data: failure === 'none' ? [] : [{ id: table }], error: null };
+          },
+        };
+      } };
+      h.reset('mechanic', { userId: 'mechanic-a', dashboardClient });
+      const props = await pages.staff();
+      assert.deepEqual(filters, [
+        ['workshop_job_cards', 'assigned_mechanic.eq.mechanic-a,assigned_mechanic.is.null'],
+        ['spare_parts', 'is_active', true], ['spare_parts', 'stock_quantity', 0],
+      ]);
+      assert.deepEqual(props.jobs, failure === 'none' ? [] : ['jobs', 'both'].includes(failure) ? null : [{ id: 'workshop_job_cards' }]);
+      assert.deepEqual(props.parts, failure === 'none' ? [] : failure === 'jobs' ? [{ id: 'spare_parts' }] : null);
+      assert.equal(Boolean(props.loadError), failure !== 'none');
+      assert.doesNotMatch(JSON.stringify(props), /PRIVATE_DATABASE_DETAIL|partial/);
+    });
+  }
   const claimForm = actionForm();
   claimForm.set('id', 'lead-a');
   const claimLead = h.modules.staff.claimSalesLeadAction;
   const claimFilters = [['id', 'lead-a'], ['or', 'assigned_to.is.null,assigned_to.eq.customer-a']];
 
+  for (const result of ['rejected', 'partial', 'missing', 'empty', 'loaded']) {
+    await check('finance dashboard handles ' + result + ' results', async () => {
+      const reads = [];
+      const dashboardClient = { from(table) {
+        return {
+          select() { return this; },
+          order(field, options) { reads.push([table, field, options.ascending]); return this; },
+          async limit(count) {
+            reads.push(count);
+            if (result === 'rejected') throw new Error('PRIVATE_DATABASE_DETAIL');
+            if (result === 'partial') return { data: [{ id: 'partial' }], error: { message: 'PRIVATE_DATABASE_DETAIL' } };
+            if (result === 'missing') return { data: null, error: null };
+            return { data: result === 'loaded' ? [{ id: 'application' }] : [], error: null };
+          },
+        };
+      } };
+      h.reset('finance_manager', { dashboardClient });
+      const props = await pages.staff();
+      assert.deepEqual(reads, [['finance_applications', 'created_at', false], 500]);
+      assert.equal(Boolean(props.loadError), !['empty', 'loaded'].includes(result));
+      assert.deepEqual(Array.from(props.applications, row => row.id), result === 'loaded' ? ['application'] : []);
+      assert.doesNotMatch(JSON.stringify(props), /PRIVATE_DATABASE_DETAIL|partial/);
+    });
+  }
   const financeForm = actionForm();
   financeForm.set('id', 'finance-a');
   financeForm.set('status', 'submitted');

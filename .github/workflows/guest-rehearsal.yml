@@ -4,6 +4,14 @@ on:
   push:
     branches: ['feature/YAMAHA/Guest', 'feature/YAMAHA/chatGpt']
     paths:
+      - 'app/dashboard/staff/StaffOperationalViews.tsx'
+      - 'app/dashboard/staff/page.tsx'
+      - 'tests/dashboard-finance.test.mjs'
+      - 'tests/dashboard-inventory.test.mjs'
+      - 'tests/dashboard-mechanic.test.mjs'
+      - 'tests/helpers/operational-views.mjs'
+      - 'tests/helpers/server-action-authorization.mjs'
+      - 'tests/server-action-authorization.test.mjs'
       - 'tests/integration/customer-booking-checks.sql'
       - 'tests/integration/customer-service-request-rollback.sql'
       - 'tests/integration/customer-owned-records.sql'

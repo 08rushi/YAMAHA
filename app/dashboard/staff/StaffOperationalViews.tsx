@@ -79,47 +79,126 @@ function TextArea({ label, name, required = false, defaultValue }: { label: stri
   return <label className={styles.field}><span>{label}</span><textarea name={name} rows={3} required={required} defaultValue={defaultValue} /></label>;
 }
 
-export function InventoryManagerDashboard({ profile, vehicles, parts, loadError }: { profile: Profile; vehicles: Vehicle[]; parts: Part[]; loadError?: string }) {
-  const lowStock = parts.filter(part => part.stock_quantity <= part.reorder_level).length;
-  const totalUnits = vehicles.reduce((sum, item) => sum + item.quantity, 0);
+export function InventoryManagerDashboard({ profile, vehicles, parts, loadError }: { profile: Profile; vehicles: Vehicle[] | null; parts: Part[] | null; loadError?: string }) {
   return <main className={styles.page} id="operations-main" tabIndex={-1}>
     <Header profile={profile} eyebrow="Dealer operations / Inventory" title="Inventory Control" description="Manage showroom vehicle stock, spare parts availability and replenishment." />
     {loadError && <div className={styles.alert} role="alert">{loadError}</div>}
-    <div className={styles.metrics}><Metric label="Vehicle stock units" value={totalUnits} note={vehicles.length + ' stock records'} /><Metric label="Spare part SKUs" value={parts.length} note="Active catalogue" /><Metric label="Low stock alerts" value={lowStock} note="At or below reorder level" /><Metric label="Available vehicles" value={vehicles.filter(v => v.status === 'available').length} note="Ready for sale" /></div>
-    <Section title="Vehicle stock" description="Current showroom units and indicative ex-showroom prices."><Table caption="Showroom vehicle stock"><thead><tr><th scope="col">Model / variant</th><th scope="col">Stock code</th><th scope="col">Colour</th><th scope="col">Units</th><th scope="col">Indicative price</th><th scope="col">Status</th><th scope="col">Adjust stock</th></tr></thead><tbody>{vehicles.map(v => <tr key={v.id}><td><strong>{v.model}</strong><small>{v.variant}</small></td><td>{v.stock_code}</td><td>{v.color || '—'}</td><td>{v.quantity}</td><td>{v.indicative_price ? money(v.indicative_price) : 'Price on enquiry'}</td><td><span className={styles.status}>{statusLabel(v.status)}</span></td><td><StaffActionForm key={versionedKey(v.id, v.updated_at)} action={updateVehicleStockAction} submitLabel="Save" className={styles.rowForm}><input type="hidden" name="id" value={v.id} /><ConcurrencyToken updatedAt={v.updated_at} /><RowField label="Quantity" context={[v.model, v.variant, v.stock_code].filter(Boolean).join(' / ')} name="quantity" defaultValue={v.quantity} /><RowSelect label="Status" context={[v.model, v.variant, v.stock_code].filter(Boolean).join(' / ')} name="status" options={['available','reserved','sold','inactive']} defaultValue={v.status} /></StaffActionForm></td></tr>)}</tbody></Table>{!vehicles.length && <Empty>No vehicle stock records yet. Add showroom stock to begin.</Empty>}</Section>
-    <div className={styles.twoColumns}>
-      <Section title="Add vehicle stock" description="Create a stock record for a model and variant."><StaffActionForm action={createVehicleStockAction} submitLabel="Add vehicle stock" className={styles.form}><Field label="Model" name="model" required /><Field label="Variant" name="variant" /><Field label="Colour" name="color" /><Field label="Stock code" name="stock_code" required /><Field label="Quantity" name="quantity" type="number" min="0" defaultValue={1} /><Field label="Indicative price (₹)" name="indicative_price" type="number" min="0" step="100" required /></StaffActionForm></Section>
-      <Section title="Add spare part" description="Register a part and its opening stock."><StaffActionForm action={createSparePartAction} submitLabel="Add spare part" className={styles.form}><Field label="Part code" name="part_code" required /><Field label="Part name" name="name" required /><Field label="Category" name="category" /><Field label="Unit price (₹)" name="unit_price" type="number" min="0" step="0.01" required /><Field label="Opening quantity" name="stock_quantity" type="number" min="0" defaultValue={0} /><Field label="Reorder level" name="reorder_level" type="number" min="0" defaultValue={2} /></StaffActionForm></Section>
-    </div>
-    <Section title="Spare parts inventory" description="Low-stock parts are highlighted for replenishment."><Table caption="Spare parts inventory"><thead><tr><th scope="col">Part</th><th scope="col">Category</th><th scope="col">Unit price</th><th scope="col">Available</th><th scope="col">Reorder at</th><th scope="col">Adjust stock</th></tr></thead><tbody>{parts.map(p => <tr key={p.id}><td><strong>{p.name}</strong><small>{p.part_code}</small></td><td>{p.category}</td><td>{money(p.unit_price)}</td><td><span className={p.stock_quantity <= p.reorder_level ? styles.warningStatus : styles.status}>{p.stock_quantity}</span></td><td>{p.reorder_level}</td><td><StaffActionForm key={versionedKey(p.id, p.updated_at)} action={updateSparePartStockAction} submitLabel="Save" className={styles.rowForm}><input type="hidden" name="id" value={p.id} /><ConcurrencyToken updatedAt={p.updated_at} /><RowField label="Stock" context={p.name + ' (' + p.part_code + ')'} name="stock_quantity" defaultValue={p.stock_quantity} /><RowField label="Reorder at" context={p.name + ' (' + p.part_code + ')'} name="reorder_level" defaultValue={p.reorder_level} /></StaffActionForm></td></tr>)}</tbody></Table>{!parts.length && <Empty>No spare parts have been registered yet.</Empty>}</Section>
+    {(vehicles?.length === 500 || parts?.length === 500) && (
+      <p className={styles.alert} role="note">Totals cover the records shown. Each list displays up to 500 records.</p>
+    )}
+    {(vehicles || parts) && (
+      <div className={styles.metrics}>
+        {vehicles && <>
+          <Metric label="Vehicle stock units" value={vehicles.reduce((sum, item) => sum + item.quantity, 0)} note={vehicles.length + ' stock records'} />
+          <Metric label="Available vehicles" value={vehicles.filter(v => v.status === 'available').reduce((sum, item) => sum + item.quantity, 0)} note="Units ready for sale" />
+        </>}
+        {parts && <>
+          <Metric label="Spare part SKUs" value={parts.length} note="Active catalogue" />
+          <Metric label="Low stock alerts" value={parts.filter(p => p.stock_quantity <= p.reorder_level).length} note="At or below reorder level" />
+        </>}
+      </div>
+    )}
+    {vehicles && <Section title="Vehicle stock" description="Current showroom units and indicative ex-showroom prices."><Table caption="Showroom vehicle stock"><thead><tr><th scope="col">Model / variant</th><th scope="col">Stock code</th><th scope="col">Colour</th><th scope="col">Units</th><th scope="col">Indicative price</th><th scope="col">Status</th><th scope="col">Adjust stock</th></tr></thead><tbody>{vehicles.map(v => <tr key={v.id}><td><strong>{v.model}</strong><small>{v.variant}</small></td><td>{v.stock_code}</td><td>{v.color || '—'}</td><td>{v.quantity}</td><td>{v.indicative_price ? money(v.indicative_price) : 'Price on enquiry'}</td><td><span className={styles.status}>{statusLabel(v.status)}</span></td><td><StaffActionForm key={versionedKey(v.id, v.updated_at)} action={updateVehicleStockAction} submitLabel="Save" className={styles.rowForm}><input type="hidden" name="id" value={v.id} /><ConcurrencyToken updatedAt={v.updated_at} /><RowField label="Quantity" context={[v.model, v.variant, v.stock_code].filter(Boolean).join(' / ')} name="quantity" defaultValue={v.quantity} /><RowSelect label="Status" context={[v.model, v.variant, v.stock_code].filter(Boolean).join(' / ')} name="status" options={['available','reserved','sold','inactive']} defaultValue={v.status} /></StaffActionForm></td></tr>)}</tbody></Table>{!vehicles.length && <Empty>No vehicle stock records yet. Add showroom stock to begin.</Empty>}</Section>}
+    {(vehicles || parts) && <div className={vehicles && parts ? styles.twoColumns : undefined}>
+      {vehicles && <Section title="Add vehicle stock" description="Create a stock record for a model and variant."><StaffActionForm action={createVehicleStockAction} submitLabel="Add vehicle stock" className={styles.form}><Field label="Model" name="model" required /><Field label="Variant" name="variant" /><Field label="Colour" name="color" /><Field label="Stock code" name="stock_code" required /><Field label="Quantity" name="quantity" type="number" min="0" defaultValue={1} /><Field label="Indicative price (₹)" name="indicative_price" type="number" min="0" step="100" required /></StaffActionForm></Section>}
+      {parts && <Section title="Add spare part" description="Register a part and its opening stock."><StaffActionForm action={createSparePartAction} submitLabel="Add spare part" className={styles.form}><Field label="Part code" name="part_code" required /><Field label="Part name" name="name" required /><Field label="Category" name="category" /><Field label="Unit price (₹)" name="unit_price" type="number" min="0" step="0.01" required /><Field label="Opening quantity" name="stock_quantity" type="number" min="0" defaultValue={0} /><Field label="Reorder level" name="reorder_level" type="number" min="0" defaultValue={2} /></StaffActionForm></Section>}
+    </div>}
+    {parts && <Section title="Spare parts inventory" description="Low-stock parts are highlighted for replenishment."><Table caption="Spare parts inventory"><thead><tr><th scope="col">Part</th><th scope="col">Category</th><th scope="col">Unit price</th><th scope="col">Available</th><th scope="col">Reorder at</th><th scope="col">Adjust stock</th></tr></thead><tbody>{parts.map(p => <tr key={p.id}><td><strong>{p.name}</strong><small>{p.part_code}</small></td><td>{p.category}</td><td>{money(p.unit_price)}</td><td><span className={p.stock_quantity <= p.reorder_level ? styles.warningStatus : styles.status}>{p.stock_quantity}</span></td><td>{p.reorder_level}</td><td><StaffActionForm key={versionedKey(p.id, p.updated_at)} action={updateSparePartStockAction} submitLabel="Save" className={styles.rowForm}><input type="hidden" name="id" value={p.id} /><ConcurrencyToken updatedAt={p.updated_at} /><RowField label="Stock" context={p.name + ' (' + p.part_code + ')'} name="stock_quantity" defaultValue={p.stock_quantity} /><RowField label="Reorder at" context={p.name + ' (' + p.part_code + ')'} name="reorder_level" defaultValue={p.reorder_level} /></StaffActionForm></td></tr>)}</tbody></Table>{!parts.length && <Empty>No spare parts have been registered yet.</Empty>}</Section>}
   </main>;
 }
 
-export function MechanicDashboard({ profile, jobs, parts, loadError }: { profile: Profile; jobs: Job[]; parts: Part[]; loadError?: string }) {
-  const myJobs = jobs.filter(j => j.assigned_mechanic === profile.id);
-  const activeMyJobs = myJobs.filter(j => !['completed','cancelled'].includes(j.status));
-  const issuableParts = parts.filter(p => p.stock_quantity > 0);
-  const unassigned = jobs.filter(j => !j.assigned_mechanic && !['completed','cancelled'].includes(j.status));
+export function MechanicDashboard({ profile, jobs, parts, loadError }: { profile: Profile; jobs: Job[] | null; parts: Part[] | null; loadError?: string }) {
   return <main className={styles.page} id="operations-main" tabIndex={-1}>
     <Header profile={profile} eyebrow="Workshop / Technician" title="My Workshop" description="Review assigned job cards, record diagnosis and track repair progress." />
     {loadError && <div className={styles.alert} role="alert">{loadError}</div>}
-    <div className={styles.metrics}><Metric label="Assigned job cards" value={myJobs.length} note="All assigned to you, including closed" /><Metric label="Active jobs" value={activeMyJobs.length} note="Not yet completed or cancelled" /><Metric label="Awaiting parts" value={activeMyJobs.filter(j => j.status === 'waiting_for_parts').length} note="Parts required" /><Metric label="Completed" value={myJobs.filter(j => j.status === 'completed').length} note="Work completed" /></div>
-    <Section title="Available job cards" description="Claim an unassigned job to add it to your work queue.">{unassigned.length ? <div className={styles.cardList}>{unassigned.map(job => <article className={styles.jobCard} key={job.id}><div><strong>{job.vehicle_model}</strong><span>{job.customer_name} · {job.phone}</span><p>{job.complaint}</p></div><StaffActionForm action={claimWorkshopJobCardAction} submitLabel="Claim job" className={styles.inlineForm}><input type="hidden" name="id" value={job.id} /></StaffActionForm></article>)}</div> : <Empty>No unassigned job cards are available.</Empty>}</Section>
-    <Section title="My job cards" description="Update progress and record service diagnosis.">{activeMyJobs.length ? <div className={styles.cardList}>{activeMyJobs.map(job => <article className={styles.jobCard} key={job.id}><div className={styles.jobTop}><div><span className={styles.eyebrow}>{job.priority} priority · {date(job.scheduled_for)}</span><h3>{job.vehicle_model}</h3><p>{job.customer_name} · {job.phone}</p></div><span className={styles.status}>{statusLabel(job.status)}</span></div><p><strong>Customer complaint:</strong> {job.complaint}</p><StaffActionForm action={updateMechanicJobCardAction} submitLabel="Save job progress" className={styles.form}><Fragment key={versionedKey(job.id, job.updated_at)}><input type="hidden" name="id" value={job.id} /><ConcurrencyToken updatedAt={job.updated_at} /><SelectField label="Job status" name="status" options={['diagnosing','waiting_for_parts','in_progress','quality_check','completed']} defaultValue={job.status === 'queued' ? 'diagnosing' : job.status} /><TextArea label="Diagnosis" name="diagnosis" defaultValue={job.diagnosis ?? ''} /><TextArea label="Mechanic notes" name="mechanic_notes" defaultValue={job.mechanic_notes ?? ''} /></Fragment></StaffActionForm><div className={styles.partIssue}><h4>Issue a spare part</h4>{issuableParts.length ? <StaffActionForm action={consumeJobCardPartAction} submitLabel="Issue part" className={styles.inlineForm}><input type="hidden" name="job_card_id" value={job.id} /><SelectField label="Part" name="spare_part_id" options={issuableParts.map(p => ({ value: p.id, label: p.name + ' (' + p.stock_quantity + ' in stock)' }))} /><Field label="Quantity" name="quantity" type="number" min="1" defaultValue={1} required /></StaffActionForm> : <small>No spare parts are currently in stock to issue.</small>}</div></article>)}</div> : <Empty>No job cards are assigned to you yet. Ask the Service Advisor to create and assign workshop work.</Empty>}</Section>
+    {jobs && <WorkshopQueue profile={profile} jobs={jobs} parts={parts} />}
   </main>;
 }
+
+function WorkshopQueue({ profile, jobs, parts }: { profile: Profile; jobs: Job[]; parts: Part[] | null }) {
+  const myJobs = jobs.filter(j => j.assigned_mechanic === profile.id);
+  const activeMyJobs = myJobs.filter(j => !['completed','cancelled'].includes(j.status));
+  const issuableParts = parts?.filter(p => p.stock_quantity > 0);
+  const unassigned = jobs.filter(j => !j.assigned_mechanic && !['completed','cancelled'].includes(j.status));
+  return <>
+    {jobs.length === 200 && <p className={styles.alert} role="note">Counts cover the first 200 job cards loaded, including closed jobs.</p>}
+    <div className={styles.metrics}><Metric label="Assigned job cards" value={myJobs.length} note="Loaded cards, including closed jobs" /><Metric label="Active jobs" value={activeMyJobs.length} note="Not yet completed or cancelled" /><Metric label="Awaiting parts" value={activeMyJobs.filter(j => j.status === 'waiting_for_parts').length} note="Parts required" /><Metric label="Completed" value={myJobs.filter(j => j.status === 'completed').length} note="Work completed" /></div>
+    <Section title="Available job cards" description="Claim an unassigned job to add it to your work queue.">{unassigned.length ? <div className={styles.cardList}>{unassigned.map(job => <article className={styles.jobCard} key={job.id}><div><strong>{job.vehicle_model}</strong><span>{job.customer_name} · {job.phone}</span><p>{job.complaint}</p></div><StaffActionForm action={claimWorkshopJobCardAction} submitLabel="Claim job" className={styles.inlineForm}><input type="hidden" name="id" value={job.id} /></StaffActionForm></article>)}</div> : <Empty>No unassigned job cards are available.</Empty>}</Section>
+    <Section title="My job cards" description="Update progress and record service diagnosis.">
+      {activeMyJobs.length ? (
+        <div className={styles.cardList}>
+          {activeMyJobs.map(job => (
+            <article className={styles.jobCard} key={job.id}>
+              <div className={styles.jobTop}>
+                <div>
+                  <span className={styles.eyebrow}>{job.priority} priority · {date(job.scheduled_for)}</span>
+                  <h3>{job.vehicle_model}</h3>
+                  <p>{job.customer_name} · {job.phone}</p>
+                </div>
+                <span className={styles.status}>{statusLabel(job.status)}</span>
+              </div>
+              <p><strong>Customer complaint:</strong> {job.complaint}</p>
+              <StaffActionForm action={updateMechanicJobCardAction} submitLabel="Save job progress" className={styles.form}>
+                <Fragment key={versionedKey(job.id, job.updated_at)}>
+                  <input type="hidden" name="id" value={job.id} />
+                  <ConcurrencyToken updatedAt={job.updated_at} />
+                  <SelectField label="Job status" name="status"
+                    options={['diagnosing','waiting_for_parts','in_progress','quality_check','completed']}
+                    defaultValue={job.status === 'queued' ? 'diagnosing' : job.status} />
+                  <TextArea label="Diagnosis" name="diagnosis" defaultValue={job.diagnosis ?? ''} />
+                  <TextArea label="Mechanic notes" name="mechanic_notes" defaultValue={job.mechanic_notes ?? ''} />
+                </Fragment>
+              </StaffActionForm>
+              {issuableParts && (
+                <div className={styles.partIssue}>
+                  <h4>Issue a spare part</h4>
+                  {issuableParts.length ? (
+                    <StaffActionForm action={consumeJobCardPartAction} submitLabel="Issue part" className={styles.inlineForm}>
+                      <input type="hidden" name="job_card_id" value={job.id} />
+                      <SelectField label="Part" name="spare_part_id" options={issuableParts.map(p => ({
+                        value: p.id, label: p.name + ' (' + p.stock_quantity + ' in stock)',
+                      }))} />
+                      <Field label="Quantity" name="quantity" type="number" min="1" defaultValue={1} required />
+                    </StaffActionForm>
+                  ) : <small>No spare parts are currently in stock to issue.</small>}
+                </div>
+              )}
+            </article>
+          ))}
+        </div>
+      ) : <Empty>No active job cards are assigned to you.</Empty>}
+    </Section>
+  </>;
+}
+
+const financeStatuses = ['new','documents_pending','submitted','under_review','approved','rejected','disbursed','cancelled'];
 
 export function FinanceManagerDashboard({ profile, applications, loadError }: { profile: Profile; applications: Finance[]; loadError?: string }) {
   return <main className={styles.page} id="operations-main" tabIndex={-1}>
     <Header profile={profile} eyebrow="Retail finance / Applications" title="Finance Desk" description="Track customer finance enquiries, loan applications and lender decisions." />
-    {loadError && <div className={styles.alert} role="alert">{loadError}</div>}
-    <div className={styles.metrics}><Metric label="Applications" value={applications.length} note="All recorded applications" /><Metric label="Under review" value={applications.filter(a => ['submitted','under_review','documents_pending'].includes(a.status)).length} note="Awaiting lender action" /><Metric label="Approved" value={applications.filter(a => ['approved','disbursed'].includes(a.status)).length} note="Approved or disbursed" /><Metric label="Requested finance" value={money(applications.reduce((s,a)=>s+Number(a.requested_amount),0))} note="Total requested amount" /></div>
+    {loadError ? (
+      <div className={styles.alert} role="alert">{loadError}</div>
+    ) : <FinanceApplications applications={applications} />}
+  </main>;
+}
+
+function FinanceApplications({ applications }: { applications: Finance[] }) {
+  return <>
+    {applications.length === 500 && (
+      <p className={styles.alert} role="note">Counts and totals cover the latest 500 applications.</p>
+    )}
+    <div className={styles.metrics}>
+      <Metric label="Applications" value={applications.length} note="Applications shown" />
+      <Metric label="Under review" value={applications.filter(a => ['submitted','under_review','documents_pending'].includes(a.status)).length} note="Awaiting lender action" />
+      <Metric label="Approved" value={applications.filter(a => ['approved','disbursed'].includes(a.status)).length} note="Approved or disbursed" />
+      <Metric label="Requested finance" value={money(applications.reduce((sum, a) => sum + Number(a.requested_amount), 0))} note="All shown statuses, including cancelled" />
+    </div>
     <div className={styles.twoColumns}>
       <Section title="New finance application" description="Record a customer finance requirement."><StaffActionForm action={createFinanceApplicationAction} submitLabel="Create application" className={styles.form}><Field label="Customer name" name="customer_name" required /><Field label="Phone" name="phone" required /><Field label="Email" name="email" type="email" /><Field label="Vehicle model" name="vehicle_model" required /><Field label="Finance partner / lender" name="lender_name" /><Field label="Requested amount (₹)" name="requested_amount" type="number" min="1" step="1000" required /><Field label="Down payment (₹)" name="down_payment" type="number" min="0" step="1000" defaultValue={0} /><Field label="Tenure (months)" name="tenure_months" type="number" min="1" defaultValue={36} /></StaffActionForm></Section>
-      <Section title="Application pipeline" description="Current application status distribution."><div className={styles.pipeline}>{['new','documents_pending','submitted','under_review','approved','rejected','disbursed'].map(status => <div key={status}><span>{statusLabel(status)}</span><strong>{applications.filter(a=>a.status===status).length}</strong></div>)}</div></Section>
+      <Section title="Application pipeline" description="Current application status distribution."><div className={styles.pipeline}>{financeStatuses.map(status => <div key={status}><span>{statusLabel(status)}</span><strong>{applications.filter(a=>a.status===status).length}</strong></div>)}</div></Section>
     </div>
-    <Section title="Finance applications" description="Update lender progress and internal follow-up notes.">{applications.length ? <div className={styles.cardList}>{applications.map(a => <article className={styles.jobCard} key={a.id}><div className={styles.jobTop}><div><h3>{a.customer_name} · {a.vehicle_model}</h3><p>{a.phone} · {a.lender_name || 'Lender not selected'}</p></div><span className={styles.status}>{statusLabel(a.status)}</span></div><div className={styles.financialLine}><span>Requested <strong>{money(a.requested_amount)}</strong></span><span>Down payment <strong>{money(a.down_payment)}</strong></span><span>Tenure <strong>{a.tenure_months} months</strong></span></div><StaffActionForm action={updateFinanceApplicationAction} submitLabel="Update application" className={styles.form}><Fragment key={versionedKey(a.id, a.updated_at)}><input type="hidden" name="id" value={a.id} /><ConcurrencyToken updatedAt={a.updated_at} /><SelectField label="Application status" name="status" options={['new','documents_pending','submitted','under_review','approved','rejected','disbursed','cancelled']} defaultValue={a.status} /><TextArea label="Notes" name="notes" defaultValue={a.notes ?? ''} /></Fragment></StaffActionForm></article>)}</div> : <Empty>No finance applications yet. Add a customer application to start the pipeline.</Empty>}</Section>
-  </main>;
+    <Section title="Finance applications" description="Update lender progress and internal follow-up notes.">{applications.length ? <div className={styles.cardList}>{applications.map(a => <article className={styles.jobCard} key={a.id}><div className={styles.jobTop}><div><h3>{a.customer_name} · {a.vehicle_model}</h3><p>{a.phone} · {a.lender_name || 'Lender not selected'}</p></div><span className={styles.status}>{statusLabel(a.status)}</span></div><div className={styles.financialLine}><span>Requested <strong>{money(a.requested_amount)}</strong></span><span>Down payment <strong>{money(a.down_payment)}</strong></span><span>Tenure <strong>{a.tenure_months} months</strong></span></div><StaffActionForm action={updateFinanceApplicationAction} submitLabel="Update application" className={styles.form}><Fragment key={versionedKey(a.id, a.updated_at)}><input type="hidden" name="id" value={a.id} /><ConcurrencyToken updatedAt={a.updated_at} /><SelectField label="Application status" name="status" options={financeStatuses} defaultValue={a.status} /><TextArea label="Notes" name="notes" defaultValue={a.notes ?? ''} /></Fragment></StaffActionForm></article>)}</div> : <Empty>No finance applications yet. Add a customer application to start the pipeline.</Empty>}</Section>
+  </>;
 }
 
 export function AccountingManagerDashboard({ profile, invoices, loadError }: { profile: Profile; invoices: Invoice[]; loadError?: string }) {
