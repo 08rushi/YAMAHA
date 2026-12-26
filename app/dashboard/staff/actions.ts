@@ -187,6 +187,7 @@ export async function updateServiceAppointmentStatusAction(
       .select('id')
       .maybeSingle();
 
+    if (updateErr?.code === 'P1702') return { error: 'Ask the assigned mechanic to complete the job card first.' };
     if (updateErr?.code === 'P0812') return { error: 'This workshop slot is full. Choose another date or time.' };
     if (updateErr) throw updateErr;
     if (!updated) return conflict;

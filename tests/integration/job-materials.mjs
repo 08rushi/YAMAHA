@@ -48,6 +48,17 @@ export async function verifyMaterials(sql) {
   assert.equal(Number(report.reserved),0);
   console.log('Stock history, concurrent reservations, retry, release, closure and labour passed');
 
+  const [appointment] = await sql`insert into service_appointments(customer_name,phone,model,service_date,service_slot,status)
+    values ('Fixture','9000000000','Bike',current_date,'10:00-11:00','in_progress') returning id`;
+  const [linked] = await sql`update workshop_job_cards set assigned_mechanic=${mechanic}
+    where appointment_id=${appointment.id} returning id`;
+  await sql.begin(work(linked.id,'reserve',2));
+  await assert.rejects(async()=>sql`update service_appointments set status='completed' where id=${appointment.id}`,{code:'P1702'});
+  await stock(3,2);
+  await sql`update service_appointments set status='cancelled' where id=${appointment.id}`;
+  await stock(3,0);
+  await assert.rejects(sql.begin(work(linked.id,'reserve',1)),{code:'22023'});
+
   const actor = randomUUID();
   await sql`insert into auth.users(id,email) values(${actor},'billing@example.invalid')`;
   await sql`update user_profiles set role='accounting_manager' where id=${actor}`;

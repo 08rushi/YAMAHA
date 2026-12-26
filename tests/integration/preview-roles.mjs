@@ -14,6 +14,7 @@ const admin = createClient(api, process.env.SUPABASE_SERVICE_ROLE_KEY, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
 const roles = { user: 'customer', staff: 'service_advisor', owner: 'owner' };
+let customerAccount;
 const model = 'Preview service bike';
 const browser = await chromium.launch({ channel: 'chrome' });
 try {
@@ -28,6 +29,7 @@ try {
       .eq('id', data.user.id).select('role').single();
     assert.ifError(assigned.error);
     assert.equal(assigned.data.role, role);
+    if (role === 'customer') customerAccount = { id:data.user.id,email,password };
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     try {
       const page = await context.newPage();
@@ -138,12 +140,28 @@ try {
         await fill('amount','100');
         await click('Record payment');
         await visible('Balance ₹0.00');
+        const appointment = await admin.from('service_appointments').select('id').eq('customer_id',customerAccount.id).single();
+        assert.ifError(appointment.error);
+        await page.locator('summary').filter({hasText:'Customer access · Private'}).click();
+        await fill('account',customerAccount.id);
+        await fill('visit',appointment.data.id);
+        await fill('evidence','PREVIEW-REVIEW');
+        await page.locator('input[name=confirmed]:visible').check();
+        await click('Verify account');
+        await page.locator('summary').filter({hasText:'Verified, private'}).click();
+        const release = page.locator('form').filter({has:page.locator('input[value=release]')});
+        await release.locator('input[name=confirmed]').check();
+        await click('Release to customer');
+        await visible(/Customer access · Released/);
         await visit(billing);
         await page.locator('summary').filter({hasText:'Awaiting reconciliation'}).click();
         await page.locator('input[name=amount]:visible').fill('100');
         await page.locator('input[name=detail]:visible').fill('PREVIEW-001');
         await click('Match payment');
         await visible(/Matched to PREVIEW-001/);
+        const metrics = page.locator('article').filter({hasText:'Reconciled'}).filter({hasNot:page.locator('details')});
+        await metrics.getByText('₹100.00',{exact:true}).waitFor();
+        console.log('Passed itemized workshop invoice, credit, collection, release and reconciliation');
         await page.getByText('Create a manual itemized invoice').click();
         await fill('customer_name','Counter fixture');
         await click('Add item');
@@ -166,6 +184,18 @@ try {
       await context.close();
     }
   }
+  const customer = await browser.newPage();
+  await customer.goto(site+'/dashboard/user');
+  await customer.locator('input[name=email]').fill(customerAccount.email);
+  await customer.locator('input[name=password]').fill(customerAccount.password);
+  await customer.getByRole('button',{name:'Sign in securely'}).click();
+  await customer.getByRole('button',{name:/Service History \(1\)/}).click();
+  await customer.getByText('Workshop service completed',{exact:true}).first().waitFor();
+  await customer.getByRole('button',{name:/Invoices \(1\)/}).click();
+  await customer.getByText('Credits ₹10.00',{exact:true}).waitFor();
+  await customer.getByText('Outstanding ₹0.00',{exact:true}).waitFor();
+  assert.doesNotMatch(await customer.locator('body').innerText(),/PREVIEW-001|PREVIEW-REVIEW|Counter fixture|Preview allowance/);
+  console.log('Passed customer completion, released balance and private accounting data isolation');
 } finally {
   await browser.close();
 }

@@ -101,6 +101,7 @@ export async function updateAppointmentAction(_s: OwnerActionState, d: FormData)
     const currentStatus = appointment.status as AppointmentStatus;
     if (!isValidStatusTransition(currentStatus, status)) return { error: 'This appointment status transition is not permitted.' };
     const { data: updated, error } = await admin.from('service_appointments').update({ status, updated_at: new Date().toISOString() }).eq('id', id).eq('status', currentStatus).eq('updated_at', expectedUpdatedAt).select('id').maybeSingle();
+    if (error?.code === 'P1702') return { error: 'Ask the assigned mechanic to complete the job card first.' };
     if (error?.code === 'P0812') return { error: 'This workshop slot is full. Choose another date or time.' };
     if (error) throw error;
     if (!updated) return conflict;
