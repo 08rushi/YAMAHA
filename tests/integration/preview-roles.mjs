@@ -21,11 +21,12 @@ try {
   for (const role of [...Object.values(roles),'store_inventory_manager','mechanic','accounting_manager']) {
     const home = role === 'owner' ? 'owner' : role === 'customer' ? 'user' : 'staff';
     console.log('Starting',role);
+    const identity = 'Preview ' + role.replaceAll('_',' ');
     const email = home + '-' + randomUUID() + '@example.com';
     const password = randomUUID() + 'Aa9!';
     const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
     assert.ifError(error);
-    const assigned = await admin.from('user_profiles').update({ role, full_name: 'Preview ' + home })
+    const assigned = await admin.from('user_profiles').update({ role, full_name: identity })
       .eq('id', data.user.id).select('role').single();
     assert.ifError(assigned.error);
     assert.equal(assigned.data.role, role);
@@ -33,6 +34,7 @@ try {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     try {
       const page = await context.newPage();
+      page.on('pageerror', error => console.log('Browser issue',error.name));
       page.setDefaultTimeout(15000);
       const visit = async path => {
         const response = await page.goto(site + path, { waitUntil: 'domcontentloaded' });
@@ -46,7 +48,11 @@ try {
       await page.getByRole('button', { name: 'Sign in securely', exact: true }).click();
       const verifyHome = async () => {
         await page.waitForURL(url => url.pathname === destination);
-        await page.getByText(email, { exact: true }).first().waitFor();
+        const operational = ['store_inventory_manager','mechanic','accounting_manager'].includes(role);
+        await page.getByText(operational ? identity : email, { exact: true }).first().waitFor();
+        if (operational) await page.getByRole('heading',{level:1,name:{
+          mechanic:'My Workshop',store_inventory_manager:'Inventory Control',accounting_manager:'Accounts & Billing',
+        }[role]}).waitFor();
         await page.getByRole('button', { name: 'Sign out', exact: true }).first().waitFor();
         assert.equal(new URL(page.url()).pathname, destination);
       };
@@ -139,7 +145,7 @@ try {
         await visit(destination);
         await fill('amount','100');
         await click('Record payment');
-        await visible('Balance ₹0.00');
+        await page.locator('article').filter({hasText:'Preview customer'}).getByText(/Balance\s*₹0\.00/).first().waitFor();
         const appointment = await admin.from('service_appointments').select('id').eq('customer_id',customerAccount.id).single();
         assert.ifError(appointment.error);
         await page.locator('summary').filter({hasText:'Customer access · Private'}).click();
