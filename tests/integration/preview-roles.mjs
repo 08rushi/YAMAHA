@@ -70,7 +70,7 @@ try {
       const fill = (name,value) => page.locator('input[name='+name+']').fill(value);
       const billing = '/dashboard/staff/billing';
       const records = '/dashboard/staff/records';
-      for (const [target,allowed] of [[billing,'accounting_manager'],[records,'store_inventory_manager']]) {
+      for (const [target,allowed] of [[billing,'accounting_manager'],[records,'store_inventory_manager'],['/dashboard/user/notifications','customer'],['/dashboard/staff/follow-ups','sales_consultant']]) {
         if (role === allowed) continue;
         await visit(target);
         await verifyHome();
@@ -96,7 +96,7 @@ try {
       if (home === 'user') {
         await visit('/dashboard/user/notifications');
         for (const name of ['bookings','reminders','sales']) {
-          const box=page.locator('input[name='+name+']');
+          const box=page.locator('input[type=checkbox][name='+name+']');
           assert.equal(await box.isChecked(),false);
           await box.check();
         }
